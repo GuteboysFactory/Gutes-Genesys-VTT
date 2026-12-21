@@ -1,3 +1,9 @@
 {
-  "GENESYS.Sheet.Character": "Genesys Character Sheet"
+  "GENESYS.Sheet.Character": "Genesys Character Sheet",
+  "TYPES.Actor.character": "Player Character",
+  "TYPES.Actor.npc": "NPC",
+  "TYPES.Actor.minion": "Minion",
+  "TYPES.Actor.rival": "Rival",
+  "TYPES.Actor.nemesis": "Nemesis",
+  "TYPES.Actor.monster": "Monster"
 }

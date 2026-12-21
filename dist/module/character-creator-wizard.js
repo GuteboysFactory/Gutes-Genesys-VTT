@@ -1,3 +1,8 @@
+import {gate,support} from './talents26.js';
+import {catalog} from './talent-map26.js';
+import {armory,chooseWeapon} from './weapons26.js';
+import {selectRanks} from './talents26.js';
+import { documentClass } from "./m1-platform.js";
 const SYSTEM_ID = "genesys-vtt";
 const WIZARD_PROTOCOL = "genesys-character-creator-v1";
 const CUSTOM_ARCHETYPE_ID = "custom:archetype";
@@ -248,6 +253,7 @@ function initialState(draft = null) {
     freeCareerSkills: clone(saved.freeCareerSkills ?? draft?.freeCareerSkills ?? []),
     characteristicTargets: clone(saved.characteristicTargets ?? draft?.characteristics ?? {}),
     skillTargets: clone(saved.skillTargets ?? Object.fromEntries(Object.entries(draft?.skills ?? {}).map(([id, row]) => [id, integer(row?.rank, 0, 0, 5)]))),
+    choices26:clone(saved.choices26??{}),weapons26:clone(saved.weapons26??{}),
     talentPurchases: clone(saved.talentPurchases ?? (draft?.talents ?? []).map((entry) => entry.id)),
     heroicPrimaryId: text(saved.heroicPrimaryId ?? draft?.heroicAbility?.primaryEffectId),
     heroicOriginId: text(saved.heroicOriginId ?? draft?.heroicAbility?.origins?.[0]),
@@ -275,6 +281,7 @@ function wizardSnapshot(state) {
     freeCareerSkills: clone(state.freeCareerSkills),
     characteristicTargets: clone(state.characteristicTargets),
     skillTargets: clone(state.skillTargets),
+    choices26:clone(state.choices26),weapons26:clone(state.weapons26),
     talentPurchases: clone(state.talentPurchases),
     heroicPrimaryId: state.heroicPrimaryId,
     heroicOriginId: state.heroicOriginId,
@@ -300,7 +307,7 @@ function resetAfterArchetype(state) {
   state.freeCareerSkills = [];
   state.characteristicTargets = {};
   state.skillTargets = {};
-  state.talentPurchases = [];
+  state.talentPurchases = [];state.choices26={};state.weapons26={};
   state.heroicPrimaryId = "";
   state.heroicOriginId = "";
   state.heroicName = "";
@@ -313,7 +320,7 @@ function resetAfterCareer(state) {
   state.archetypeSkillChoices = [];
   state.freeCareerSkills = [];
   state.skillTargets = {};
-  state.talentPurchases = [];
+  state.talentPurchases = [];state.choices26={};state.weapons26={};
   state.startingGearSelections = {};
   state.startingFundsRoll = null;
   state.wallet = null;
@@ -360,6 +367,7 @@ function talentRequirementText(requirements) {
 }
 
 function talentAutomationText(talent) {
+  if(support(talent.id))return support(talent.id);
   if (!talent.rules?.length) return "Manual / no automated Rule Elements";
   return talent.rules.map((rule) => `${rule.type} @ ${rule.timing}`).join(" · ");
 }
@@ -378,14 +386,14 @@ function draftTalentCounts(purchaseIds, definitions) {
   return { counts, ranks };
 }
 
-function evaluateDraftTalentPurchase(draft, state, talent) {
-  const definitions = talentDefinitionsById();
+function evaluateDraftTalentPurchase(draft, state, talent, definitions) {
   const { counts, ranks } = draftTalentCounts(state.talentPurchases, definitions);
   const currentRank = ranks.get(talent.id) ?? 0;
   const effectiveTier = talent.ranked ? Math.min(5, integer(talent.tier, 1, 1, 5) + currentRank) : integer(talent.tier, 1, 1, 5);
   const cost = creation()?.talentCost?.(effectiveTier, draft.rules) ?? (effectiveTier * 5);
   const availableXp = creation()?.availableXp?.(draft) ?? 0;
   const reasons = [];
+    const reason26=gate(talent.id,state.talentPurchases);if(reason26)reasons.push(reason26);
   if (!talent.ranked && currentRank > 0) reasons.push(`${talent.label} is not ranked and is already selected.`);
   const after = { ...counts, [effectiveTier]: counts[effectiveTier] + 1 };
   if (effectiveTier > 1 && after[effectiveTier - 1] <= after[effectiveTier]) reasons.push(`Talent Pyramid requires more Tier ${effectiveTier - 1} purchases than Tier ${effectiveTier} purchases.`);
@@ -419,10 +427,16 @@ function rebuildDraft(state) {
     if (target > current) draft = api.purchaseCharacteristic(draft, id, target);
   }
 
+  const grants=new Set(state.talentPurchases.flatMap(id=>catalog[id]?.career??[]));
   for (const [skillId, targetValue] of Object.entries(state.skillTargets ?? {})) {
     const current = integer(draft.skills?.[skillId]?.rank, 0, 0, 5);
     const target = integer(targetValue, current, 0, 5);
-    if (target > current) draft = api.purchaseSkill(draft, skillId, target);
+    if(target>current){
+     const career=!!draft.skills[skillId]?.career;
+     if(grants.has(skillId))draft.skills[skillId]={...draft.skills[skillId],career:true};
+     draft=api.purchaseSkill(draft,skillId,target);
+     if(grants.has(skillId))draft.skills[skillId].career=career;
+    }
   }
 
   const definitions = talentDefinitionsById();
@@ -431,7 +445,7 @@ function rebuildDraft(state) {
     const talent = definitions.get(talentId);
     if (!talent) continue;
     const tempState = { ...state, talentPurchases: applied };
-    const evaluation = evaluateDraftTalentPurchase(draft, tempState, talent);
+    const evaluation = evaluateDraftTalentPurchase(draft, tempState, talent,definitions);
     if (!evaluation.allowed) throw new Error(evaluation.reasons.join(" "));
     draft = api.purchaseTalent(draft, { ...talent, effectiveTier: evaluation.effectiveTier, rank: evaluation.currentRank + 1 });
     applied.push(talentId);
@@ -447,8 +461,8 @@ function rebuildDraft(state) {
   if (state.startingFundsRoll) {
     draft.startingFundsRoll = clone(state.startingFundsRoll);
     draft.wallet = clone(state.wallet);
-    if (api.refreshEquipment) draft = api.refreshEquipment(draft);
   }
+  draft.weapons26=clone(state.weapons26);if(api.refreshEquipment)draft=api.refreshEquipment(draft);
 
   draft.identity = clone(state.identity);
   draft.wizard = wizardSnapshot(state);
@@ -536,15 +550,104 @@ function xpBar(session) {
   return `<div class="genesys-creator-xp"><span>Starting XP <strong>${total}</strong></span><span>Spent <strong>${spent}</strong></span><span class="available">Available <strong>${available}</strong></span></div>`;
 }
 
+function creatorBuilder(){
+  const mod=game.modules?.get?.("adventurers-tome");
+  return mod?.active && typeof mod.api?.tokenBuilder?.open==="function" ? mod.api.tokenBuilder : null;
+}
+
+// Tome replaces its DialogV2 when changing between portrait and token.
+async function waitForArtwork(editor,actor){
+  if(!editor?.addEventListener) return;
+  const old=editor.element;
+  let switching=false;
+  const track=e=>{
+    const button=e.target.closest?.("[data-tb-editor-mode]");
+    if(button)switching=button.getAttribute("aria-pressed")!=="true";
+  };
+  old?.addEventListener?.("click",track,true);
+  await new Promise(resolve=>editor.addEventListener("close",resolve,{once:true}));
+  old?.removeEventListener?.("click",track,true);
+  const replacement=await new Promise(resolve=>{
+    const finish=el=>{observer.disconnect();clearTimeout(timer);resolve(el)};
+    const detect=()=>{
+      const el=Array.from(document.querySelectorAll(".at-token-builder-dialog")).find(node=>
+        node!==old&&node.querySelector(".window-title")?.textContent?.trim()==="Token Builder · "+actor.name);
+      if(el)finish(el);
+    };
+    const observer=new MutationObserver(detect);
+    const timer=setTimeout(()=>finish(null),switching?1800:160);
+    observer.observe(document.body,{childList:true,subtree:true});
+    detect();
+  });
+  if(!replacement)return;
+  const next=foundry.applications?.instances?.get?.(replacement.id);
+  if(next?.addEventListener)return waitForArtwork(next,actor);
+  await new Promise(resolve=>{
+    const observer=new MutationObserver(()=>{
+      if(!replacement.isConnected){observer.disconnect();resolve()}
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+  });
+}
+async function editDraftArt(session){
+  if(session.editingArt)return;
+  const {dialog,state}=session;
+  const input=dialog.querySelector('[data-creator-field="identity.portrait"]');
+  const builder=creatorBuilder();
+  if(!builder){
+    const forge=game.genesysPortraitTokenForge;
+    if(!forge?.open)throw Error("Portrait tools are unavailable.");
+    return forge.open({wizardInput:input,wizardName:state.identity.name||"Actor",initialSrc:input.value||undefined});
+  }
+  if(!text(state.identity.name)){
+    dialog.querySelector('[data-creator-field="identity.name"]')?.focus();
+    ui.notifications.warn("Enter a character name before opening Token Builder.");
+    return;
+  }
+  if(game.user.can&&!game.user.can("FILES_UPLOAD"))throw Error("You need permission to upload files for Token Builder.");
+  session.editingArt=true;
+  dialog.inert=true;
+  try{
+    await saveDraft(session,true);
+    const actor=session.actor,original=actor.img;
+    if(activeSession!==session||!dialog.open)return;
+    // A native modal makes Foundry applications inert until it closes.
+    session.suspended=true;
+    await new Promise(resolve=>{
+      dialog.addEventListener("close",resolve,{once:true});
+      dialog.close();
+    });
+    const editor=await builder.open(actor,{portrait:true});
+    await waitForArtwork(editor,actor);
+    if(actor.img&&actor.img!==original){
+      state.identity.portrait=actor.img;
+      await saveDraft(session,true);
+    }
+  }finally{
+    session.editingArt=false;
+    dialog.inert=false;
+    if(session.suspended){
+      session.suspended=false;
+      if(activeSession===session){
+        renderWizard(session);
+        dialog.showModal();
+        dialog.querySelector("[data-creator-art]")?.focus();
+      }else dialog.remove();
+    }
+  }
+}
+
 function renderIdentity(session) {
+  const tome=!!creatorBuilder();
   const settings = settingOptions();
   const state = session.state;
-  return `<section class="genesys-creator-panel"><h2>Identity</h2><p>Start with the character and the setting profile. The rest of the wizard reads from that profile's registered content packs.</p>
+  return `<section class="genesys-creator-panel"><h2>Identity</h2><p>Choose a name and setting. Your setting determines the options available in the next steps.</p>
+    <div class="identity23"><button type="button" class="portrait23" data-creator-art title="${tome?'Save draft and open Tome Token Builder':'Open Portrait &amp; Token Forge'}"><i class="fa-solid fa-user" aria-hidden="true"></i><img alt="" hidden><span class="art24"><i class="fa-solid fa-crop-simple" aria-hidden="true"></i> ${tome?'Token Builder':'Portrait &amp; Token Forge'}</span></button>
     <div class="genesys-creator-form-grid">
-      <label>Character Name<input type="text" data-creator-field="identity.name" value="${esc(state.identity.name)}" placeholder="Character name" /></label>
+      <label>Character Name<input type="text" data-creator-field="identity.name" value="${esc(state.identity.name)}" placeholder="Enter your hero’s name" /></label>
       <label>Setting<select data-creator-setting>${settings.map((entry) => `<option value="${esc(entry.id)}" ${entry.id === state.settingId ? "selected" : ""}>${esc(entry.label)}</option>`).join("")}</select></label>
-      <label class="wide">Concept<input type="text" data-creator-field="identity.concept" value="${esc(state.identity.concept)}" placeholder="A short character concept" /></label>
-      <label class="wide">Portrait Path<input type="text" data-creator-field="identity.portrait" value="${esc(state.identity.portrait)}" placeholder="Optional Foundry image path" /></label>
+      <label class="wide">Concept<input type="text" data-creator-field="identity.concept" value="${esc(state.identity.concept)}" placeholder="Sum up your hero in a few words, e.g. a disgraced knight." /></label>
+      <label class="wide">Portrait Path<input type="text" data-creator-field="identity.portrait" value="${esc(state.identity.portrait)}" placeholder="Optional Foundry image path" /></label>${tome?'<small class="wide art-hint24">Token Builder saves your draft before opening. Enter a name first.</small>':''}</div>
     </div>
   </section>`;
 }
@@ -564,7 +667,7 @@ function renderArchetype(session) {
     <div class="genesys-creator-card-grid">${rows.map((entry) => `<button type="button" class="genesys-creator-choice-card ${entry.id === state.archetypeId ? "selected" : ""}" data-creator-archetype="${esc(entry.id)}"><strong>${esc(entry.label)}</strong><span>${esc(characteristicSummary(entry.characteristics))}</span><small>${integer(entry.startingXp, 0)} starting XP · Wounds ${integer(entry.wounds?.base, 10)} + ${esc(entry.wounds?.characteristicId ?? "Brawn")} · Strain ${integer(entry.strain?.base, 10)} + ${esc(entry.strain?.characteristicId ?? "Willpower")}</small></button>`).join("")}</div>
     <details class="genesys-creator-custom-builder" ${state.archetypeId === CUSTOM_ARCHETYPE_ID ? "open" : ""}><summary><strong>Create Custom Archetype / Species</strong><small>Build a homebrew foundation using the same XP engine.</small></summary>
       <div class="genesys-creator-custom-body">
-        <div class="genesys-creator-form-grid"><label class="wide">Name<input type="text" data-creator-field="customArchetype.label" value="${esc(custom.label)}" /></label>${characteristicFields}<label>Starting XP<input type="number" min="0" max="1000" data-creator-field="customArchetype.startingXp" value="${integer(custom.startingXp, 100, 0, 1000)}" /></label><label>Wound Base (+ Brawn)<input type="number" min="0" max="100" data-creator-field="customArchetype.woundsBase" value="${integer(custom.woundsBase, 10, 0, 100)}" /></label><label>Strain Base (+ Willpower)<input type="number" min="0" max="100" data-creator-field="customArchetype.strainBase" value="${integer(custom.strainBase, 10, 0, 100)}" /></label><label>Silhouette<input type="number" min="0" max="10" data-creator-field="customArchetype.silhouette" value="${integer(custom.silhouette, 1, 0, 10)}" /></label><label>Melee Defense<input type="number" min="0" max="10" data-creator-field="customArchetype.meleeDefense" value="${integer(custom.meleeDefense, 0, 0, 10)}" /></label><label>Ranged Defense<input type="number" min="0" max="10" data-creator-field="customArchetype.rangedDefense" value="${integer(custom.rangedDefense, 0, 0, 10)}" /></label><label>Starting Skill Rank<input type="number" min="0" max="2" data-creator-field="customArchetype.startingSkillRank" value="${integer(custom.startingSkillRank, 1, 0, 2)}" /></label><label>Special Ability Name<input type="text" data-creator-field="customArchetype.abilityName" value="${esc(custom.abilityName)}" placeholder="Optional" /></label><label class="wide">Special Ability Description<textarea rows="3" data-creator-field="customArchetype.abilityDescription" placeholder="Optional; recorded as a custom rule">${esc(custom.abilityDescription)}</textarea></label></div>
+        <div class="genesys-creator-form-grid"><label class="wide">Name<input placeholder="Name your new species or archetype" type="text" data-creator-field="customArchetype.label" value="${esc(custom.label)}" /></label>${characteristicFields}<label>Starting XP<input type="number" min="0" max="1000" data-creator-field="customArchetype.startingXp" value="${integer(custom.startingXp, 100, 0, 1000)}" /></label><label>Wound Base (+ Brawn)<input type="number" min="0" max="100" data-creator-field="customArchetype.woundsBase" value="${integer(custom.woundsBase, 10, 0, 100)}" /></label><label>Strain Base (+ Willpower)<input type="number" min="0" max="100" data-creator-field="customArchetype.strainBase" value="${integer(custom.strainBase, 10, 0, 100)}" /></label><label>Silhouette<input type="number" min="0" max="10" data-creator-field="customArchetype.silhouette" value="${integer(custom.silhouette, 1, 0, 10)}" /></label><label>Melee Defense<input type="number" min="0" max="10" data-creator-field="customArchetype.meleeDefense" value="${integer(custom.meleeDefense, 0, 0, 10)}" /></label><label>Ranged Defense<input type="number" min="0" max="10" data-creator-field="customArchetype.rangedDefense" value="${integer(custom.rangedDefense, 0, 0, 10)}" /></label><label>Starting Skill Rank<input type="number" min="0" max="2" data-creator-field="customArchetype.startingSkillRank" value="${integer(custom.startingSkillRank, 1, 0, 2)}" /></label><label>Special Ability Name<input type="text" data-creator-field="customArchetype.abilityName" value="${esc(custom.abilityName)}" placeholder="Name your special ability (optional)" /></label><label class="wide">Special Ability Description<textarea rows="3" data-creator-field="customArchetype.abilityDescription" placeholder="When does the ability apply, and what does it change?">${esc(custom.abilityDescription)}</textarea></label></div>
         <div class="genesys-creator-choice-block"><h3>Starting Skill Grants</h3><p>Select any skills granted by this archetype. All selected skills use the Starting Skill Rank above.</p><div class="genesys-creator-check-grid">${skillChecks}</div></div>
         <button type="button" class="genesys-primary-action genesys-creator-use-custom ${state.archetypeId === CUSTOM_ARCHETYPE_ID ? "selected" : ""}" data-creator-archetype="${CUSTOM_ARCHETYPE_ID}" data-creator-career-variant="">${state.archetypeId === CUSTOM_ARCHETYPE_ID ? "Custom Archetype Selected" : "Use Custom Archetype"}</button>
       </div>
@@ -593,7 +696,7 @@ function renderCareer(session) {
   const skillChecks = skills.map((entry) => `<label><input type="checkbox" data-creator-custom-career-skill="${esc(entry.id)}" ${(custom.careerSkills ?? []).includes(entry.id) ? "checked" : ""} />${esc(entry.label)}</label>`).join("");
   return `<section class="genesys-creator-panel"><h2>Career</h2><p>Your Career marks career skills and supplies the four free starting ranks plus starting gear choices.</p><div class="genesys-creator-card-grid">${cards.join("")}</div>
     <details class="genesys-creator-custom-builder" ${state.careerId === CUSTOM_CAREER_ID ? "open" : ""}><summary><strong>Create Custom Career</strong><small>Choose exactly eight Career Skills; four receive a free starting rank.</small></summary>
-      <div class="genesys-creator-custom-body"><div class="genesys-creator-form-grid"><label class="wide">Career Name<input type="text" data-creator-field="customCareer.label" value="${esc(custom.label)}" /></label></div>
+      <div class="genesys-creator-custom-body"><div class="genesys-creator-form-grid"><label class="wide">Career Name<input placeholder="Name your new career" type="text" data-creator-field="customCareer.label" value="${esc(custom.label)}" /></label></div>
         <div class="genesys-creator-choice-block"><h3>Career Skills</h3><p>Selected: <strong data-creator-custom-career-count>${new Set(custom.careerSkills ?? []).size}</strong>/8</p><div class="genesys-creator-check-grid">${skillChecks}</div></div>
         <button type="button" class="genesys-primary-action genesys-creator-use-custom ${state.careerId === CUSTOM_CAREER_ID ? "selected" : ""}" data-creator-career="${CUSTOM_CAREER_ID}" data-creator-career-variant="">${state.careerId === CUSTOM_CAREER_ID ? "Custom Career Selected" : "Use Custom Career"}</button>
       </div>
@@ -642,7 +745,8 @@ function renderSkills(session) {
   const archetypeChoiceBlocks = renderArchetypeChoices(session, skills);
   const free = `<div class="genesys-creator-choice-block"><h3>Free Career Skill Ranks</h3><p>Choose exactly ${integer(career.freeSkillChoices, 0)} career skills. Selected: ${state.freeCareerSkills.length}/${integer(career.freeSkillChoices, 0)}.</p><div class="genesys-creator-check-grid">${(career.careerSkills ?? []).map((id) => `<label><input type="checkbox" data-creator-free-career="${esc(id)}" ${state.freeCareerSkills.includes(id) ? "checked" : ""} />${esc(skills.find((entry) => entry.id === id)?.label ?? id)}</label>`).join("")}</div></div>`;
   const rows = skills.map((entry) => {
-    const skillState = draft?.skills?.[entry.id] ?? { rank: 0, career: career.careerSkills?.includes(entry.id) };
+    const skillState = {...(draft?.skills?.[entry.id] ?? {rank:0,career:career.careerSkills?.includes(entry.id)})};
+    if(state.talentPurchases.some(id=>catalog[id]?.career.includes(entry.id)))skillState.career=true;
     const rank = integer(skillState.rank, 0, 0, 5);
     const cap = integer(skillState.creationCap ?? draft?.rules?.creationSkillCap, 2, 0, 5);
     return `<div class="genesys-creator-skill-row"><div><strong>${esc(entry.label)}</strong><small>${skillState.career ? "Career" : "Non-Career"} · ${esc(entry.characteristicLabel ?? entry.characteristic ?? "")}</small></div><div class="rank-buttons">${Array.from({ length: cap + 1 }, (_, target) => `<button type="button" data-creator-skill="${esc(entry.id)}" data-creator-skill-rank="${target}" class="${target === rank ? "selected" : ""}" ${!freeComplete && target > rank ? "disabled" : ""}>${target}</button>`).join("")}</div></div>`;
@@ -654,16 +758,16 @@ function renderTalents(session) {
   const state = session.state;
   const draft = session.draft;
   const talents = library()?.list?.() ?? [];
-  const definitions = talentDefinitionsById();
+  const definitions = new Map(talents.map(t=>[t.id,t]));
   const selected = state.talentPurchases.map((id, index) => {
     const talent = definitions.get(id);
     if (!talent) return "";
     const previous = state.talentPurchases.slice(0, index).filter((row) => row === id).length;
     const effectiveTier = talent.ranked ? Math.min(5, integer(talent.tier, 1) + previous) : integer(talent.tier, 1);
-    return `<div class="genesys-creator-selected-talent"><span><strong>${esc(talent.label)}</strong><small>${talent.ranked ? `Rank ${previous + 1} · ` : ""}Effective Tier ${effectiveTier}</small></span><button type="button" data-creator-remove-talent-index="${index}">Remove</button></div>`;
+    return `<div class="genesys-creator-selected-talent"><span><strong>${esc(talent.label)}</strong><small>${talent.ranked ? `Rank ${previous + 1} · ` : ""}Effective Tier ${effectiveTier} · ${esc(state.choices26[id]?.[previous]?.join(", "))}</small></span><button type="button" data-creator-remove-talent-index="${index}">Remove</button></div>`;
   }).join("");
   const cards = talents.map((talent) => {
-    const evaluation = evaluateDraftTalentPurchase(draft, state, talent);
+    const evaluation = evaluateDraftTalentPurchase(draft, state, talent,definitions);
     const purchaseReason = evaluation.reasons.join(" ");
     return `<article class="genesys-creator-talent-entry ${evaluation.allowed ? "" : "blocked"}">
       <div class="genesys-creator-talent-heading"><strong>${esc(talent.label)}</strong><small>${talent.ranked ? `Ranked · next rank ${evaluation.currentRank + 1}` : "Non-Ranked"}</small></div>
@@ -686,18 +790,18 @@ function renderHeroic(session) {
   if (!primary.length) return `<section class="genesys-creator-panel"><h2>Heroic Ability</h2><p>This setting does not register Heroic Ability content. You can continue.</p></section>`;
   return `<section class="genesys-creator-panel"><h2>Heroic Ability</h2><p>${rules.requiredAtCreation ? "This setting requires a Heroic Ability during creation." : "Choose a Heroic Ability if the setting uses them."}</p>
     <div class="genesys-creator-card-grid">${primary.map((entry) => `<button type="button" class="genesys-creator-choice-card ${entry.id === state.heroicPrimaryId ? "selected" : ""}" data-creator-heroic="${esc(entry.id)}"><strong>${esc(entry.label)}</strong><small>Primary Effect · ${integer(rules.storyPointCost, 0)} Story Points to activate</small></button>`).join("")}</div>
-    <div class="genesys-creator-form-grid"><label>Heroic Ability Name<input type="text" data-creator-field="heroicName" value="${esc(state.heroicName)}" placeholder="Optional custom name" /></label><label>Origin<select data-creator-heroic-origin><option value="">Choose / leave open</option>${origins.map((entry) => `<option value="${esc(entry.id)}" ${entry.id === state.heroicOriginId ? "selected" : ""}>${esc(entry.label)}</option>`).join("")}</select></label></div>
+    <div class="genesys-creator-form-grid"><label>Heroic Ability Name<input type="text" data-creator-field="heroicName" value="${esc(state.heroicName)}" placeholder="Give your heroic ability a name (optional)" /></label><label>Origin<select data-creator-heroic-origin><option value="">Choose / leave open</option>${origins.map((entry) => `<option value="${esc(entry.id)}" ${entry.id === state.heroicOriginId ? "selected" : ""}>${esc(entry.label)}</option>`).join("")}</select></label></div>
   </section>`;
 }
 
 function renderStory(session) {
   const motivation = session.state.motivation;
   return `<section class="genesys-creator-panel"><h2>Story / Motivation</h2><p>Genesys Motivation is stored as four structured facets. You can also add notes for the character's story.</p><div class="genesys-creator-form-grid">
-    <label>Strength<textarea data-creator-motivation="strength" rows="3">${esc(motivation.strength)}</textarea></label>
-    <label>Flaw<textarea data-creator-motivation="flaw" rows="3">${esc(motivation.flaw)}</textarea></label>
-    <label>Desire<textarea data-creator-motivation="desire" rows="3">${esc(motivation.desire)}</textarea></label>
-    <label>Fear<textarea data-creator-motivation="fear" rows="3">${esc(motivation.fear)}</textarea></label>
-    <label class="wide">Story Notes<textarea data-creator-motivation="notes" rows="4">${esc(motivation.notes)}</textarea></label>
+    <label>Strength<textarea data-creator-motivation="strength" placeholder="What personal quality helps you overcome a challenge?" rows="3">${esc(motivation.strength)}</textarea></label>
+    <label>Flaw<textarea data-creator-motivation="flaw" placeholder="What habit or weakness gets you into trouble?" rows="3">${esc(motivation.flaw)}</textarea></label>
+    <label>Desire<textarea data-creator-motivation="desire" placeholder="What do you want more than anything, and why?" rows="3">${esc(motivation.desire)}</textarea></label>
+    <label>Fear<textarea data-creator-motivation="fear" placeholder="What are you most afraid of losing or facing?" rows="3">${esc(motivation.fear)}</textarea></label>
+    <label class="wide">Story Notes<textarea data-creator-motivation="notes" placeholder="Where did you come from? Describe a turning point or someone who matters to you." rows="4">${esc(motivation.notes)}</textarea></label>
   </div></section>`;
 }
 
@@ -714,15 +818,15 @@ function renderEquipment(session) {
   const draft = session.draft;
   const labels = itemLabelMap(state);
   const pack = draft?.careerStartingGear?.[0] ?? null;
-  if (!pack) return `<section class="genesys-creator-panel"><h2>Equipment</h2><p>This career does not register a starting gear package.</p></section>`;
+  if (!pack) return `<section class="genesys-creator-panel"><h2>Equipment</h2><p>This career does not register a starting gear package.</p>${armory(draft)}</section>`;
   const groups = (pack.groups ?? []).map((group) => {
     if (group.type === "fixed") return `<div class="genesys-creator-gear-group"><h3>${esc(group.label ?? group.id)}</h3><p>${esc(gearOptionLabel(group.items, labels))}</p></div>`;
     if (group.type === "choice") return `<div class="genesys-creator-gear-group"><h3>${esc(group.label ?? group.id)}</h3><div class="genesys-creator-card-grid compact">${(group.options ?? []).map((option, index) => `<button type="button" class="genesys-creator-choice-card ${Number(state.startingGearSelections[group.id]) === index ? "selected" : ""}" data-creator-gear-choice="${esc(group.id)}" data-creator-gear-option="${index}"><strong>Option ${index + 1}</strong><small>${esc(gearOptionLabel(option, labels))}</small></button>`).join("")}</div></div>`;
     return "";
   }).join("");
   const formula = draft?.startingGearResolution?.funds?.formula;
-  const funds = formula ? `<div class="genesys-creator-funds"><div><strong>Starting Funds</strong><span>${esc(formula)}</span></div>${state.startingFundsRoll ? `<b>${integer(state.wallet?.value, 0)} ${esc(state.wallet?.abbreviation ?? "")}</b><button type="button" data-creator-roll-funds>Reroll</button>` : `<button type="button" class="genesys-primary-action" data-creator-roll-funds>Roll ${esc(formula)}</button>`}</div>` : "";
-  return `<section class="genesys-creator-panel"><h2>Equipment</h2><p>Choose the Career starting package. The resulting Items are created on the final Actor.</p>${groups}${funds}</section>`;
+  const funds = formula ? `<div class="genesys-creator-funds"><div><strong>Starting Funds</strong><span>${esc(formula)}</span></div>${state.startingFundsRoll ? `<b>${integer(state.wallet?.value, 0)} ${esc(game.genesysCurrency?.resolve?.(state.settingId)?.short || game.genesysCurrency?.resolve?.(state.settingId)?.label || state.wallet?.abbreviation || "")}</b><button type="button" data-creator-roll-funds>Reroll</button>` : `<button type="button" class="genesys-primary-action" data-creator-roll-funds>Roll ${esc(formula)}</button>`}</div>` : "";
+  return `<section class="genesys-creator-panel"><h2>Equipment</h2><p>Choose the Career starting package. The resulting Items are created on the final Actor.</p>${groups}${armory(draft)}${funds}</section>`;
 }
 
 function reviewLine(label, value) {
@@ -740,10 +844,10 @@ function renderReview(session) {
   const talentMap = talentDefinitionsById();
   const talents = state.talentPurchases.map((id) => talentMap.get(id)?.label ?? id).join(" · ") || "None";
   const gearLabels = itemLabelMap(state);
-  const gear = (draft?.startingGearResolution?.items ?? []).map((row) => `${integer(row.quantity, 1) > 1 ? `${integer(row.quantity, 1)}× ` : ""}${gearLabels.get(row.id) ?? row.id}`).join(" · ") || "None";
+  const gear = (draft?.startingGearResolution?.items ?? []).map((row) => `${integer(row.quantity, 1) > 1 ? `${integer(row.quantity, 1)}× ` : ""}${row.definition?.label ?? gearLabels.get(row.id) ?? row.id}`).join(" · ") || "None";
   return `<section class="genesys-creator-panel"><h2>Review</h2><p>Review the complete draft before the Actor is created. This is the same draft that will be written by the creation services.</p>
     <div class="genesys-creator-review-grid">
-      ${reviewLine("Name", state.identity.name || "—")}${reviewLine("Setting", state.settingId)}${reviewLine("Archetype", archetype?.label ?? "—")}${reviewLine("Career", career?.label ?? "—")}${reviewLine("Characteristics", characteristicSummary(draft?.characteristics ?? {}))}${reviewLine("Skills", purchasedSkills || "None")}${reviewLine("Talents", talents)}${reviewLine("Heroic Ability", draft?.heroicAbility?.name || "—")}${reviewLine("Equipment", gear)}${reviewLine("Funds", `${integer(draft?.wallet?.value, 0)} ${text(draft?.wallet?.abbreviation)}`)}
+      ${reviewLine("Name", state.identity.name || "—")}${reviewLine("Setting", state.settingId)}${reviewLine("Archetype", archetype?.label ?? "—")}${reviewLine("Career", career?.label ?? "—")}${reviewLine("Characteristics", characteristicSummary(draft?.characteristics ?? {}))}${reviewLine("Skills", purchasedSkills || "None")}${reviewLine("Talents", talents)}${reviewLine("Heroic Ability", draft?.heroicAbility?.name || "—")}${reviewLine("Equipment", gear)}${reviewLine("Funds", `${integer(draft?.wallet?.value, 0)} ${text(game.genesysCurrency?.resolve?.(state.settingId)?.short || game.genesysCurrency?.resolve?.(state.settingId)?.label || draft?.wallet?.abbreviation)}`)}
     </div>
     ${validation.errors.length ? `<div class="genesys-creator-validation error"><strong>Must fix before creation</strong>${validation.errors.map((row) => `<p>${esc(row)}</p>`).join("")}</div>` : '<div class="genesys-creator-validation ok"><strong>Ready to create.</strong></div>'}
     ${validation.warnings.length ? `<div class="genesys-creator-validation warning"><strong>Warnings</strong>${validation.warnings.map((row) => `<p>${esc(row)}</p>`).join("")}</div>` : ""}
@@ -766,17 +870,33 @@ function renderStepBody(session) {
   }
 }
 
+function updatePortrait(dialog,path){
+  const img=dialog.querySelector(".portrait23 img");
+  if(!img)return;
+  img.hidden=true;
+  const src=String(path??"").trim();
+  if(!src||!(/^(https?:|data:image\/)/i.test(src)||!/^([a-z]+:|\/\/)/i.test(src)))return;
+  img.onload=()=>{img.hidden=false};
+  img.onerror=()=>{img.hidden=true};
+  img.referrerPolicy="no-referrer";
+  img.src=src;
+}
 function renderWizard(session) {
+  const prior=session.dialog.querySelector(".genesys-creator-main");
+  const scroll=prior?.dataset.page===String(session.state.step)?prior.scrollTop:0;
   const dialog = session.dialog;
   const requirements = stepRequirements(session);
   const isReview = STEPS[session.state.step]?.id === "review";
   const validation = isReview ? wizardValidation(session) : null;
   dialog.innerHTML = `<div class="genesys-creator-shell">
-    <header class="genesys-creator-header"><div><strong>Genesys Character Creator</strong><small>${esc(STEPS[session.state.step]?.label ?? "")}</small></div>${xpBar(session)}<button type="button" data-creator-close aria-label="Close">×</button></header>
-    <div class="genesys-creator-layout"><nav class="genesys-creator-steps">${STEPS.map((step, index) => `<button type="button" data-creator-go-step="${index}" class="${index === session.state.step ? "active" : ""} ${index < session.state.step ? "visited" : ""}"><span>${index + 1}</span>${esc(step.label)}</button>`).join("")}</nav><main class="genesys-creator-main">${renderStepBody(session)}</main></div>
+    <header class="genesys-creator-header"><div><strong><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> Genesys Character Creator</strong><span class="step23">Step ${session.state.step+1} / ${STEPS.length} · <small>${esc(STEPS[session.state.step]?.label ?? "")}</small></span></div>${xpBar(session)}<button type="button" data-creator-close aria-label="Close">×</button></header>
+    <div class="genesys-creator-layout"><nav class="genesys-creator-steps">${STEPS.map((step, index) => `<button type="button" data-creator-go-step="${index}" ${index>session.state.step?'disabled':index===session.state.step?'aria-current="step"':''} class="${index === session.state.step ? "active" : ""} ${index < session.state.step ? "visited" : ""}"><span>${index + 1}</span>${esc(step.label)}</button>`).join("")}</nav><main class="genesys-creator-main" data-page="${session.state.step}">${renderStepBody(session)}</main></div>
     ${requirements.length ? `<div class="genesys-creator-step-warning">${requirements.map((row) => `<span>${esc(row)}</span>`).join("")}</div>` : ""}
     <footer class="genesys-creator-footer"><div><button type="button" data-creator-save>Save Draft</button>${session.actor ? `<span class="genesys-creator-saved-actor">Draft Actor: ${esc(session.actor.name)}</span>` : ""}</div><div><button type="button" data-creator-back ${session.state.step === 0 ? "disabled" : ""}>Back</button>${isReview ? `<button type="button" class="genesys-primary-action" data-creator-finalize ${validation?.valid ? "" : "disabled"}>Create Character</button>` : `<button type="button" class="genesys-primary-action" data-creator-next ${requirements.length ? "disabled" : ""}>Next</button>`}</div></footer>
   </div>`;
+  dialog.querySelector(".genesys-creator-main").scrollTop=scroll;
+  dialog.querySelector(".genesys-creator-steps .active")?.scrollIntoView({block:"nearest",inline:"nearest"});
+  updatePortrait(dialog,session.state.identity.portrait);
 }
 
 function setPath(root, path, value) {
@@ -817,21 +937,22 @@ function mutateAndRebuild(session, mutator) {
 }
 
 async function ensureDraftActor(session) {
-  if (session.actor) return session.actor;
+  if (session.actor) {if(session.actor.type!=="character"||session.actor.system?.role!=="pc")throw Error("Choose a Player Character draft.");return session.actor;}
   const name = text(session.state.identity.name, "Unfinished Character");
-  const actor = await Actor.create({ name, type: "character", ...(text(session.state.identity.portrait) ? { img: text(session.state.identity.portrait) } : {}) });
+  const actor = await documentClass("Actor").create({ name, type: "character", ...(text(session.state.identity.portrait) ? { img: text(session.state.identity.portrait) } : {}) });
   if (!actor) throw new Error("Foundry could not create the draft Actor.");
   session.actor = actor;
   return actor;
 }
 
-async function saveDraft(session) {
+async function saveDraft(session, silent=false) {
   session.draft = rebuildDraft(session.state);
   const actor = await ensureDraftActor(session);
   if (actor.name !== text(session.state.identity.name, actor.name)) await actor.update({ name: text(session.state.identity.name, actor.name) });
   session.draft.wizard = wizardSnapshot(session.state);
   session.draft.status = "draft";
   await creation().saveDraft(actor, session.draft);
+  if(silent)return;
   ui?.notifications?.info?.(`${actor.name} draft saved.`);
   renderWizard(session);
 }
@@ -843,7 +964,7 @@ async function syncCreationTalents(actor, session) {
   for (const talentId of session.state.talentPurchases) {
     const talent = definitions.get(talentId);
     if (!talent) continue;
-    await lib.purchase(actor, talent, { chargeXp: false });
+    await lib.purchase(actor, talent, { chargeXp: false, choices26:session.state.choices26[talentId] });
   }
 }
 
@@ -851,6 +972,10 @@ async function finalizeCharacter(session) {
   session.draft = rebuildDraft(session.state);
   const validation = wizardValidation(session);
   if (!validation.valid) throw new Error(validation.errors.join(" "));
+  for(const id of new Set(session.state.talentPurchases)){
+    const c=await selectRanks(id,session.state.talentPurchases.filter(t=>t===id).length,skillsFor(session.state),session.draft.characteristics,[],session.state.choices26[id]);if(!c)return;
+    session.state.choices26[id]=c;
+  }
   const actor = await ensureDraftActor(session);
   const career = currentCareer(session.state);
   const archetype = currentArchetype(session.state);
@@ -872,7 +997,7 @@ async function finalizeCharacter(session) {
 
 function actorDrafts() {
   const api = creation();
-  return Array.from(game?.actors?.contents ?? []).map((actor) => ({ actor, draft: api?.getDraft?.(actor) })).filter(({ draft }) => draft && draft.status !== "complete");
+  return Array.from(game?.actors?.contents ?? []).filter(a=>a.type==="character"&&a.system?.role==="pc").map((actor) => ({ actor, draft: api?.getDraft?.(actor) })).filter(({ draft }) => draft && draft.status !== "complete");
 }
 
 function draftChoiceLabel(draft, kind) {
@@ -903,12 +1028,18 @@ function openWizard({ actor = null, draft = null } = {}) {
   }
   renderWizard(session);
   dialog.addEventListener("close", () => {
+    if(session.suspended)return;
+    clearTimeout(session.previewTimer);
     dialog.remove();
     if (activeSession === session) activeSession = null;
-  }, { once: true });
+  });
   dialog.addEventListener("input", (event) => {
     const field = event.target?.dataset?.creatorField;
     if (field) setPath(session.state, field, event.target.value);
+    if(field==="identity.portrait"){
+      clearTimeout(session.previewTimer);
+      session.previewTimer=setTimeout(()=>updatePortrait(dialog,session.state.identity.portrait),400);
+    }
     const motivation = event.target?.dataset?.creatorMotivation;
     if (motivation) session.state.motivation[motivation] = event.target.value;
   });
@@ -977,6 +1108,15 @@ function openWizard({ actor = null, draft = null } = {}) {
   dialog.addEventListener("click", async (event) => {
     const button = event.target?.closest?.("button");
     if (!button) return;
+    if(button.hasAttribute('data-clear26'))return mutateAndRebuild(session,s=>{delete s.weapons26[button.dataset.clear26]});
+    if(button.hasAttribute('data-weapon26')){
+     try{const item=await chooseWeapon(session.state.settingId,skillsFor(session.state));if(item)mutateAndRebuild(session,s=>{s.weapons26[button.dataset.weapon26||'extra26-'+foundry.utils.randomID()]=item})}catch(err){ui.notifications.warn(err.message)}
+     return;
+    }
+    if(button.matches("[data-creator-art]")){
+      try{await editDraftArt(session)}catch(error){ui.notifications.error(error.message)}
+      return;
+    }
     if (button.matches("[data-creator-close]")) { dialog.close(); return; }
     if (button.matches("[data-creator-back]")) { session.state.step = Math.max(0, session.state.step - 1); rebuildAndRender(session); return; }
     if (button.matches("[data-creator-next]")) {
@@ -1022,11 +1162,16 @@ function openWizard({ actor = null, draft = null } = {}) {
       return;
     }
     if (button.matches("[data-creator-buy-talent]")) {
-      mutateAndRebuild(session, (state) => { state.talentPurchases.push(button.dataset.creatorBuyTalent); });
+      const id=button.dataset.creatorBuyTalent,s=session.state;
+      try{
+       const r=s.talentPurchases.filter(t=>t===id).length+1;
+       const selected=await selectRanks(id,r,skillsFor(s),session.draft.characteristics,s.choices26[id]??[]);
+       if(selected)mutateAndRebuild(session,state=>{state.choices26[id]=selected;state.talentPurchases.push(id)});
+      }catch(err){ui.notifications.warn(err.message)}
       return;
     }
     if (button.matches("[data-creator-remove-talent-index]")) {
-      mutateAndRebuild(session, (state) => { state.talentPurchases.splice(integer(button.dataset.creatorRemoveTalentIndex, 0), 1); });
+      mutateAndRebuild(session, (state) => { const k=integer(button.dataset.creatorRemoveTalentIndex,0),id=state.talentPurchases[k];state.talentPurchases.splice(k,1);state.choices26[id]?.pop(); });
       return;
     }
     if (button.matches("[data-creator-heroic]")) {
@@ -1056,7 +1201,7 @@ function openWizard({ actor = null, draft = null } = {}) {
     }
     if (button.matches("[data-creator-finalize]")) {
       button.disabled = true;
-      try { await finalizeCharacter(session); }
+      try { await finalizeCharacter(session); if(dialog.open)button.disabled=false; }
       catch (error) { button.disabled = false; console.error(`${SYSTEM_ID} | Finalize Character Creator failed`, error); ui?.notifications?.error?.(String(error?.message ?? error)); }
     }
   });
@@ -1068,7 +1213,7 @@ function openLauncher() {
   const drafts = actorDrafts();
   const dialog = document.createElement("dialog");
   dialog.className = "genesys-character-creator-launcher";
-  dialog.innerHTML = `<div class="genesys-creator-launcher-shell"><header><div><strong>Genesys Character Creator</strong><small>Create a new character or resume a saved draft.</small></div><button type="button" data-launcher-close>×</button></header><button type="button" class="genesys-primary-action genesys-creator-new" data-launcher-new><i class="fa-solid fa-user-plus"></i> New Character</button><div class="genesys-creator-draft-list"><h3>Saved Drafts</h3>${drafts.length ? drafts.map(({ actor, draft }) => `<button type="button" data-launcher-resume="${esc(actor.id)}"><span><strong>${esc(draft.identity?.name || actor.name)}</strong><small>${esc(draftChoiceLabel(draft, "archetype"))} · ${esc(draftChoiceLabel(draft, "career"))}</small></span><b>Resume</b></button>`).join("") : '<p class="genesys-empty-row">No unfinished character drafts.</p>'}</div></div>`;
+  dialog.innerHTML = `<div class="genesys-creator-launcher-shell"><header><div><strong><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> Genesys Character Creator</strong><small>Create a new character or resume a saved draft.</small></div><button type="button" data-launcher-close aria-label="Close">×</button></header><button type="button" class="genesys-primary-action genesys-creator-new" data-launcher-new><i class="fa-solid fa-user-plus"></i> New Character</button><div class="genesys-creator-draft-list"><h3>Saved Drafts</h3>${drafts.length ? drafts.map(({ actor, draft }) => `<button type="button" data-launcher-resume="${esc(actor.id)}"><span><strong>${esc(draft.identity?.name || actor.name)}</strong><small>${esc(draftChoiceLabel(draft, "archetype"))} · ${esc(draftChoiceLabel(draft, "career"))}</small></span><b>Resume</b></button>`).join("") : '<p class="genesys-empty-row">No unfinished character drafts.</p>'}</div></div>`;
   document.body.append(dialog);
   dialog.addEventListener("click", (event) => {
     const button = event.target?.closest?.("button");

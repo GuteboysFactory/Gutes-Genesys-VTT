@@ -1,3 +1,4 @@
+import {createGenesysChat} from './chat21.js';
 const SID='genesys-vtt';
 let profiles=[];
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -33,19 +34,19 @@ export async function resolveFearAuthoritative(actor,options,scene){
  const result=game.genesysVtt.dice.roll(pool);
  const record={key:roster.key,sources:options.sources,difficulty,pool,result,timestamp:Date.now(),userId:game.user.id};
  authority();await actor.update({[`flags.${SID}.fearChecks`]:[...previous,record]});
- try{await foundry.documents.ChatMessage.create({speaker:{alias:actor.name},content:`<section><strong>Fear · Discipline</strong><p>Difficulty ${difficulty} · Success ${Number(result.net.success)||0} · Advantage ${Number(result.net.advantage)||0} · Triumph ${Number(result.net.triumph)||0} · Despair ${Number(result.net.despair)||0}</p><p>Sources: ${sources.map(s=>esc(s.actor.name)).join(', ')}. GM resolves fear consequences, motivations and narrative effects.</p></section>`});}catch{ui.notifications.warn('Fear roll saved; chat failed. Do not reroll.');}
+ try{await createGenesysChat({speaker:{alias:actor.name},content:`<section><strong>Fear · Discipline</strong><p>Difficulty ${difficulty} · Success ${Number(result.net.success)||0} · Advantage ${Number(result.net.advantage)||0} · Triumph ${Number(result.net.triumph)||0} · Despair ${Number(result.net.despair)||0}</p><p>Sources: ${sources.map(s=>esc(s.actor.name)).join(', ')}. GM resolves fear consequences, motivations and narrative effects.</p></section>`});}catch{ui.notifications.warn('Fear roll saved; chat failed. Do not reroll.');}
  return record;
 }
 export async function openFearPanel(){
  authority();const scene=canvas.scene,roster=fearRoster(scene);
  if(!roster.sources.length)throw Error('No intact supported Terrifying sources among active NPC participants.');
  const content=`<p>Encounter-start Terrifying: one Discipline check against the strongest applicable enemy. Select sources applying to every selected PC. Resolve exempt characters separately (Specter: Dwarves are exempt). Consequences remain GM decisions.</p>${roster.sources.map((s,n)=>`<label style="display:block"><input type="checkbox" data-source="${n}" checked>${esc(s.actor.name)} · Difficulty ${s.profile.difficulty} ${esc(s.profile.exception)}</label>`).join('')}<hr>${roster.targets.map((t,n)=>`<label style="display:block"><input type="checkbox" data-target="${n}">${esc(t.actor.name)}${(t.actor.getFlag(SID,'fearChecks')??[]).some(r=>r.key===roster.key)?' · already resolved':''}</label>`).join('')}<label>Boost<input name="boost" type="number" value="0" min="0" max="10"></label><label>Setback<input name="setback" type="number" value="0" min="0" max="10"></label><label><input name="confirm" type="checkbox">These sources apply to all selected PCs; exceptions and timing checked.</label>`;
- const choice=await foundry.applications.api.DialogV2.wait({window:{title:'Resolve Fear'},content,buttons:[{action:'roll',label:'Roll Fear',callback:(_e,_b,d)=>({sources:[...d.element.querySelectorAll('[data-source]:checked')].map(e=>roster.sources[Number(e.dataset.source)].actorRef),targets:[...d.element.querySelectorAll('[data-target]:checked')].map(e=>roster.targets[Number(e.dataset.target)].actor),boost:Number(d.element.querySelector('[name=boost]').value),setback:Number(d.element.querySelector('[name=setback]').value),confirmed:d.element.querySelector('[name=confirm]').checked,key:roster.key})},{action:'cancel',label:'Cancel',callback:()=>null}],rejectClose:false});
+ const choice=await foundry.applications.api.DialogV2.wait({classes:['gm19dialog'],window:{title:'Resolve Fear'},content,buttons:[{action:'roll',label:'Roll Fear',callback:(_e,_b,d)=>({sources:[...d.element.querySelectorAll('[data-source]:checked')].map(e=>roster.sources[Number(e.dataset.source)].actorRef),targets:[...d.element.querySelectorAll('[data-target]:checked')].map(e=>roster.targets[Number(e.dataset.target)].actor),boost:Number(d.element.querySelector('[name=boost]').value),setback:Number(d.element.querySelector('[name=setback]').value),confirmed:d.element.querySelector('[name=confirm]').checked,key:roster.key})},{action:'cancel',label:'Cancel',callback:()=>null}],rejectClose:false});
  if(!choice)return;
  const {resolveSceneFear}=await import('./initiative-service.js');
  for(const actor of choice.targets){if(canvas.scene!==scene)throw Error('Scene changed.');try{await resolveSceneFear(actor,choice,scene);}catch(e){ui.notifications.warn(`${actor.name}: ${e.message}`);}}
 }
 Hooks.once('ready',async()=>{
  const response=await fetch(`systems/${SID}/data/terrinoth-terrifying.json`);if(!response.ok){ui.notifications.warn('Terrifying profiles unavailable.');return;}profiles=await response.json();
- game.genesysFear={resolveFearAuthoritative,openFearPanel};
+ game.genesysFear={resolveFearAuthoritative,openFearPanel};Hooks.callAll?.('profilesReady20');
 });

@@ -19,6 +19,7 @@ function actorForRoot(root) {
 }
 
 function inferCaster(dialog) {
+  if(dialog.caster26)return dialog.caster26;
   const id = String(dialog?.dataset?.magicCasterId ?? pendingCasterId);
   if (id && game?.actors?.get?.(id)) return game.actors.get(id);
   const header = String(dialog?.querySelector?.(".genesys-magic-composer-header small")?.textContent ?? "");
@@ -56,6 +57,12 @@ function applyFoundryTarget(dialog, { clearStale = true } = {}) {
   if (!required) return false;
 
   const rows = targetRows(caster, action);
+  if(dialog.target26){
+    const row=rows.find(x=>x.actorUuid===dialog.target26.uuid);
+    if(row&&select.dataset.magicTargetSource!=='manual'){select.value=row.id;select.dataset.magicTargetSource='encounter';populateDispelSelect(dialog);return true}
+    return false;
+  }
+  if(select.dataset.magicTargetSource==="manual"&&rows.some(entry=>entry.id===select.value))return false;
   const state = currentTargetState();
   if (state.count === 1 && rows.some((entry) => entry.id === state.ref)) {
     select.value = state.ref;
@@ -78,6 +85,8 @@ function populateTargetSelect(dialog, { preserve = true } = {}) {
   const wrap = dialog.querySelector("[data-magic-target-wrap]");
   if (!caster || !select || !wrap) return;
   const action = actionId(dialog);
+  const rangeWrap=dialog.querySelector("[data-magic-range-wrap]");
+  if(rangeWrap){rangeWrap.hidden=action!=="attack";rangeWrap.querySelector("select").disabled=action!=="attack";}
   const required = game?.genesysMagicResolution?.actionNeedsTarget?.(action) ?? false;
   wrap.hidden = !required;
   select.disabled = !required;
@@ -126,9 +135,11 @@ function populateDispelSelect(dialog) {
     select.innerHTML = '<option value="">Not applicable</option>';
     return;
   }
+  const previous=select.value;
   select.innerHTML = effects.length
     ? effects.map((entry) => `<option value="${esc(entry.id)}">${esc(entry.actionLabel ?? entry.actionId ?? "Magic Effect")} · ${esc(entry.casterName ?? "Caster")}</option>`).join("")
     : '<option value="">No tracked magic effects</option>';
+  if(effects.some(entry=>entry.id===previous))select.value=previous;
 }
 
 function ensureTargetControls(dialog) {
@@ -144,13 +155,16 @@ function ensureTargetControls(dialog) {
   dispel.dataset.magicDispelWrap = "true";
   dispel.hidden = true;
   dispel.innerHTML = 'Dispel Effect<select data-magic-dispel-effect><option value="">No tracked magic effects</option></select>';
-  selects.append(target, dispel);
+  const range=document.createElement("label");
+  range.dataset.magicRangeWrap="true";
+  range.innerHTML='Attack range<select data-magic-range><option value="short">Short</option><option value="engaged">Engaged</option><option value="medium">Medium</option><option value="long">Long</option><option value="extreme">Extreme</option></select>';
+  selects.append(target,range,dispel);
   const hint = document.createElement("div");
   hint.className = "genesys-magic-target-hint-v1800";
-  hint.innerHTML = '<i class="fa-solid fa-crosshairs"></i><span>Target-aware casting is active. A single current Foundry target stays synchronized live; manual dropdown choice remains available when no single Foundry target is active.</span>';
+  hint.innerHTML = '<i class="fa-solid fa-crosshairs"></i><span>Target-aware casting is active. A single current Foundry target stays synchronized live; a manual dropdown choice takes priority until the action or target selection changes.</span>';
   selects.after(hint);
   dialog.dataset.magicTargetsV1800 = "true";
-  populateTargetSelect(dialog, { preserve: false });
+  populateTargetSelect(dialog, { preserve: false });dialog.refresh54?.();
 }
 
 function ensureOpenComposers() {
@@ -185,6 +199,8 @@ function readSpecification(dialog) {
     skillId: String(dialog.querySelector("[data-magic-skill]")?.value ?? ""),
     actionId: String(dialog.querySelector("[data-magic-action]")?.value ?? ""),
     implementId: String(dialog.querySelector("[data-magic-implement]")?.value ?? ""),
+    firstEffectId: String(dialog.querySelector("[data-magic-first-effect]")?.value ?? ""),
+    targetRange: actionId(dialog)==="attack"?String(dialog.querySelector("[data-magic-range]")?.value??"short"):"",
     targetRef: String(dialog.querySelector("[data-magic-target]")?.value ?? ""),
     effectId: String(dialog.querySelector("[data-magic-dispel-effect]")?.value ?? ""),
     effects: readEffects(dialog)
@@ -192,12 +208,13 @@ function readSpecification(dialog) {
 }
 
 async function castFromComposer(dialog, button) {
+  dialog.check26?.();
   const caster = inferCaster(dialog);
   if (!caster) throw new Error("Could not resolve the caster Actor for this Magic Action.");
 
   applyFoundryTarget(dialog, { clearStale: true });
 
-  const input = readSpecification(dialog);
+  const input = {...readSpecification(dialog),visibility32:dialog.querySelector('[name=visibility32]')?.value,spellName:dialog.querySelector('[data-spell54-name]')?.value?.trim().slice(0,96)};
   if (game.genesysMagicResolution.actionNeedsTarget(input.actionId) && !input.targetRef) throw new Error("Choose a target before rolling this spell.");
   const original = button.innerHTML;
   button.disabled = true;
@@ -226,10 +243,11 @@ document.addEventListener("click", (event) => {
 document.addEventListener("change", (event) => {
   const dialog = event.target?.closest?.("dialog.genesys-magic-composer");
   if (!dialog) return;
-  if (event.target.matches("[data-magic-action]")) {
-    queueMicrotask(() => populateTargetSelect(dialog, { preserve: false }));
+  if (event.target.matches("[data-magic-action], [data-magic-skill]")) {
+    queueMicrotask(() => {populateTargetSelect(dialog, { preserve: false });dialog.refresh54?.();});
     return;
   }
+  if(event.target.matches("[data-magic-range]")){dialog.refresh54?.();return;}
   if (event.target.matches("[data-magic-target]")) {
     event.target.dataset.magicTargetSource = event.isTrusted ? "manual" : String(event.target.dataset.magicTargetSource ?? "");
     populateDispelSelect(dialog);
@@ -242,6 +260,7 @@ document.addEventListener("click", async (event) => {
   if (!button || !dialog || !game?.genesysMagicResolution) return;
   event.preventDefault();
   event.stopImmediatePropagation();
+  if(button.disabled)return;
   try {
     await castFromComposer(dialog, button);
   }

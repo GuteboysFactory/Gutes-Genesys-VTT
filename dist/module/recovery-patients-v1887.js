@@ -1,6 +1,7 @@
+import {isGenesysActor} from '../domain/adversaries/actor-types.js';
 // Recovery applies to individuals. Minion-group casualties require explicit GM handling.
 export function isRecoveryPatient(actor) {
- return actor?.type==='character' && ['pc','rival','nemesis'].includes(actor.system?.role)
+ return isGenesysActor(actor) && ['pc','rival','nemesis'].includes(actor.system?.role)
   && !(actor.system.criticalInjuries??[]).some(i=>i.active!==false&&i.healed!==true&&Number(i.total)>=151);
 }
 export function recoveryPatients(scene) {

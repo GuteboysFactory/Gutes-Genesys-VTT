@@ -21,6 +21,12 @@ export function transition(action, options={}) {
     else next.endedAt = now;
     next.history = [{ number: next.number, action, timestamp: now, userName: String(game.user.name ?? "GM") }, ...current.history].slice(0, 20);
     if(next.active&&game.genesysStoryPoints?.seedSession)await game.genesysStoryPoints.seedSession(next.number,options.playerCount??Array.from(game.users?.contents??[]).filter(u=>u.active&&!u.isGM).length);
+    if(next.active&&game.genesysHeroic?.resetActorSession){
+      for(const actor of game.actors?.contents??[]){
+        if(actor.type!=='character'||!game.genesysHeroic.liveSummary(actor)?.selected)continue;
+        await game.genesysHeroic.resetActorSession(actor,true);
+      }
+    }
     await game.settings.set(SYSTEM_ID, KEY, next);
     Hooks.callAll("genesysSessionChanged", snapshot());
     return snapshot();

@@ -1,3 +1,4 @@
+import {isGenesysActor} from '../domain/adversaries/actor-types.js';
 import { concentrateSceneSpells } from "./initiative-service.js";
 import { getActorMagicEffects, MAGIC_EFFECT_FLAG } from "./magic-effect-rules-v1810.js";
 import { rerenderRenderedCharacterSheet } from "./live-sheet-state.js";
@@ -30,7 +31,7 @@ function allEffectActors(scene = currentScene()) {
   const rows = [];
   const seen = new Set();
   const add = (actor) => {
-    if (actor?.type !== "character") return;
+    if (!isGenesysActor(actor)) return;
     const key = String(actor?.uuid ?? actor?.id ?? actor?.name ?? "");
     if (!key || seen.has(key)) return;
     seen.add(key);

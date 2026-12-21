@@ -1,3 +1,10 @@
+import {validateAttackRange} from '../domain/magic/range49.js';
+import {withMagicCast,spendMagicAction} from './magic49-cast.js';
+import {getMagicBarrierDamageReduction} from './magic-effect-rules-v1810.js';
+import {immune47} from './rules47.js';
+import {privateActor} from './privacy27.js';
+import {recordDivine} from './talents26.js';
+import { postRollChat } from "./tome-roll.js";
 import { damageImmune } from '../domain/heroic/primary-effects.js';
 import { heroicWeaponDamageBonus } from '../domain/heroic/combat-effects.js';
 import { normalizeMinionGroup } from "../domain/adversaries/index.js";
@@ -123,9 +130,12 @@ async function resolveAttack(caster, target, prepared, result) {
   if (!result?.succeeded) return { kind: "attack", applied: false, summary: "Attack missed; no damage applied." };
   const grossDamage = n(prepared.attackBaseDamage) + n(result?.net?.success) + heroicWeaponDamageBonus(caster?.system?.heroicAbility);
   const snapshot = actorCombatSnapshot(target);
-  const soak = n(snapshot.soak);
-  const damageAfterSoak = damageImmune(target?.system?.heroicAbility) ? 0 : Math.max(0, grossDamage - soak);
+  const breach=prepared.implement?.contentId==="sunburst-rune"&&prepared.skill.id==="runes"?10:0;
+  const soak = Math.max(0,n(snapshot.soak)-breach);
+  const barrier=getMagicBarrierDamageReduction(target);
+  const damageAfterSoak = damageImmune(target?.system?.heroicAbility) || prepared.selected.some(e=>e.effect.id==="fire")&&immune47(target) ? 0 : Math.max(0, grossDamage - soak - barrier);
   const nonLethal = prepared.selected.some((entry) => entry.effect.id === "non-lethal");
+  const track=nonLethal&&actorAdversaryContext(target).tracksStrain?"strain":"wounds";
   if (!mayUpdate(target)) {
     return {
       kind: "attack",
@@ -133,22 +143,25 @@ async function resolveAttack(caster, target, prepared, result) {
       pending: true,
       grossDamage,
       soak,
+      barrier,
       damageAfterSoak,
-      track: nonLethal ? "strain" : "wounds",
-      summary: `${target.name}: ${damageAfterSoak} ${nonLethal ? "strain" : "wound"} damage remains after Soak ${soak}; GM application required.`
+      track,
+      summary: `${target.name}: ${damageAfterSoak} ${track==="strain"?"strain":"wound"} damage remains after Soak ${soak}; GM application required.`
     };
   }
+  const key27=track,before27=n(target.system?.[key27]?.value);
   if (damageAfterSoak > 0) {
     await applyActorRoleDamage(target, nonLethal ? { strain: damageAfterSoak, damage:true } : { wounds: damageAfterSoak, damage:true });
   }
   return {
     kind: "attack",
-    applied: true,
+    applied: true, actual27:Math.max(0,n(target.system?.[key27]?.value)-before27),
     grossDamage,
     soak,
+    barrier,
     damageAfterSoak,
-    track: nonLethal ? "strain" : "wounds",
-    summary: `${target.name}: ${grossDamage} gross damage − Soak ${soak} = ${damageAfterSoak} ${nonLethal ? "strain" : "wound"} damage.`
+    track,
+    summary: `${target.name}: ${grossDamage} gross damage - Soak ${soak} - Barrier ${barrier} = ${damageAfterSoak} ${track==="strain"?"strain":"wound"} damage.`
   };
 }
 
@@ -204,11 +217,13 @@ async function resolveDispel(target, effectId, result) {
   if (!result?.succeeded) return { kind: "dispel", applied: false, summary: "Dispel failed; the magical effect remains." };
   const active = getActiveMagicEffects(target);
   if (!active.length) return { kind: "dispel", applied: false, summary: `${target.name} has no tracked active magic effect to dispel.` };
-  const selected = active.find((entry) => entry.id === text(effectId)) ?? active[active.length - 1];
+  const selected = active.find((entry) => entry.id === text(effectId));
+  if(!selected)return {kind:"dispel",applied:false,summary:"Selected effect is no longer active; no other effect was removed."};
   const removal = await removeActiveMagicEffect(target, selected.id);
   return {
     kind: "dispel",
     applied: removal.applied,
+    pending: !removal.applied,
     removedEffect: selected,
     summary: removal.applied
       ? `${target.name}: removed ${selected.actionLabel ?? selected.actionId ?? "magic effect"}.`
@@ -223,6 +238,7 @@ async function resolvePersistent(caster, target, prepared, result) {
   return {
     kind: prepared.action.id,
     applied: added.applied,
+    pending: !added.applied,
     effect: added.record,
     summary: added.applied
       ? `${target.name}: ${prepared.action.label} effect created.${suffix}`
@@ -247,9 +263,11 @@ async function resolveConjure(caster, prepared, result) {
   };
 }
 
+import {protectedActor50} from './protected50.js';
 export async function resolveMagicAction(caster, prepared, result, input = {}) {
   const actionId = prepared.action.id;
   const target = actionNeedsMagicTarget(actionId) ? resolveMagicTarget(caster, input.targetRef) : null;
+  if(protectedActor50(caster)||protectedActor50(target))throw Error('Protected NPC magic requires private resource integration.');
   if (actionNeedsMagicTarget(actionId) && !target) throw new Error(`${prepared.action.label} requires a valid target.`);
   if (actionId === "attack") return resolveAttack(caster, target, prepared, result);
   if (actionId === "heal") return resolveHeal(target, prepared, result);
@@ -264,47 +282,44 @@ function effectList(prepared) {
   return prepared.selected.map((entry) => `${esc(entry.effect.label)}${entry.count > 1 ? ` ×${entry.count}` : ""}`).join(" · ");
 }
 
-async function postCastChat(caster, target, prepared, result, resolution) {
-  const implementLabel = prepared.implement?.name ?? "None";
-  const targetLine = target ? `<p><strong>Target:</strong> ${esc(target.name)}</p>` : "";
-  const attackLine = prepared.attackBaseDamage !== null
-    ? `<p><strong>Attack base damage:</strong> ${prepared.attackBaseDamage} + uncancelled Success</p>`
-    : "";
-  const content = `
-    <section class="genesys-constructed-check genesys-magic-check genesys-magic-check-v1800">
-      <h3>${esc(prepared.action.label)} · ${esc(prepared.skill.label)}</h3>
-      ${targetLine}
-      <p><strong>Difficulty:</strong> ${prepared.totalDifficulty}</p>
-      <p><strong>Effects:</strong> ${effectList(prepared)}</p>
-      <p><strong>Implement:</strong> ${esc(implementLabel)}</p>
-      <p><strong>Magic cost:</strong> ${prepared.magicCostStrain} strain</p>
-      ${attackLine}
-      ${resultToChatHtml(result)}
-      <div class="genesys-magic-resolution-summary"><strong>Resolution</strong><span>${esc(resolution.summary)}</span></div>
-    </section>`;
-  await foundry.documents.ChatMessage.create({ content, speaker: { alias: caster.name } });
+async function postCastChat(caster, target, prepared, result, resolution,visibility32,spellName) {
+  const safeName=!privateActor(caster)&&!privateActor(target)&&!['details','secret'].includes(visibility32)?String(spellName??'').trim().slice(0,96):'';
+  const content=resultToChatHtml(result,{actor:caster,title:safeName||prepared.action.label+' · '+prepared.skill.label,
+    item:prepared.implement,subtitle:target?'→ '+target.name:'',
+    poolInfo:'Difficulty '+prepared.totalDifficulty,
+    damage:resolution.kind==='attack'&&resolution.grossDamage!=null?{before:resolution.grossDamage,soak:resolution.soak,total:resolution.damageAfterSoak,track:resolution.track}:null,
+    breakdown:resolution.kind==="attack"?'Attack base '+prepared.attackBaseDamage+' + '+result.net.success+' successes<p>'+esc(resolution.summary)+'</p>':"",
+    notice:resolution.pending?'GM application required':resolution.kind==='attack'&&resolution.applied?resolution.actual27+' '+(resolution.track==='strain'?'Strain':'Wounds')+' applied':null,
+    effects:(prepared.manualNotes??[]).map(note=>"<p>"+esc(note)+"</p>").join("")+'<p>'+effectList(prepared)+'</p><p>Magic cost · '+prepared.magicCostStrain+' strain</p><p>'+esc(resolution.summary)+'</p>'});
+  await postRollChat({ content, speaker: { alias: caster.name } }, result, false, {actor:caster,target,title:prepared.action.label,kind:"magic",visibility32,pending37:resolution.pending,before31:resolution.grossDamage,soak31:resolution.soak,total37:resolution.damageAfterSoak,applied27:resolution.applied,track27:resolution.track,damage27:resolution.actual27});
 }
 
 export async function castMagicAction(caster, input = {}) {
+ return withMagicCast(caster,async()=>{
   const base = game?.genesysMagic;
   if (!base?.prepare) throw new Error("Magic Action service is not ready.");
   const prepared = base.prepare(caster, input);
   const target = actionNeedsMagicTarget(prepared.action.id) ? resolveMagicTarget(caster, input.targetRef) : null;
+  if(protectedActor50(caster)||protectedActor50(target))throw Error('Protected NPC magic requires private resource integration.');
   if (actionNeedsMagicTarget(prepared.action.id) && !target) throw new Error(`${prepared.action.label} requires a target before rolling.`);
-  if (prepared.action.id === "dispel" && target && !getActiveMagicEffects(target).length) throw new Error(`${target.name} has no tracked active magic effect to dispel.`);
+  if(prepared.action.id==="attack"&&input.targetRange)validateAttackRange(prepared,input.targetRange);
+  if (prepared.action.id === "dispel" && !getActiveMagicEffects(target).some(effect=>effect.id===text(input.effectId))) throw new Error("Choose an active effect to dispel; the selection may have changed.");
 
   const heroicUi=await import('./heroic-primary-ui.js');
-  const heroicPool=await heroicUi.preparePrimaryPool(caster,prepared.pool);
+  const magicPool20={...prepared.pool};if(game.desk20?.fearDelta(caster,canvas.scene))magicPool20.setback=(magicPool20.setback||0)+1;
+  const heroicPool=await heroicUi.preparePrimaryPool(caster,magicPool20);
   if(prepared.action.id==='attack'&&target){
     const {incomingDifficulty}=await import('../domain/heroic/primary-effects.js');
     heroicPool.difficulty=(heroicPool.difficulty??0)+incomingDifficulty(target.system?.heroicAbility);
   }
+  await spendMagicAction(caster,prepared.magicCostStrain);
+  await recordDivine(caster,prepared.skill.id);
   let { result } = await rollNarrativeWithPresentation(heroicPool, {
     sourceType: "magic-action",
     sourceId: prepared.action.id,
     sourceLabel: `${prepared.action.label} (${prepared.skill.label})`,
     actorName: caster.name,
-    actorId: caster.id,
+    actorId: caster.id, protected27:input.visibility32==='details'||input.visibility32==='secret'||privateActor(caster)||privateActor(target),
     speakerAlias: caster.name,
     metadata: {
       settingId: prepared.settingId,
@@ -318,11 +333,18 @@ export async function castMagicAction(caster, input = {}) {
     }
   });
 
-  result=await heroicUi.applyPrimaryResult(caster,prepared.skill.id,result);
-  await applyActorRoleDamage(caster, { strain: prepared.magicCostStrain });
+  try{
+    result=await heroicUi.applyPrimaryResult(caster,prepared.skill.id,result);
+    if(game.genesysRunes?.applyRuneFate)result=await game.genesysRunes.applyRuneFate(caster,result);
+    await game.genesysCriticalLifecycle?.consumeNextCheck?.(caster);
+  }finally{
+    // A check was rolled, so the cost is owed even if a later hook fails.
+    await applyActorRoleDamage(caster,{strain:prepared.magicCostStrain});
+  }
   const resolution = await resolveMagicAction(caster, prepared, result, input);
-  await postCastChat(caster, target, prepared, result, resolution);
+  await postCastChat(caster, target, prepared, result, resolution,input.visibility32,input.spellName);
   return { prepared, result, target, resolution };
+ });
 }
 
 Hooks.once("ready", () => {

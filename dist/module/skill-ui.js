@@ -1,3 +1,4 @@
+import { postRollChat } from "./tome-roll.js";
 import { prepareSkillCheck } from "../domain/skills/index.js";
 import { formatPool, resultToChatHtml } from "./dice-ui.js";
 import { poolTraceToHtml } from "./pool-ui.js";
@@ -5,6 +6,7 @@ import { buildSynchronizedSkillStates, getActorSkillDefinitions } from "./skills
 import { minionSkillRank, normalizeMinionGroup } from "../domain/adversaries/index.js";
 import { rollNarrativeWithPresentation } from "./dice-renderer-bridge.js";
 import { applyMagicAbilityEffectsToPrepared } from "./magic-effect-rules-v1810.js";
+import {protectedActor50} from './protected50.js';
 let transientCharacteristicOverride = null;
 function capitalize(value) {
     return value.length ? `${value[0].toUpperCase()}${value.slice(1)}` : value;
@@ -79,6 +81,7 @@ export function buildSkillSheetRows(actor) {
     return groups;
 }
 export function prepareActorSkillCheck(actor, skillId, difficulty = 2, rankOverride, characteristicOverrideId) {
+    if(protectedActor50(actor))throw Error('Protected NPC skill checks require an approved private runtime. Use the GM reference.');
     const definition = getActorSkillDefinitions(actor).find((entry) => entry.id === skillId);
     if (!definition)
         throw new Error(`Unknown active skill '${skillId}' for actor profile.`);
@@ -122,17 +125,13 @@ export async function rollPreparedSkillCheckToChat(prepared, speakerAlias, actor
         actorId,
         metadata: { difficulty: prepared.difficulty, characteristicId: prepared.characteristicId }
     });
-    const content = `
-    <section class="genesys-constructed-check genesys-skill-check">
-      <p><strong>${prepared.skillLabel}</strong> · ${capitalize(prepared.characteristicId)} ${prepared.characteristicValue} + Rank ${prepared.skillRank} · Difficulty ${prepared.difficulty}</p>
-      <p class="genesys-check-pool"><strong>Pool:</strong> ${formatPool(prepared.construction.pool)}</p>
-      ${poolTraceToHtml(prepared.construction)}
-      ${resultToChatHtml(result)}
-    </section>`;
+    const content=resultToChatHtml(result,{actorId,alias:speakerAlias,title:prepared.skillLabel,
+        subtitle:`${capitalize(prepared.characteristicId)} ${prepared.characteristicValue} · Rank ${prepared.skillRank}`,
+        trace:prepared.construction.trace,poolInfo:'Difficulty '+Number(prepared.difficulty??0)});
     const data = { content };
     if (speakerAlias)
         data.speaker = { alias: speakerAlias };
-    await foundry.documents.ChatMessage.create(data);
+    await postRollChat(data, result, false, {actorId,title:prepared.skillLabel});
     return { prepared, result };
 }
 //# sourceMappingURL=skill-ui.js.map

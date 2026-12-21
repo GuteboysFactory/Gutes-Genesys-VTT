@@ -2,7 +2,7 @@
   {
     "_id": "ff672c4cce56b4da",
     "name": "Farmer",
-    "type": "character",
+    "type": "npc",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -74,7 +74,7 @@
   {
     "_id": "51d627830ace91b2",
     "name": "Villager",
-    "type": "character",
+    "type": "npc",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -139,7 +139,7 @@
   {
     "_id": "e3e09488ca99d50d",
     "name": "Laborer",
-    "type": "character",
+    "type": "npc",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -211,7 +211,7 @@
   {
     "_id": "75939690740c4e0b",
     "name": "Merchant",
-    "type": "character",
+    "type": "npc",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -286,7 +286,7 @@
   {
     "_id": "328462b625ecce52",
     "name": "Innkeeper",
-    "type": "character",
+    "type": "npc",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -361,7 +361,7 @@
   {
     "_id": "d9ed2d7c3a4bd6ba",
     "name": "Blacksmith",
-    "type": "character",
+    "type": "npc",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -450,7 +450,7 @@
   {
     "_id": "0154f5abb75bb8d1",
     "name": "Artisan",
-    "type": "character",
+    "type": "npc",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -519,7 +519,7 @@
   {
     "_id": "e259a772346a0555",
     "name": "Healer",
-    "type": "character",
+    "type": "npc",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -588,7 +588,7 @@
   {
     "_id": "16f8da2f078f7db1",
     "name": "Scholar",
-    "type": "character",
+    "type": "npc",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -657,7 +657,7 @@
   {
     "_id": "64d27e7260161ef5",
     "name": "Noble",
-    "type": "character",
+    "type": "npc",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -732,7 +732,7 @@
   {
     "_id": "475947e587639403",
     "name": "Town Guard",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -818,7 +818,7 @@
   {
     "_id": "05b257fc4df4f739",
     "name": "Militia",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -897,7 +897,7 @@
   {
     "_id": "c8f0d675d8a3c691",
     "name": "Soldier",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -990,7 +990,7 @@
   {
     "_id": "02295bff1f15ce86",
     "name": "Archer",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -1076,7 +1076,7 @@
   {
     "_id": "4a9e8b46287ce76a",
     "name": "Scout",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -1171,7 +1171,7 @@
   {
     "_id": "5267f2a7eb0733f0",
     "name": "Veteran",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -1260,7 +1260,7 @@
   {
     "_id": "e23cc955da74986b",
     "name": "Guard Captain",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -1355,7 +1355,7 @@
   {
     "_id": "5824ac3d73ede0fc",
     "name": "Bandit",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -1441,7 +1441,7 @@
   {
     "_id": "cd2afa278d7be4f0",
     "name": "Thief",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -1530,7 +1530,7 @@
   {
     "_id": "a01b890f41548d3e",
     "name": "Smuggler",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -1619,7 +1619,7 @@
   {
     "_id": "e69774c299973e13",
     "name": "Bandit Leader",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -1714,7 +1714,7 @@
   {
     "_id": "e423bf20ea58694f",
     "name": "Court Mage",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",

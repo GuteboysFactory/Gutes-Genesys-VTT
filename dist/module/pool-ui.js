@@ -1,3 +1,4 @@
+import { postRollChat } from "./tome-roll.js";
 import { constructStandardPool } from "../domain/pool/index.js";
 import { formatPool, resultToChatHtml } from "./dice-ui.js";
 import { rollNarrativeWithPresentation } from "./dice-renderer-bridge.js";
@@ -56,16 +57,13 @@ export async function constructAndRollToChat(input, speakerAlias, actorId = "") 
         actorId,
         metadata: { characteristic: input.characteristic, skillRank: input.skillRank, difficulty: input.difficulty ?? 0 }
     });
-    const content = `
-    <section class="genesys-constructed-check">
-      <p><strong>Characteristic ${input.characteristic} + Skill ${input.skillRank}</strong> · Difficulty ${input.difficulty ?? 0}</p>
-      ${poolTraceToHtml(construction)}
-      ${resultToChatHtml(result)}
-    </section>`;
+    const content=resultToChatHtml(result,{actorId,alias:speakerAlias,title:'Constructed Pool',
+        subtitle:`Characteristic ${input.characteristic} · Rank ${input.skillRank}`,
+        trace:construction.trace,poolInfo:'Difficulty '+Number(input.difficulty??0)});
     const data = { content };
     if (speakerAlias)
         data.speaker = { alias: speakerAlias };
-    await foundry.documents.ChatMessage.create(data);
+    await postRollChat(data, result, false, {actorId,title:"Constructed Pool"});
     return { construction, result };
 }
 //# sourceMappingURL=pool-ui.js.map

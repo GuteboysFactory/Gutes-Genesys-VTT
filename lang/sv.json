@@ -1,3 +1,9 @@
 {
-  "GENESYS.Sheet.Character": "Genesys rollformulär"
+  "GENESYS.Sheet.Character": "Genesys rollformulär",
+  "TYPES.Actor.character": "Spelarkaraktär",
+  "TYPES.Actor.npc": "NPC",
+  "TYPES.Actor.minion": "Minion",
+  "TYPES.Actor.rival": "Rival",
+  "TYPES.Actor.nemesis": "Nemesis",
+  "TYPES.Actor.monster": "Monster"
 }

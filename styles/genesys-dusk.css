@@ -1,0 +1,57 @@
+/* Only the current client's Genesys actor sheets. Leave dice colours, token art and other apps untouched. */
+:root[data-genesys-actor-theme="dusk"] .genesys-vtt.genesys-character-sheet {
+  --m2-ink:#f1e4cc; --m2-paper:#312c28; --m2-brass:#ba945f; --m2-line:#675646;
+  --genesys-ink:var(--m2-ink); --genesys-parchment:#302b27; --genesys-parchment-light:#f2dfbe;
+  --m2-wood:repeating-linear-gradient(3deg,#ffe6bc05 0 1px,transparent 1px 5px),linear-gradient(112deg,#231815,#3c291f 52%,#231a17);
+  --m2-page:radial-gradient(ellipse at 30% 0%,#58433455,transparent 80%),linear-gradient(115deg,#302a26,#272523);
+  & .window-content {color-scheme:dark;background:#1c1a19;color:var(--m2-ink)}
+  & .window-content [data-at-sheet-storage] [data-at-actor-inventory] {color:#ebd5b3!important}
+  & .genesys-sheet-body {
+    & .genesys-hero-header.genesys-header-wizard-baseline {
+      border-color:var(--m2-line);
+      & .genesys-name {color:#ffebc5;border-color:#96754f;background:transparent}
+      & .genesys-character-subline input, & .genesys-identity-meta, & .genesys-identity-meta strong {color:#e1c59c;background:transparent}
+      & .genesys-build-id {opacity:1;color:#d3bc9c}
+    }
+    & .genesys-header-snapshot {background:linear-gradient(100deg,#332d28,#2a2826)}
+    & .genesys-header-stat-group {background:transparent}
+    & .genesys-header-stat {border-color:#5b4b3b}
+    & .genesys-header-stat i {color:#d5ae76}
+    & .genesys-header-stat small {color:#dbc5a3}
+    & .genesys-header-stat strong {color:#fff3dd}
+    & .genesys-header-stat.wounds :is(i,strong) {color:#ffa092}
+    & .genesys-header-stat.strain :is(i,strong) {color:#9bcfff}
+    & .genesys-header-stat.threshold-exceeded {background:#752d2a}
+    & .genesys-header-stat.threshold-exceeded :is(strong,i,input) {color:#fff5e3}
+    & .genesys-sheet-tabs button.active {background:#704632;color:#fff4dc;border-color:#b78c5c;box-shadow:inset 0 -3px #dca765}
+    & .genesys-tab-panel {
+      color:var(--m2-ink);scrollbar-color:#ad8b59 #1e1a18;
+      & :is(textarea,select,input:not([type=checkbox],[type=radio],[type=range],[type=color])) {
+        color:#f8ecd5;background:#1e1d1b;border-color:#71604d;box-shadow:inset 0 1px 3px #0003;
+      }
+      & :is(textarea,input)::placeholder {color:#c8b9a2;opacity:1}
+      & :is(input,textarea,select):focus-visible {outline-color:#deb371!important}
+      & :is(.genesys-talent-card,.genesys-talent-lane,.genesys-skill-group,.genesys-item-group,.genesys-v1752-magic-card,.genesys-v1752-wallet,.genesys-v1752-heroic-stats>div) {
+        background:#2b2825;border-color:#655342;color:#f1e2c6;
+      }
+      & :is(.genesys-skill-group,.genesys-item-group)>summary, & .genesys-talent-lane>header {
+        background:#41362d;color:#f9dfb1;
+      }
+      & :is(.genesys-skill-head,.genesys-compact-head,.genesys-empty-row,.genesys-mini-rank,.genesys-notes-field>span,.genesys-v1752-motivation-row>span,.genesys-item-head) {color:#e1c7a2;opacity:1}
+      & :is(.genesys-secondary-action,.genesys-skill-roll) {background:#4b392b;color:#ffebc8;border-color:#97754e}
+      & :is(.genesys-secondary-action,.genesys-skill-roll):hover:enabled {background:#69462f}
+      & :is(.genesys-skill-row,.genesys-item-row,.genesys-compact-row) {border-color:#5e5042}
+      & .genesys-skill-rank-pip:not(.filled) {background:#211e1b;border-color:#b09367}
+      & .genesys-biography-statusbar {color:#ffeac4}
+    }
+  }
+}
+:root[data-genesys-actor-theme="dusk"] .genesys-vtt.genesys-character-sheet .genesys-sheet-body {
+  & :is(.genesys-biography-field,.genesys-actions-advanced summary,.genesys-notes-field) {color:#ebcfa3}
+  & .genesys-biography-status-popover {background:#302923;color:#f1e4cc}
+  & .genesys-biography-dropdown-heading {color:#ffdc9c}
+  & :is(.genesys-item-createbar button,button[data-unarmed=true]) {
+    background:#513b2b;color:#ffebc5;border:1px solid #97754e;border-radius:3px;
+    &:hover:enabled {background:#734c32}
+  }
+}

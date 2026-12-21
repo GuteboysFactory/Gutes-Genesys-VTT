@@ -10,10 +10,10 @@
 .genesys-vtt .genesys-v1752-heroic-stats span,.genesys-vtt .genesys-v1752-heroic-stats strong{display:block}
 .genesys-vtt .genesys-v1752-heroic-stats span{font-size:.6rem;text-transform:uppercase;opacity:.68}
 .genesys-vtt .genesys-v1752-heroic-details{display:grid;gap:4px;margin-top:9px;font-size:.74rem}
-.genesys-vtt .genesys-v1752-motivation-list{display:grid;grid-template-columns:1fr;gap:8px;padding-top:2px}
+.genesys-vtt .genesys-v1752-motivation-list{display:grid;grid-template-columns:1fr;gap:5px;padding-top:2px}
 .genesys-vtt .genesys-v1752-motivation-row{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:start;gap:10px}
 .genesys-vtt .genesys-v1752-motivation-row>span{padding-top:8px;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
-.genesys-vtt .genesys-v1752-motivation-row textarea{width:100%;min-height:54px;resize:vertical;background:rgba(255,250,236,.38);color:var(--genesys-ink);border:1px solid rgba(109,76,40,.32);padding:7px 9px;line-height:1.35}
+.genesys-vtt .genesys-v1752-motivation-row textarea{width:100%;box-sizing:border-box;height:30px;min-height:30px;resize:vertical;background:rgba(255,250,236,.38);color:var(--genesys-ink);border:1px solid rgba(109,76,40,.32);padding:0 9px;line-height:28px}
 .genesys-vtt .genesys-actions-quick-pool{margin:10px 0 12px;width:100%}
 .genesys-vtt [data-genesys-tab-panel='actions'] .genesys-actions-quick-pool .genesys-panel-banner h2{margin:0}
 .genesys-vtt .genesys-v1752-wallet{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;padding:10px 12px;border:1px solid rgba(109,76,40,.32);background:rgba(255,255,255,.16)}

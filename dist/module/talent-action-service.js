@@ -1,3 +1,4 @@
+import {createGenesysChat} from './chat21.js';
 import { ruleElementToActiveAction, usageScopeKey } from "../domain/rules/index.js";
 import { collectActorRuleElements, getActorRuleUsage, actorRuleLifecycleContext } from "./talent-service-foundation.js";
 import { executeSceneTalent, actorInitiativeRef, getActorActivationEligibility, readSceneInitiativeState } from "./initiative-service.js";
@@ -99,7 +100,7 @@ export async function executeActorActiveTalentAuthoritative(actor, sourceId, rul
     }
     await actor.update({ "system.strain.value": after, 'flags.genesys-vtt.ruleUsage':next });
     await rerenderRenderedCharacterSheet(actor);
-    try { await foundry.documents.ChatMessage.create({
+    try { await createGenesysChat({
         content: `<section class="genesys-talent-action"><p><strong>${actor?.name ?? "Actor"}</strong> uses <strong>${entry.label}</strong>.</p><p>Strain: ${before} → ${after} (${healed} healed)</p></section>`,
         speaker: { alias: actor?.name ?? "Genesys Talent" }
     });

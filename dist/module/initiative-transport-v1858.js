@@ -8,7 +8,7 @@ export function createInitiativeTransport(deps) {
    if(!gm) return Promise.reject(Error('An active GM is required for encounter commands.'));
    const id=deps.id();
    return new Promise((resolve,reject)=>{
-    const entry={resolve,reject,gm,timer:setTimeout(()=>settle(id,'No GM response. Check the encounter before trying again.'),15000)};
+    const entry={resolve,reject,gm,timer:setTimeout(()=>settle(id,'No GM response. Check the encounter before trying again.'),['attack37','spend37','condition49'].includes(request.name)?180000:15000)};
     pending.set(id,entry);
     Promise.resolve().then(()=>deps.create({...request,id,gm})).catch(error=>settle(id,error.message));
    });
@@ -21,7 +21,7 @@ export function createInitiativeTransport(deps) {
    const snapshot=structuredClone(request);
    let reply;
    try {reply={id:snapshot.id,ok:true,result:await deps.execute(snapshot,userId)};}
-   catch(error){reply={id:snapshot.id,ok:false,error:error.message};}
+   catch(error){if(['attack37','spend37'].includes(request.name))console.warn('Genesys · '+request.name,error);reply={id:snapshot.id,ok:false,error:error.message};}
    try {await deps.reply(message,reply);}catch(error){deps.warn('Encounter request processed but reply failed. Check the current encounter before retrying.');}
   },
   updated(reply,userId) {
@@ -34,7 +34,8 @@ export function createInitiativeTransport(deps) {
 export function authorizeInitiativeCommand(name,user,actor,args) {
  if(!user?.active)throw Error('Requesting user is no longer connected.');
  if(user.isGM)return;
- const allowed=['executeSceneTalent','concentrateSceneSpells','consumeSceneEncounterAction','rollActorInitiative','claimSceneInitiativeSlot','claimSceneInitiativeActivation','useSceneTurnAction','useSceneTurnManeuver','endSceneInitiativeTurn'];
+ if(name==='consumeAttackAction'&&args[1]?.story==='gm')throw Error('GM pool requires a GM.');
+ const allowed=['attack37','spend37','protectedMelee30','standUp','condition49','drinkPotion50','changeEquipment','consumeAttackAction','joinPopcorn','executeSceneTalent','concentrateSceneSpells','consumeSceneEncounterAction','rollActorInitiative','claimSceneInitiativeSlot','claimSceneInitiativeActivation','useSceneTurnAction','useSceneTurnManeuver','endSceneInitiativeTurn'];
  if(!allowed.includes(name))throw Error('GM command required.');
  if(!actor?.testUserPermission?.(user,'OWNER'))throw Error('Actor ownership required.');
  if(name==='rollActorInitiative'&&args[1]!=='pc')throw Error('Players may roll PC initiative only.');

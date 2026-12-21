@@ -1,0 +1,38 @@
+.genesys-vtt [data-genesys-tab-panel=equipment] {container-type:inline-size}
+.genesys-vtt [data-genesys-tab-panel=equipment] [data-at-sheet-storage]{margin:0 0 7px!important}
+.genesys-vtt [data-filters29] :is(.kit29,.filter29,.genesys-panel-banner,.genesys-equipment-toolbar-v1777){display:flex!important;align-items:center;gap:6px;flex-wrap:wrap}
+.genesys-vtt [data-filters29] .genesys-panel-banner{justify-content:space-between}
+.genesys-vtt [data-filters29] .kit29,.genesys-vtt [data-filters29] .filter29{padding:7px 9px}
+.genesys-vtt [data-filters29] .kit29:empty{display:none!important}
+.genesys-vtt [data-filters29] .kit29 label{display:flex;align-items:center;gap:4px;width:auto;font-size:12px}
+.genesys-vtt [data-filters29] .kit29 input{width:15px!important;height:15px!important;accent-color:#c69858}
+.genesys-vtt [data-filters29] :is(.kit29 button,.filter29 button,[data-open-equipment-library],.genesys-equipment-create-custom>summary){width:auto!important;min-width:0!important;height:29px!important;min-height:0!important;padding:4px 9px!important;border-radius:3px!important;font:600 12px Georgia!important;text-transform:none!important;letter-spacing:0!important;background:linear-gradient(#553b29,#2d1f17)!important;color:#ffe4b2!important;border:1px solid #977042!important}
+.genesys-vtt [data-filters29] .filter29 button[aria-pressed=true],.genesys-vtt [data-filters29] button:hover{filter:brightness(1.38);box-shadow:inset 0 -2px #dfa860}
+.genesys-vtt [data-filters29] .filter29 input{flex:1;min-width:100px;width:auto;height:29px;padding-inline:8px}
+.genesys-vtt [data-filters29] .attack29{margin:0 9px;border-block:1px solid #89664366}
+.genesys-vtt [data-filters29] .attack29 summary{padding:7px 3px;cursor:pointer;font:600 13px Georgia}
+.genesys-vtt [data-filters29] .genesys-item-group:not([hidden]){margin:0 9px 7px!important}
+.genesys-vtt [data-filters29] .empty29{text-align:center;padding:12px}
+.genesys-vtt [data-filters29] [hidden]{display:none!important}
+@container(max-width:710px){
+.genesys-vtt [data-filters29] .eq15.weapons15.genesys-item-table :is(.genesys-item-head,.genesys-item-row){grid-template-columns:32px minmax(90px,1.5fr) minmax(64px,1fr) 44px 30px 60px minmax(54px,1fr) 84px!important;gap:4px!important;padding:5px 3px!important;font-size:11px!important;overflow-wrap:anywhere}
+.genesys-vtt [data-filters29] .eq15.weapons15.genesys-item-table .genesys-item-actions{display:flex;gap:3px}
+.genesys-vtt [data-filters29] .eq15.weapons15.genesys-item-table .genesys-item-actions button{width:auto!important;min-width:22px!important;padding-inline:4px!important}
+}
+@container(max-width:556px){
+.genesys-vtt [data-filters29] .eq15.weapons15.genesys-item-table .genesys-item-head{display:none!important}
+.genesys-vtt [data-filters29] .eq15.weapons15.genesys-item-table .genesys-item-row{grid-template-columns:32px 1fr 1fr 1fr 85px!important}
+.genesys-vtt [data-filters29] .eq15.weapons15.genesys-item-table .genesys-item-name{grid-column:2/4}
+.genesys-vtt [data-filters29] .eq15.weapons15.genesys-item-table .genesys-item-actions{grid-column:5;grid-row:1}
+.genesys-vtt [data-filters29] .eq15.weapons15.genesys-item-table .genesys-item-row>span:nth-child(4){grid-column:2}
+.genesys-vtt [data-filters29] .eq15.weapons15.genesys-item-table .genesys-item-row>span:nth-child(4):before{content:'DMG '}
+.genesys-vtt [data-filters29] .eq15.weapons15.genesys-item-table .genesys-item-row>span:nth-child(5):before{content:'Crit '}
+}
+.genesys-vtt [data-filters29] .eq15.weapons15 .genesys-item-row{min-width:0!important}
+.genesys-vtt [data-filters29] .eq15 .genesys-item-row[hidden]{display:none!important}
+.genesys-vtt [data-filters29] .eq15.weapons15 .genesys-item-actions button{white-space:nowrap;flex:none!important;color:#ffe1b3;background:linear-gradient(#553b29,#2d1f17);border:1px solid #977042}
+@container(max-width:556px){
+.genesys-vtt [data-filters29] .eq15.weapons15 .genesys-item-row>span:nth-child(7){grid-column:5}
+.genesys-vtt [data-filters29] .eq15.weapons15 .genesys-item-row>span:nth-child(3){grid-column:4}
+.genesys-vtt [data-filters29] .kit29:not(.attack29 .kit29){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+}

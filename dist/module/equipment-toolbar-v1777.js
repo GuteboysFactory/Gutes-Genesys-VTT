@@ -45,10 +45,63 @@ function buildCustomMenu() {
 function ensureToolbar(root) {
     const panel = equipmentPanel(root);
     if (!panel) return;
+    const load=panel.querySelector('.load38');
+    if(load&&!load.dataset.bound){
+        load.dataset.bound='1';
+        const bar=load.querySelector('.load38bar'), info=load.querySelector('.load38info');
+        let timer;
+        const show=(open,pinned=false)=>{
+            clearTimeout(timer);
+            info.hidden=!open;
+            load.classList.toggle('pinned',pinned);
+            bar.setAttribute('aria-expanded',String(open));
+        };
+        load.onpointerenter=e=>{
+            if(e.pointerType==='mouse'&&info.hidden)timer=setTimeout(()=>show(true),250);
+        };
+        load.onpointerleave=()=>{clearTimeout(timer);if(!load.classList.contains('pinned')&&!info.matches(':focus'))show(false)};
+        bar.onclick=()=>{const pin=!load.classList.contains('pinned');show(pin,pin)};
+        load.onkeydown=e=>{if(e.key==='Escape'&&!info.hidden){e.stopPropagation();bar.focus();show(false)}};
+        info.onblur=()=>{if(!load.matches(':hover')&&!load.classList.contains('pinned'))show(false)};
+    }
     const banner = panel.querySelector(":scope > .genesys-panel-banner") ?? panel.querySelector(".genesys-panel-banner");
     const createbar = sourceCreatebar(panel);
     if (!banner || !createbar) return;
 
+    const search=panel.querySelector('[data-find29]'),toggle=panel.querySelector('[data-equipped29]');
+    if(search&&toggle&&!panel.dataset.filters29){
+        panel.dataset.filters29='1';
+        const prev=new Map();
+        function filter(){
+            const text=search.value.toLowerCase().trim(),only=toggle.getAttribute('aria-pressed')==='true';
+            let count=0;
+            for(const group of panel.querySelectorAll('details.genesys-item-group')){
+                let matches=0;
+                for(const row of group.querySelectorAll('.genesys-item-row')){
+                    const equipped=row.querySelector('input[type=checkbox]')?.checked||!!row.querySelector('[data-ready-item][title=Natural]');
+                    const visible=(!only||equipped)&&(!text||row.textContent.toLowerCase().includes(text));
+                    row.hidden=!visible;
+                    if(visible)matches++;
+                }
+                group.hidden=!matches;count+=matches;
+                if(text||only){
+                    if(!prev.has(group))prev.set(group,group.open);
+                    group.open=!!matches;
+                }else if(prev.has(group)){group.open=prev.get(group);prev.delete(group)}
+            }
+            panel.querySelector('.empty29').hidden=!!count;
+        }
+        search.oninput=filter;
+        toggle.onclick=()=>{toggle.setAttribute('aria-pressed',String(toggle.getAttribute('aria-pressed')!=='true'));filter()};
+        panel.addEventListener('change',e=>{if(e.target.type==='checkbox')filter()});
+        panel.addEventListener('click',e=>{
+            if(e.target.closest('[data-action=rollCombatWeapon]')&&!panel.querySelector('[data-combat-target]')?.value){
+                e.stopPropagation();e.preventDefault();
+                panel.querySelector('.attack29').open=true;panel.querySelector('[data-combat-target]')?.focus();
+            }
+        },true);
+        requestAnimationFrame(filter);
+    }
     createbar.classList.add("genesys-equipment-createbar-source-v1777");
 
     let toolbar = banner.querySelector(TOOLBAR_SELECTOR);

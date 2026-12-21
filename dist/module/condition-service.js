@@ -23,12 +23,13 @@ export function getActorConditionRules(actor) {
     const rules=conditionRules(getActorConditions(actor).filter(row=>!suppressed.has(row.sourceId)));
     const speed=Number(actor?.getFlag?.('genesys-vtt','consumables')?.speed?.remaining)>0;
     const ignored=new Set(suppressedCriticals(actor).map(i=>i.id));
-    const hamstrung=(actor.system?.criticalInjuries??[]).some(i=>i.active!==false&&!i.healed&&!ignored.has(i.id)&&i.total>=71&&i.total<=75);
+    const hamstrung=(actor.system?.criticalInjuries??[]).some(i=>(!i.table47||i.table47==="core")&&i.active!==false&&!i.healed&&!ignored.has(i.id)&&i.total>=71&&i.total<=75);
     const encumbered=globalThis.game?.genesysPhysicalRules?.actorEncumbrance?.(actor)?.losesFreeManeuver;
     return {...rules,maxManeuvers:speed?3:2,freeManeuvers:(speed?2:1)-(hamstrung||encumbered||globalThis.game?.genesysCriticalLifecycle?.losesNextFreeManeuver?.(actor)?1:0)};
 }
 export function getActorConditionCheckModifiers(actor, check = {}) {
-    const base = getActorConditionRules(actor).checkModifiers;
+    const base = [...getActorConditionRules(actor).checkModifiers];
+    if(globalThis.game?.desk20?.fearDelta?.(actor,globalThis.canvas?.scene))base.push({id:'situational',priority:-2000,pool:{add:{setback:1}}});
     const delta = getMagicAbilityDelta(actor);
     const magic = delta > 0
         ? [{ id: "magic:augment", priority: 10, pool: { add: { ability: 1 } } }]

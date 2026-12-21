@@ -1,15 +1,21 @@
+import {immune47,attack47,burnPatch47,TRUEBLOOD_BURN} from './rules47.js';
 import {normalizeMinionGroup} from '../domain/adversaries/index.js';
 import {createPendingCombatResolution,buildCombatCommitPlan,resolveAttackMode} from '../domain/combat/index.js';
 import {damageImmune} from '../domain/heroic/primary-effects.js';
 import {runPatientRecovery} from './recovery-patients-v1887.js';
+import {saveQuality50,readQuality50} from './quality-receipt50.js';
+import {protectedActor50} from './protected50.js';
 const SID='genesys-vtt';
 async function finishReceipt(target,key){
- const records=target.getFlag(SID,'qualitySpends')??{},receipt=records[key];
+ const records=target.getFlag(SID,'qualitySpends')??{},marker=records[key],receipt=readQuality50(target,key,marker);
+ if(!receipt)throw Error('Protected receipt unavailable. Review the already-applied result manually.');
  if(receipt.thresholdCritical&&!receipt.criticalComplete){
   const source=`quality:${key}`;
-  if(!(target.system.criticalInjuries??[]).some(i=>i.sourceId===source))await game.genesysCombatRuntime.inflictCriticalInjury(target,{viciousRank:receipt.viciousRank??0},source);
+  if(!(target.system.criticalInjuries??[]).some(i=>i.sourceId===source))await game.genesysCombatRuntime.inflictCriticalInjury(target,{...receipt.attack47,attackerUuid:receipt.state?.attackerUuid,viciousRank:receipt.viciousRank??0},source);
   for(const injury of target.system.criticalInjuries??[])if(injury.runtimePending)await game.genesysCriticalLifecycle?.inflicted?.(target,injury);
-  await target.update({[`flags.${SID}.qualitySpends`]:{...(target.getFlag(SID,'qualitySpends')??{}),[key]:{...receipt,criticalComplete:true}}});
+  const completed={...receipt,criticalComplete:true};
+  if(marker.protected50)saveQuality50(target,key,completed);
+  else await target.update({[`flags.${SID}.qualitySpends`]:{...(target.getFlag(SID,'qualitySpends')??{}),[key]:completed}});
  }
  await game.genesysCriticalLifecycle?.reconcileBleeding?.(target);
  return receipt.state;
@@ -17,11 +23,12 @@ async function finishReceipt(target,key){
 /** The resource update and post-spend budget share a target receipt; critical follow-up is resumable. */
 export function applyQualityEffect(target,state,spend,options={}){return runPatientRecovery(target,()=>applyLocked(target,state,spend,options));}
 async function applyLocked(target,state,spend,{itemId}={}){
+ if(protectedActor50(target))throw Error('Protected target resources require private commit integration.');
  if(!game.user?.isGM||game.users?.activeGM?.id!==game.user.id)throw Error('The active GM applies weapon quality effects.');
  const receipts=target.getFlag(SID,'qualitySpends')??{};
  const key=`${state.id}:${state.spends.length-1}`,old=receipts[key];
- if(old){if(old.qualityId!==spend.qualityId)throw Error('This result already has a saved quality spend. Reopen the saved outcome.');return finishReceipt(target,key);}
- const patch={},rank=Number(spend.rank),role=target.system.role;let thresholdCritical=false,viciousRank=0;
+ if(old){if(readQuality50(target,key,old)?.qualityId!==spend.qualityId)throw Error('This result already has a saved quality spend. Reopen the saved outcome or review manually.');return finishReceipt(target,key);}
+ const patch={},rank=Number(spend.rank),role=target.system.role;let critical47=null,thresholdCritical=false,viciousRank=0;
  if(spend.qualityId==='sunder'){
   const item=target.items.get(itemId);if(!item||!['weapon','armor','implement'].includes(item.type)||!item.system.equipped)throw Error('Choose a wielded/equipped item.');
   if(item.system.qualities?.some(q=>q.id==='reinforced'))throw Error('Reinforced items are immune to Sunder.');
@@ -38,7 +45,8 @@ async function applyLocked(target,state,spend,{itemId}={}){
   if(profile.damageTrack==='strain')weapon.qualities.push({id:'stun-damage',rank:1});
   const prepared={preparedWeaponAttack:{weapon},damageCharacteristicValue:0,target:{...snapshot,soak:profile.effectiveSoak,reinforced:false},attackMode:resolveAttackMode(weapon),targetRange:state.targetRange??'engaged'};
   let pending=createPendingCombatResolution(prepared,{net:{success:profile.success}});
-  if(!damageImmune(target.system.heroicAbility)){
+  critical47=attack47(profile.profile47,profile.baseDamage);
+  if(!damageImmune(target.system.heroicAbility)&&!(profile.profile47?.fire&&immune47(target))){
    pending=await runtime.resolveCombatReactionWindow(prepared,pending,target,'pre-soak');
    pending=await runtime.resolveCombatReactionWindow(prepared,pending,target,'pre-commit');
   }else {pending.originalDamage=0;pending.damageBeforeSoak=0;pending.damageAfterSoak=0;}
@@ -49,8 +57,17 @@ async function applyLocked(target,state,spend,{itemId}={}){
   thresholdCritical=role==='pc'&&plan.wounds?.before<=plan.wounds?.threshold&&plan.wounds?.after>plan.wounds?.threshold;
   viciousRank=profile.weapon?.qualities?.find(q=>q.id==='vicious')?.rank??0;
   spend.damage=pending.damageAfterSoak;spend.track=profile.damageTrack;spend.reactions=pending.appliedReactions;
-  if(pending.damageAfterSoak>0&&Number(profile.weapon?.critical)>0){state.extraCriticals??=[];state.extraCriticals.push({slotId:`hit-${state.spends.length-1}`,label:spend.qualityId==='secondary-hit'?'Secondary hit':'Linked hit',eligible:true,rating:Number(profile.weapon.critical),viciousRank,targetRole:role,pendingActivations:0,resolved:false});}
+  if(pending.damageAfterSoak>0&&Number(profile.weapon?.critical)>0){state.extraCriticals??=[];state.extraCriticals.push({attack47:critical47,slotId:`hit-${state.spends.length-1}`,label:spend.qualityId==='secondary-hit'?'Secondary hit':'Linked hit',eligible:true,rating:Number(profile.weapon.critical),viciousRank,targetRole:role,pendingActivations:0,resolved:false});}
   if(spend.qualityId==='secondary-hit')state.activeQualities=[...(state.activeQualities??[]),...(state.secondaryQualities??[])];
+ }else if(spend.qualityId==='burn'){
+  if(!state.hit||state.targetUuid!==target.uuid)throw Error('Burn requires a hit against the selected target.');
+  const q=state.activeQualities?.find(q=>q.id===spend.optionId&&(q.effectId??q.id)==='burn');
+  const profile=spend.secondary?state.secondaryProfile:state.hitProfile;
+  if(!q||!profile||!Number.isSafeInteger(rank)||rank<1||rank!==q.rank||!Number.isSafeInteger(profile.baseDamage))throw Error('Burn profile unavailable.');
+  if(profile.profile47?.trueblood48||profile.profile47?.truebloodCap49)throw Error('Trueblood Sword has no ordinary Burn quality.');
+  const effective=rank;
+  Object.assign(patch,burnPatch47(target,{burn47:effective,base47:profile.baseDamage,burnKind49:profile.profile47?.fire?'fire':'contextual'},'quality:'+key));
+  spend.burnApplied=Object.keys(patch).length>0;spend.burnRating=effective;
  }else if(spend.qualityId==='stun'){
   const track=['minion','rival'].includes(role)?'wounds':'strain';
   const amount=damageImmune(target.system.heroicAbility)?0:rank,before=Number(target.system[track].value);
@@ -60,7 +77,11 @@ async function applyLocked(target,state,spend,{itemId}={}){
   if(role==='minion')patch['system.minionGroup.casualties']=normalizeMinionGroup({...target.system.minionGroup,wounds:patch['system.wounds.value']}).casualties;
  }else return state;
  spend.manualEffect=false;
- patch[`flags.${SID}.qualitySpends`]={...receipts,[key]:{qualityId:spend.qualityId,state:structuredClone(state),thresholdCritical,viciousRank}};
+ const receipt={qualityId:spend.qualityId,state:structuredClone(state),thresholdCritical,viciousRank,attack47:critical47};
+ const attacker=game.genesysVtt?.initiative?.resolveActorRef?.(state.attackerUuid)??game.actors?.get?.(String(state.attackerUuid??'').replace(/^Actor\./,''));
+ const hidden=state.protected50||state.hidden37||!!attacker&&attacker.system?.role!=='pc';
+ if(hidden)saveQuality50(target,key,receipt);
+ patch[`flags.${SID}.qualitySpends`]={...receipts,[key]:hidden?{protected50:true,applied:true}:receipt};
  await target.update(patch);return finishReceipt(target,key);
 }
 export function itemDamageModifiers(actor,item){

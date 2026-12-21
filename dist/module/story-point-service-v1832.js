@@ -1,3 +1,5 @@
+import {createGenesysChat} from './chat21.js';
+import { uuidResolver } from "./m1-platform.js";
 import { normalizeStoryPointState, prepareStoryPointTransaction } from "../domain/story-points/index.js";
 
 const SYSTEM_ID = "genesys-vtt";
@@ -30,7 +32,7 @@ function normalizeHistory(history) {
 
 export function normalizeLiveStoryPointState(raw) {
   const pools = normalizeStoryPointState(raw);
-  return { ...pools, ruleReceipts: clone(raw?.ruleReceipts??{}), revision: integer(raw?.revision), history: normalizeHistory(raw?.history), ...(raw?.checkPending?{checkPending:clone(raw.checkPending)}:{}), ...(raw?.heroicPending ? { heroicPending: clone(raw.heroicPending) } : {}) };
+  return { ...pools, ...(raw?.opening?{opening:normalizeStoryPointState(raw.opening)}:{}),useOpening:raw?.useOpening===true,locked:raw?.locked!==false, ruleReceipts: clone(raw?.ruleReceipts??{}), revision: integer(raw?.revision), history: normalizeHistory(raw?.history), ...(raw?.checkPending?{checkPending:clone(raw.checkPending)}:{}), ...(raw?.heroicPending ? { heroicPending: clone(raw.heroicPending) } : {}) };
 }
 
 export function getStoryPointState() {
@@ -64,7 +66,7 @@ async function announce(entry) {
   const before = entry.before;
   const after = entry.after;
   const content = `<section class="genesys-story-point-chat-v1832"><strong><i class="fa-solid fa-star"></i> Story Points</strong><p>${entry.label}</p><small>Players ${before.player} → ${after.player} · GM ${before.gm} → ${after.gm}</small></section>`;
-  await foundry.documents.ChatMessage.create({ content, speaker: { alias: entry.userName } });
+  await createGenesysChat({ content, speaker: { alias: entry.userName } });
 }
 
 function enqueue(operation) {
@@ -73,13 +75,13 @@ function enqueue(operation) {
   return run;
 }
 
-async function commit(type, side, afterPools, label, { postToChat = true } = {}) {
+async function commit(type, side, afterPools, label, { postToChat = true, config={} } = {}) {
   requireGm();
   const current = getStoryPointState();
   const after = normalizeStoryPointState(afterPools);
   const entry = historyEntry(type, side, { player: current.player, gm: current.gm }, after, label);
   const next = {
-    ...after,
+    ...current,...after,...config,
     ruleReceipts:current.ruleReceipts,
     revision: current.revision + 1,
     history: [entry, ...current.history].slice(0, HISTORY_LIMIT)
@@ -93,11 +95,12 @@ async function commit(type, side, afterPools, label, { postToChat = true } = {})
   return clone(next);
 }
 
-export function spendStoryPoint(side, amount = 1) {
+export function spendStoryPoint(side, amount = 1, expectedRevision = null) {
   return enqueue(async () => {
     requireGm();
     const current = getStoryPointState();
     if (current.heroicPending || current.checkPending) throw new Error("An interrupted Heroic activation must be recovered first.");
+    if(expectedRevision!==null&&current.revision!==expectedRevision)throw Error("Story Point balance changed.");
     const normalizedSide = side === "gm" ? "gm" : "player";
     if (!Number.isSafeInteger(amount) || amount < 1) throw new Error("Story Point cost must be a positive whole number.");
     const spend = normalizedSide === "gm" ? { gm: amount } : { player: amount };
@@ -139,7 +142,7 @@ export function finishCheckStoryPoints(id){
   requireGm();const current=getStoryPointState();if(current.ruleReceipts[id])return current.ruleReceipts[id];
   if(current.checkPending?.id!==id)throw Error('Check Story Point reservation changed.');
   const {checkPending:pending,...rest}=current,receipt={check:true,spend:pending.spend};
-  const entry=historyEntry('check','both',pending.before,pending.after,'Check resolved: reserved Story Points transferred');
+  const entry=historyEntry('check','both',pending.before,pending.after,'Check resolved: reserved Story Points transferred');entry.spentGM26=!!pending.spend.gm;
   const next={...rest,...pending.after,revision:current.revision+1,ruleReceipts:{...current.ruleReceipts,[id]:receipt},history:[entry,...current.history].slice(0,HISTORY_LIMIT)};
   await game.settings.set(SYSTEM_ID,SETTING_KEY,next);Hooks.callAll('genesysStoryPointsChanged',clone(next),clone(entry));return receipt;
  });
@@ -161,9 +164,30 @@ export function seedSessionStoryPoints(number,playerCount){
   const current=getStoryPointState(),id=`session:${number}`;
   if(current.ruleReceipts[id])return current;
   if(current.heroicPending||current.checkPending)throw Error('Finish the pending Story Point action before starting a session.');
-  const entry=historyEntry('session','both',current,{player:playerCount,gm:1},'Session Story Point pools initialized');
-  const next={...current,player:playerCount,gm:1,revision:current.revision+1,ruleReceipts:{...current.ruleReceipts,[id]:{playerCount}},history:[entry,...current.history].slice(0,HISTORY_LIMIT)};
+  const initial=current.useOpening&&current.opening?current.opening:{player:current.player,gm:current.gm};
+  const entry=historyEntry('session','both',current,initial,'Session Story Point pools initialized');
+  const next={...current,...initial,revision:current.revision+1,ruleReceipts:{...current.ruleReceipts,[id]:{playerCount}},history:[entry,...current.history].slice(0,HISTORY_LIMIT)};
   await game.settings.set(SYSTEM_ID,SETTING_KEY,next);Hooks.callAll('genesysStoryPointsChanged',clone(next),clone(entry));return next;
+ });
+}
+export function configurePools({player,gm,total,locked,remember,revision,defaultsOnly=false}){
+ return enqueue(async()=>{
+  requireGm();
+  const current=getStoryPointState();
+  if(current.checkPending||current.heroicPending)throw Error('Finish the pending Story Point action first.');
+  if(current.revision!==revision)throw Error('Pools changed. Open Edit again.');
+  if(![player,gm,total].every(n=>Number.isSafeInteger(n)&&n>=0)||player+gm!==total)throw Error('Enter whole numbers that add up to the total.');
+  if(defaultsOnly)return commit('edit','both',{player:current.player,gm:current.gm},'Story Point defaults updated',{postToChat:false,config:{useOpening:!!remember,locked:!!locked,opening:{player,gm}}});
+  return commit('edit','both',{player,gm},'Story Point pools updated',{postToChat:false,config:{useOpening:!!remember,locked:!!locked,...(remember?{opening:{player,gm}}:{})}});
+ });
+}
+export function movePoint(from){
+ return enqueue(async()=>{
+  requireGm();
+  const current=getStoryPointState();
+  if(current.checkPending||current.heroicPending)throw Error('Finish the pending Story Point action first.');
+  if(!['player','gm'].includes(from))throw Error('Unknown pool.');
+  return commit('move',from,prepareStoryPointTransaction(current,{[from]:1}).after,'Manual transfer from '+from,{postToChat:false});
  });
 }
 export function adjustStoryPoints(side, delta) {
@@ -175,6 +199,11 @@ export function adjustStoryPoints(side, delta) {
     const amount = Math.max(-1, Math.min(1, Math.trunc(Number(delta) || 0)));
     if (!amount) return clone(current);
     const after = { player: current.player, gm: current.gm };
+    if(current.locked){
+      const other=normalizedSide==='player'?'gm':'player';
+      if(after[other]<amount||after[normalizedSide]+amount<0)throw Error('No points available to move.');
+      after[other]-=amount;
+    }
     after[normalizedSide] = Math.max(0, after[normalizedSide] + amount);
     if (after[normalizedSide] === current[normalizedSide]) return clone(current);
     const label = `${normalizedSide === "gm" ? "GM" : "Player"} pool corrected ${amount > 0 ? "+1" : "−1"}`;
@@ -193,7 +222,7 @@ export function transactHeroic(actor, prepare) {
     try {
       await actor.update({ ...(proposal.woundsAfter !== undefined ? {"system.wounds.value": proposal.woundsAfter} : {}), ...(proposal.strainAfter !== undefined ? {"system.strain.value": proposal.strainAfter} : {}), "system.heroicAbility": proposal.ability, [`flags.${SYSTEM_ID}.heroicTiming`]: proposal.timing });
       const entry = historyEntry("heroic", "player", { player: current.player, gm: current.gm }, proposal.pools, "Heroic Ability activated");
-      const next = { ...proposal.pools, ruleReceipts:current.ruleReceipts, revision: current.revision + 1, history: [entry, ...current.history].slice(0, HISTORY_LIMIT) };
+      const next = { ...current,...proposal.pools, ruleReceipts:current.ruleReceipts, revision: current.revision + 1, history: [entry, ...current.history].slice(0, HISTORY_LIMIT) };
       await game.settings.set(SYSTEM_ID, SETTING_KEY, next);
       Hooks.callAll("genesysStoryPointsChanged", clone(next), clone(entry));
       return proposal;
@@ -213,7 +242,7 @@ export function recoverHeroicTransaction() {
     const current = getStoryPointState();
     const pending = current.heroicPending;
     if (!pending) return false;
-    const actor = await fromUuid(pending.actorRef);
+    const actor = await uuidResolver()(pending.actorRef);
     if (!actor) throw new Error("Interrupted Heroic actor is unavailable; restore that actor before recovery.");
     await actor.update({ ...(pending.beforeWounds !== undefined ? {"system.wounds.value": pending.beforeWounds} : {}), ...(pending.beforeStrain !== undefined ? {"system.strain.value": pending.beforeStrain} : {}), "system.heroicAbility": pending.beforeAbility, [`flags.${SYSTEM_ID}.heroicTiming`]: pending.beforeTiming });
     delete current.heroicPending;
@@ -229,7 +258,7 @@ Hooks.once("init", () => {
     scope: "world",
     config: false,
     type: Object,
-    default: { player: 0, gm: 0, revision: 0, history: [] }
+    default: { player: 3, gm: 2, opening:{player:3,gm:2}, locked:true, revision: 0, history: [] }
   });
 });
 
@@ -239,7 +268,7 @@ Hooks.on("updateSetting", (setting) => {
 });
 
 Hooks.once("ready", () => {
-  const api = Object.freeze({ snapshot: getStoryPointState, spend: spendStoryPoint, spendRule:spendRuleStoryPoint, beginCheck:beginCheckStoryPoints,finishCheck:finishCheckStoryPoints,cancelCheck:cancelCheckStoryPoints,seedSession:seedSessionStoryPoints, adjust: adjustStoryPoints });
+  const api = Object.freeze({ snapshot: getStoryPointState, configure:configurePools, move:movePoint, spend: spendStoryPoint, spendRule:spendRuleStoryPoint, beginCheck:beginCheckStoryPoints,finishCheck:finishCheckStoryPoints,cancelCheck:cancelCheckStoryPoints,seedSession:seedSessionStoryPoints, adjust: adjustStoryPoints });
   Object.defineProperty(game, "genesysStoryPoints", { configurable: true, value: api });
   console.log(`${SYSTEM_ID} | Story Point live service ready`);
 });

@@ -1,3 +1,9 @@
+import {ready} from './equipment-state.js';
+import {withMagicCast,spendMagicAction} from './magic49-cast.js';
+import {privateActor} from './privacy27.js';
+import {shifted,magicPenalty,divineKey,recordDivine} from './talents26.js';
+import {picks,talent,spellKey} from './talents26.js';
+import { postRollChat } from "./tome-roll.js";
 import {runeMagicPlan,runeDiscount} from '../domain/runes/runes.js';
 import {npcMagicRules,finalizeNpcMagicRules} from './npc-magic-rules-v1887.js';
 import {criticalCheckModifiers} from '../domain/criticals/check-modifiers.js';
@@ -6,7 +12,7 @@ import {prepareStandardCheck} from '../domain/checks/checks.js';
 import { addDice } from "../domain/pool/index.js";
 import { getActorProfileId, getActorSkillDefinitions, buildSynchronizedSkillStates } from "./skills-service.js";
 import { prepareActorSkillCheck } from "./skill-ui.js";
-import { formatPool, resultToChatHtml } from "./dice-ui.js";
+import { escapeHtml as magicText, formatPool, resultToChatHtml } from "./dice-ui.js";
 import { rollNarrativeWithPresentation } from "./dice-renderer-bridge.js";
 import { actorAdversaryContext, applyActorRoleDamage } from "./adversary-service.js";
 
@@ -57,7 +63,7 @@ export const CORE_MAGIC_ACTIONS = Object.freeze({
     effect("lightning", "Lightning", 1, "Adds stun and automatic-fire potential."),
     effect("manipulative", "Manipulative", 1, "Lets Advantage reposition a target after a hit.", { skillIds: ["arcana"] }),
     effect("non-lethal", "Non-Lethal", 1, "Converts the attack to strain damage.", { skillIds: ["primal"] }),
-    effect("range", "Range", 1, "Extends the spell by one range band per selection.", { repeatable: true, maxCount: 4 }),
+    effect("range", "Range", 1, "Extends the spell by one range band per selection.", { repeatable: true, maxCount: 3 }),
     effect("destructive", "Destructive", 2, "Adds armor-piercing and item-damaging qualities."),
     effect("empowered", "Empowered", 2, "Raises the attack's base damage from one casting characteristic to twice that characteristic."),
     effect("poisonous", "Poisonous", 2, "Adds a poison-style secondary effect after damage is dealt.")
@@ -115,9 +121,8 @@ function actorItems(actor) {
 
 function itemContentId(item) {
   const flagged = text(item?.getFlag?.(SYSTEM_ID, "contentId") ?? item?.flags?.[SYSTEM_ID]?.contentId);
-  if (flagged) return flagged;
-  const sourceId = text(item?.system?.provenance?.sourceId);
-  return sourceId.startsWith("rot-equipment:") ? sourceId.slice("rot-equipment:".length) : sourceId;
+  const sourceId = flagged || text(item?.system?.provenance?.sourceId);
+  return sourceId.replace(/^rot-equipment(?:-expansion)?:/, "");
 }
 
 function itemTags(item) {
@@ -126,7 +131,7 @@ function itemTags(item) {
 
 export function listActorMagicImplements(actor) {
   return actorItems(actor)
-    .filter((item) => item?.type === "implement")
+    .filter((item) => item?.type === "implement" && ready(item,actor))
     .map((item) => ({
       id: String(item.id),
       name: String(item.name ?? "Magic Implement"),
@@ -213,10 +218,10 @@ function normalizeSelections(actionDef, skillId, selections = {}, forced = []) {
   const out = [];
   for (const [effectId, rawCount] of Object.entries(selections ?? {})) {
     const effectDef = allowed.get(effectId);
-    if (!effectDef) continue;
-    let count = n(rawCount);
-    if (!effectDef.repeatable) count = count > 0 ? 1 : 0;
-    count = Math.min(count, effectDef.maxCount);
+    const count=Number(rawCount);
+    if(count===0)continue;
+    if(!effectDef)throw Error("Effect is not available for this spell: "+effectId);
+    if(!Number.isSafeInteger(count)||count<0||count>(effectDef.repeatable?effectDef.maxCount:1))throw Error("Invalid effect count: "+effectDef.label);
     if (count > 0) out.push({ effect: effectDef, count });
   }
   return out;
@@ -224,7 +229,10 @@ function normalizeSelections(actionDef, skillId, selections = {}, forced = []) {
 
 function implementById(actorState, implementId) {
   const id = text(implementId);
-  return id ? actorState.implements.find((entry) => entry.id === id) ?? null : null;
+  if (!id) return null;
+  const implement=actorState.implements.find(entry=>entry.id===id);
+  if(!implement)throw Error("Selected implement is no longer equipped or available.");
+  return implement;
 }
 
 function reductionForImplement(implement, skillId, actionId, selected, free = new Set()) {
@@ -289,7 +297,9 @@ function reductionForImplement(implement, skillId, actionId, selected, free = ne
   };
 }
 
+import {protectedActor50} from './protected50.js';
 export function prepareMagicAction(actor, input = {}) {
+  if(protectedActor50(actor))throw Error('Protected NPC magic requires private resource integration.');
   if (!actor) throw new Error("Actor is required.");
   const actorState = getActorMagicState(actor);
   const skillId = text(input.skillId);
@@ -307,6 +317,9 @@ export function prepareMagicAction(actor, input = {}) {
   const runePlan=runeMagicPlan(implement,skillId,actionId,input.effects);
   const traits=npcMagicRules(actor,{skillId,actionId,effects:runePlan.effects});
   const selected = normalizeSelections(actionDef, skillId, traits.effects,runePlan.forced);
+  if(shifted(actor))throw Error('Shapeshifter · Cannot cast in this form.');
+  divineKey(actor,skillId);
+  if(actionId==='conjure'&&talent(actor,'Natural Communion')&&selected.some(x=>x.effect.id==='summon-ally'))traits.free.add('summon-ally');
   const npcMods=finalizeNpcMagicRules(traits,selected,input.firstEffectId);
   const rawEffectDifficulty = selected.reduce((sum, entry) => sum + entry.effect.difficulty * entry.count, 0);
   const skillRules = actorState.rules?.skillRules?.[skillId] ?? {};
@@ -318,9 +331,15 @@ export function prepareMagicAction(actor, input = {}) {
     }
   }
 
+
   const implementMods = reductionForImplement(implement, skillId, actionId, selected,npcMods.free);
   implementMods.difficultyReduction+=runeDiscount(runePlan,selected,npcMods.free);
   implementMods.notes.push(...runePlan.notes);
+  const signature=picks(talent(actor,'Signature Spell'))[0]?.[0];
+  if(signature&&signature===spellKey(actionId,Object.fromEntries(selected.map(x=>[x.effect.id,x.count])))){
+   const discount=talent(actor,'Signature Spell (Improved)')?2:1;
+   implementMods.difficultyReduction+=discount;implementMods.notes.push('Signature Spell −'+discount);
+  }
   const totalDifficulty = Math.max(npcMods.minimum, actionDef.baseDifficulty + rawEffectDifficulty - implementMods.difficultyReduction - npcMods.effectReduction - npcMods.difficultyReduction);
   if (totalDifficulty > 5) throw new Error(`Spell difficulty ${totalDifficulty} exceeds Formidable (5) after implement reductions.`);
 
@@ -328,6 +347,7 @@ export function prepareMagicAction(actor, input = {}) {
   const injuryModifiers = [...criticalCheckModifiers(actor.system?.criticalInjuries ?? [], prepared, suppressedCriticals(actor).map(i=>i.id)), ...(game.genesysCriticalLifecycle?.magicStatusModifiers?.(actor)??[])];
   const injuryCheck = prepareStandardCheck({actor:{characteristic:prepared.characteristicValue,skillRank:prepared.skillRank},difficulty:totalDifficulty,modifiers:injuryModifiers});
   let pool = clone(prepared.construction.pool);
+  if(magicPenalty(actor,skillId))pool=addDice(pool,{setback:1});
   pool.difficulty = injuryCheck.construction.pool.difficulty;
   pool.challenge = injuryCheck.construction.pool.challenge;
   if (implementMods.boost > 0) pool = addDice(pool, { boost: implementMods.boost });
@@ -340,7 +360,11 @@ export function prepareMagicAction(actor, input = {}) {
     ? (empowered ? prepared.characteristicValue * 2 : prepared.characteristicValue) + implementMods.attackDamageBonus + npcMods.attackBonus
     : null;
 
+  const automated=new Set(actionId==="attack"?["range","close-combat","empowered","non-lethal"]:actionId==="barrier"?["empowered"]:[]);
+  const manualEffects=selected.filter(e=>!automated.has(e.effect.id)).map(e=>e.effect.label);
+  const manualNotes=[...manualEffects.map(label=>label+": GM resolves the additional effect."),...(actionId==="conjure"?["Conjure: GM chooses and creates the result."]:[]),...(actionId==="utility"?["Utility: GM adjudicates the narrative result."]:[])];
   return Object.freeze({
+    manualNotes:Object.freeze(manualNotes),
     actorId: String(actor.id ?? ""),
     settingId: actorState.settingId,
     skill,
@@ -367,39 +391,36 @@ function selectedText(prepared) {
   return prepared.selected.map((entry) => `${entry.effect.label}${entry.count > 1 ? ` x${entry.count}` : ""} (+${entry.effect.difficulty * entry.count})`).join(" · ");
 }
 
-async function postMagicChat(actor, prepared, result) {
-  const implementLabel = prepared.implement?.name ?? "None";
+async function postMagicChat(actor, prepared, result,visibility32) {
+
   const effectReduction = prepared.implementMods.difficultyReduction;
   const baseLine = `${prepared.action.label} ${prepared.action.baseDifficulty} + Effects ${prepared.rawEffectDifficulty}${effectReduction ? ` - Implement ${effectReduction}` : ""} ${prepared.npcMods?.effectReduction||prepared.npcMods?.difficultyReduction?` - Innate ${(prepared.npcMods.effectReduction??0)+(prepared.npcMods.difficultyReduction??0)}`:''} = Difficulty ${prepared.totalDifficulty}`;
   const extras = [];
-  for(const note of prepared.implementMods?.notes??[])extras.push(`<span>${note}</span>`);
-  for(const note of prepared.npcMods?.notes??[])extras.push(`<span>${note}</span>`);
+  for(const note of prepared.implementMods?.notes??[])extras.push(`<span>${magicText(note)}</span>`);
+  for(const note of prepared.npcMods?.notes??[])extras.push(`<span>${magicText(note)}</span>`);
   if (prepared.injuryModifiers?.length) extras.push('<span><strong>Critical Injuries:</strong> applicable difficulty penalties/upgrades included in the pool.</span>');
   if (prepared.attackBaseDamage !== null) extras.push(`<span><strong>Attack base damage:</strong> ${prepared.attackBaseDamage} + uncancelled Success</span>`);
   if (prepared.implementMods.healWoundsBonus) extras.push(`<span><strong>Heal implement bonus:</strong> +${prepared.implementMods.healWoundsBonus} wounds on a successful Heal</span>`);
+  for(const note of prepared.manualNotes??[])extras.push("<span>"+magicText(note)+"</span>");
   if (prepared.concentration) extras.push("<span><strong>Concentration:</strong> Yes</span>");
-  const content = `
-    <section class="genesys-constructed-check genesys-magic-check">
-      <h3>${prepared.action.label} · ${prepared.skill.label}</h3>
-      <p><strong>Difficulty:</strong> ${baseLine}</p>
-      <p><strong>Effects:</strong> ${selectedText(prepared)}</p>
-      <p><strong>Implement:</strong> ${implementLabel}${prepared.implementMods.boost ? ` · +${prepared.implementMods.boost} Boost` : ""}</p>
-      <p><strong>Magic cost:</strong> ${prepared.magicCostStrain} strain</p>
-      ${extras.length ? `<div class="genesys-magic-chat-notes">${extras.join("")}</div>` : ""}
-      <p><strong>Pool:</strong> ${formatPool(prepared.pool)}</p>
-      ${resultToChatHtml(result)}
-    </section>`;
-  await foundry.documents.ChatMessage.create({ content, speaker: { alias: actor.name } });
+  const content=resultToChatHtml(result,{actor,title:prepared.action.label+' · '+prepared.skill.label,
+    item:prepared.implement,subtitle:'Difficulty '+prepared.totalDifficulty,
+    poolInfo:magicText(baseLine),modifiers:prepared.implementMods.boost?'+'+prepared.implementMods.boost+' Boost':'',
+    effects:'<p>'+magicText(selectedText(prepared))+'</p><p>Magic cost · '+prepared.magicCostStrain+' strain</p>'+extras.join('<br>')});
+  await postRollChat({ content, speaker: { alias: actor.name } }, result, false, {actor,title:prepared.action.label,kind:"magic",visibility32});
 }
 
 export async function rollMagicAction(actor, input = {}) {
+ return withMagicCast(actor,async()=>{
   const prepared = prepareMagicAction(actor, input);
+  await spendMagicAction(actor,prepared.magicCostStrain);
+  await recordDivine(actor,prepared.skill.id);
   let { result } = await rollNarrativeWithPresentation(prepared.pool, {
     sourceType: "magic-action",
     sourceId: prepared.action.id,
     sourceLabel: `${prepared.action.label} (${prepared.skill.label})`,
     actorName: actor.name,
-    actorId: actor.id,
+    actorId: actor.id, protected27:input.visibility32==='details'||input.visibility32==='secret'||privateActor(actor),
     speakerAlias: actor.name,
     metadata: {
       settingId: prepared.settingId,
@@ -410,11 +431,15 @@ export async function rollMagicAction(actor, input = {}) {
       effects: prepared.selected.map((entry) => ({ id: entry.effect.id, count: entry.count }))
     }
   });
-  if(game.genesysRunes?.applyRuneFate)result=await game.genesysRunes.applyRuneFate(actor,result);
-  await game.genesysCriticalLifecycle?.consumeNextCheck?.(actor);
-  await applyActorRoleDamage(actor, { strain: prepared.magicCostStrain });
-  await postMagicChat(actor, prepared, result);
+  try{
+    if(game.genesysRunes?.applyRuneFate)result=await game.genesysRunes.applyRuneFate(actor,result);
+    await game.genesysCriticalLifecycle?.consumeNextCheck?.(actor);
+  }finally{
+    await applyActorRoleDamage(actor,{strain:prepared.magicCostStrain});
+  }
+  await postMagicChat(actor, prepared, result,input.visibility32);
   return { prepared, result };
+ });
 }
 
 Hooks.once("ready", () => {

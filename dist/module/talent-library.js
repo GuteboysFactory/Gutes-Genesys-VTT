@@ -1,3 +1,7 @@
+import {appendFantasy48} from './expanded48.js';
+import {gate,support} from './talents26.js';
+import {selectRanks,picks} from './talents26.js';
+import {getActorSkillDefinitions} from './skills-service.js';
 import { createCoreParryTalent, createCoreSecondWindTalent, createCoreSurgeonTalent, createTerrinothFinesseTalent, normalizeTalentDefinition } from "../domain/rules/index.js";
 import { rerenderRenderedCharacterSheet } from "./live-sheet-state.js";
 
@@ -86,7 +90,7 @@ export function worldTalents() {
     return Array.from(game.items?.contents ?? []).filter(item => item.type === 'talent' && (game.user?.isGM || item.testUserPermission?.(game.user, 'OBSERVER'))).map(item => ({
         ...normalizeTalentDefinition({name:item.name,system:{...item.system,sourceId:item.flags?.[SYSTEM_ID]?.catalogTalentId || `world-talent:${item.id}`}}),
         requirements:clone(item.flags?.[SYSTEM_ID]?.catalogRequirements ?? []),
-        documentId:item.id, librarySource:'World Items', packId:'world'
+        documentId:item.id, librarySource:item.flags?.[SYSTEM_ID]?.catalogTalentId?.startsWith('expanded5:')?'Expanded 5.0 · Fantasy':'World Items', packId:'world'
     }));
 }
 
@@ -112,7 +116,8 @@ function dedupeTalents(rows) {
 
 export function listTalentLibraryEntries() {
     const nativeIds=new Set(Array.from(game.items?.contents??[]).map(item=>item.flags?.[SYSTEM_ID]?.catalogTalentId).filter(Boolean));
-    return dedupeTalents([...referenceTalents(), ...registryTalents()].filter(row=>!nativeIds.has(row.id)).concat(worldTalents(),visibleCompendiumTalents()));
+    const visible=[...referenceTalents(),...registryTalents()].filter(row=>!nativeIds.has(row.id)).concat(worldTalents(),visibleCompendiumTalents());
+    return dedupeTalents(appendFantasy48(visible).filter(row=>row.packId!=='expanded5-fantasy'||!nativeIds.has(row.id)));
 }
 let installingCatalog=false;
 export async function installTalentCatalog(){
@@ -120,7 +125,9 @@ export async function installTalentCatalog(){
     authority();if(installingCatalog)throw Error('Catalog installation is already running.');
     installingCatalog=true;let created=0;
     try{
-        const rows=dedupeTalents([...referenceTalents(),...registryTalents()]);
+        const native=[...referenceTalents(),...registryTalents()];
+        const extra=appendFantasy48([...native,...worldTalents(),...visibleCompendiumTalents()]).filter(r=>r.packId==='expanded5-fantasy');
+        const rows=dedupeTalents([...native,...extra]);
         let folder=Array.from(game.folders?.contents??[]).find(f=>f.type==='Item'&&f.name==='Talents'&&!f.folder);
         if(!folder)folder=await foundry.documents.Folder.create({name:'Talents',type:'Item',folder:null,sorting:'a'});
         if(!folder?.id)throw Error('Talents folder creation failed.');
@@ -210,6 +217,7 @@ export function evaluateTalentPurchase(actor, talentInput) {
     const cost = talentPurchaseCost(effectiveTier);
     const availableXp = actorAvailableXp(actor);
     const reasons = [];
+    const reason26=gate(talent.id,actorItems(actor).filter(i=>i.type==='talent').map(i=>i.system.sourceId));if(reason26)reasons.push(reason26);
     if (!pyramid.allowed)
         reasons.push(pyramid.reason);
     if (cost > availableXp)
@@ -248,13 +256,24 @@ function talentItemData(talent, rank = 1) {
     };
 }
 
-export async function purchaseTalentForActor(actor, talentInput, { chargeXp = true } = {}) {
+const buying26=new WeakSet();
+export async function purchaseTalentForActor(actor,talentInput,options={}){
+ if(buying26.has(actor))throw Error('Finish the current purchase first.');
+ buying26.add(actor);
+ try{return await purchase26(actor,talentInput,options)}finally{buying26.delete(actor)}
+}
+async function purchase26(actor, talentInput, { chargeXp = true, choices26 } = {}) {
     const evaluation = evaluateTalentPurchase(actor, talentInput);
     if (!evaluation.allowed && chargeXp)
         throw new Error(evaluation.reasons.join(" "));
 
     const talent = evaluation.talent;
     const existing = ownedTalent(actor, talent.id);
+    const selected=await selectRanks(talent.id,evaluation.currentRank+1,getActorSkillDefinitions(actor),actor.system.characteristics,picks(existing),choices26);
+    if(!selected)return null;
+    const now=evaluateTalentPurchase(actor,talent);
+    if(now.currentRank!==evaluation.currentRank||chargeXp&&!now.allowed)throw Error('Purchase changed. Check XP and rank again.');
+    const rollback=existing?{rank:existing.system.rank,choices:structuredClone(picks(existing))}:null;
     let item;
     if (existing && talent.ranked) {
         const rank = integer(existing.system?.rank, 1, 1, 99) + 1;
@@ -263,7 +282,7 @@ export async function purchaseTalentForActor(actor, talentInput, { chargeXp = tr
             "system.sourceType": talent.sourceType,
             "system.tier": talent.tier,
             "system.ranked": true,
-            "system.rank": rank,
+            "system.rank": rank, "flags.genesys-vtt.choices26":selected,
             "system.activation": talent.activation,
             "system.enabled": talent.enabled !== false,
             "system.tags": clone(talent.tags ?? []),
@@ -276,13 +295,20 @@ export async function purchaseTalentForActor(actor, talentInput, { chargeXp = tr
         item = existing;
     }
     else {
-        const created = await actor.createEmbeddedDocuments("Item", [talentItemData(talent, 1)]);
+        const created = await actor.createEmbeddedDocuments("Item", [{...talentItemData(talent, 1),flags:{"genesys-vtt":{choices26:selected}}}]);
         item = created?.[0] ?? null;
     }
 
     if (chargeXp) {
         const spent = integer(actor?.system?.xp?.spent, 0) + evaluation.cost;
-        await actor.update({ "system.xp.spent": spent });
+        try{
+            if(!item)throw Error('Talent was not created.');
+            await actor.update({ "system.xp.spent": spent });
+        }catch(error){
+            if(existing)await existing.update({'system.rank':rollback.rank,'flags.genesys-vtt.choices26':rollback.choices});
+            else if(item)await item.delete();
+            throw error;
+        }
     }
 
     await rerenderRenderedCharacterSheet(actor);
@@ -301,7 +327,8 @@ function requirementText(requirements) {
 }
 
 function ruleSummary(talent) {
-    if (!talent.rules?.length)
+  if(support(talent.id))return support(talent.id);
+  if (!talent.rules?.length)
         return "No automated Rule Elements";
     return talent.rules.map((rule) => `${rule.type} @ ${rule.timing}`).join(" · ");
 }
@@ -316,7 +343,7 @@ function libraryHtml(actor) {
         const title = evaluation.reasons.join(" ");
         return `<article class="genesys-library-talent-card" data-library-talent="${esc(talent.id)}" data-tier="${talent.tier}" data-source="${esc(talent.librarySource)}" data-search="${esc(`${talent.label} ${talent.notes} ${talent.librarySource}`.toLowerCase())}">
           <header><div><strong>${esc(talent.label)}</strong><span>${esc(talent.librarySource)}</span></div><b>T${talent.tier}</b></header>
-          <div class="genesys-library-talent-meta"><span>${talent.ranked ? "Ranked" : "Non-Ranked"}</span><span>${esc(talent.activation)}</span><span>${evaluation.cost} XP</span>${owned ? `<span>${esc(owned)}</span>` : ""}</div>
+          <div class="genesys-library-talent-meta"><span>${talent.ranked ? "Ranked" : "Non-Ranked"}</span><span>${esc(talent.activation)}</span><span>T${evaluation.effectiveTier} · ${evaluation.cost} XP</span>${owned ? `<span>${esc(owned)}</span>` : ""}</div>
           <p>${esc(talent.notes || talent.description || "No description supplied by this content pack.")}</p>
           <div class="genesys-library-talent-actions">${talent.documentId && (talent.packId === "world" || talent.id.startsWith("Compendium.")) ? `<button type="button" data-library-edit-world="${esc(talent.documentId)}" data-library-pack="${esc(talent.packId)}">Open source</button>` : ""}<button type="button" data-library-view="${esc(talent.id)}">View</button><button type="button" class="genesys-primary-action" data-library-purchase="${esc(talent.id)}" ${evaluation.allowed ? "" : "disabled"} title="${esc(title)}">${esc(purchaseLabel)}</button></div>
         </article>`;
@@ -337,7 +364,7 @@ function renderTalentDetail(dialog, actor, talent) {
         return;
     const evaluation = evaluateTalentPurchase(actor, talent);
     const pyramid = evaluation.pyramid?.before ?? actorTalentPyramid(actor);
-    detail.innerHTML = `<div class="genesys-library-detail-title"><div><strong>${esc(talent.label)}</strong><span>${esc(talent.librarySource)}</span></div><b>Tier ${talent.tier}</b></div>
+    detail.innerHTML = `<section class="tiers26">${[5,4,3,2,1].map(t=>'<div>T'+t+' <meter max="'+Math.max(1,...Object.values(pyramid))+'" value="'+pyramid[t]+'"></meter> '+pyramid[t]+'</div>').join('')}</section><div class="genesys-library-detail-title"><div><strong>${esc(talent.label)}</strong><span>${esc(talent.librarySource)}</span></div><b>Tier ${talent.tier}</b></div>
       <dl><div><dt>Ranked</dt><dd>${talent.ranked ? "Yes" : "No"}</dd></div><div><dt>Activation</dt><dd>${esc(talent.activation)}</dd></div><div><dt>Next Effective Tier</dt><dd>T${evaluation.effectiveTier}</dd></div><div><dt>Cost</dt><dd>${evaluation.cost} XP</dd></div></dl>
       <section><h3>Description</h3><p>${esc(talent.notes || talent.description || "No description supplied by this content pack.")}</p></section>
       <section><h3>Requirements</h3><p>${esc(requirementText(talent.requirements))}</p></section>
@@ -482,7 +509,7 @@ document.addEventListener("click", async (event) => {
         event.preventDefault();
         const dialog = view.closest("[data-talent-library-dialog]");
         const root = dialog?.closest("[data-genesys-sheet-tabs]");
-        const actor = actorForRoot(root);
+        const actor = dialog?._genesysActor??actorForRoot(root);
         const talent = listTalentLibraryEntries().find((entry) => entry.id === view.dataset.libraryView);
         if (dialog && actor && talent)
             renderTalentDetail(dialog, actor, talent);
@@ -495,12 +522,12 @@ document.addEventListener("click", async (event) => {
         event.stopPropagation();
         const dialog = purchase.closest("[data-talent-library-dialog]");
         const root = dialog?.closest("[data-genesys-sheet-tabs]");
-        const actor = actorForRoot(root);
+        const actor = dialog?._genesysActor??actorForRoot(root);
         const talent = listTalentLibraryEntries().find((entry) => entry.id === purchase.dataset.libraryPurchase);
         if (!dialog || !actor || !talent)
             return;
         try {
-            const { evaluation } = await purchaseTalentForActor(actor, talent);
+            const receipt = await purchaseTalentForActor(actor, talent);if(!receipt)return;const {evaluation}=receipt;
             ui?.notifications?.info?.(`${talent.label} purchased for ${evaluation.cost} XP.`);
             const fresh = openTalentLibrary(actor, root);
             renderTalentDetail(fresh, actor, talent);

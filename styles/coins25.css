@@ -1,0 +1,36 @@
+.genesys-vtt .genesys-header-actions .genesys-header-resource-grid:has(.wallet25){
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:auto auto!important
+}
+.genesys-vtt .genesys-header-actions .genesys-header-resource-grid button.wallet25{
+ grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;
+ width:100%;height:28px;min-height:0;gap:0;padding:0;border:1px solid #97714480;border-radius:2px;
+ background:linear-gradient(#443123,#281c17);color:#fff1d2;box-shadow:none;font:bold 14px Georgia,serif;
+}
+.genesys-vtt .genesys-header-actions button.wallet25:disabled{opacity:1;cursor:default}
+.genesys-vtt .genesys-header-actions button.wallet25:not(:disabled):is(:hover,:focus-visible){outline:1px solid #edc884}
+.genesys-vtt .genesys-header-actions button.wallet25.single25{display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wallet25>span{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
+.wallet25>span+span{border-left:1px solid #c2996459}
+.wallet25>span>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.wallet25 b{font:bold 12px Georgia,serif;color:#ceeaff}
+.wallet25>span:nth-child(2) b{color:#ffcf61}
+.wallet25>span:nth-child(3) b{color:#e2e0dc}
+.wallet25>span:nth-child(4) b{color:#f19e6b}
+dialog.wallet25-editor{width:min(440px,96vw);padding:16px;background:linear-gradient(130deg,#402c20,#160f0c);border:1px solid #cda360;border-radius:4px;color:#fae3b2;box-shadow:0 12px 40px #000b;font:15px/1.45 Georgia,serif}
+.wallet25-editor::backdrop{background:#0005}
+.wallet25-editor form{display:grid;gap:12px}
+.wallet25-editor :is(header,aside,footer){display:flex;gap:10px;justify-content:space-between;align-items:center}
+.wallet25-editor header{font-size:21px;border-bottom:1px solid #ac8354;padding-bottom:7px}
+.wallet25-editor :is(p,output){text-align:center;margin:0}
+.wallet25-editor output{font-weight:bold;font-size:17px}
+.wallet25-editor .coins25-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;text-align:center}
+.wallet25-editor input{background:#fceacc;color:#291912;text-align:center;height:32px;width:100%;padding:2px;font:bold 16px Georgia;appearance:textfield}
+.wallet25-editor input::-webkit-inner-spin-button{appearance:none}
+.wallet25-editor button{width:auto;color:#ffe7b0;border:1px solid #b99256;background:#251914;padding:3px 12px;border-radius:3px;font:bold 14px Georgia}
+.wallet25-editor button:hover{border-color:#ffdc91}
+.wallet25-editor footer button{flex:1;height:36px}
+.wallet25-editor button[type=submit]{background:linear-gradient(#825329,#402816)}
+.wallet25-editor [role=alert]{color:#ffb6a7}
+.wallet25-editor [role=alert]:empty,.wallet25-editor aside[hidden]{display:none}
+dialog.genesys-character-creator :is(input,textarea)::placeholder{color:#74695c!important;opacity:1!important;font-style:italic}
+.genesys-vtt :is(input,textarea)::placeholder{color:#a7a29b!important;opacity:1!important;font-style:italic}

@@ -1,0 +1,42 @@
+.genesys-vtt [data-npc42] {
+ flex:1 1 auto;min-height:0;overflow:auto;padding:10px;box-sizing:border-box;
+ font:14px/1.35 Georgia,serif;color:#f8eaca;background:linear-gradient(145deg,#38291f,#191716 75%);
+ scrollbar-color:#997047 #211a17;overflow-wrap:anywhere;container-type:inline-size;
+}
+[data-npc42] .banner42 {display:grid;grid-template-columns:78px 1fr auto;align-items:center;gap:14px;padding:4px 6px 12px}
+[data-npc42] .banner42 img {width:78px;height:78px;object-fit:cover;object-position:top;border:2px solid #b99258;border-radius:50%}
+[data-npc42] .name42 {font:bold 26px/1.15 Georgia;color:#fff0ce;margin:3px 0}
+[data-npc42] b,[data-npc42] .stats42 {font:600 11px/1.4 Arial,sans-serif;letter-spacing:.07em;color:#eac383;text-transform:uppercase}
+[data-npc42] .stats42 {display:grid;grid-template-columns:repeat(6,1fr);background:#241f1b;border:1px solid #725738;text-align:center}
+[data-npc42] .stats42>* {padding:6px 1px;border-right:1px solid #57412f;display:block}
+[data-npc42] .stats42 strong {display:block;color:#ffeed3;font:bold 19px/24px Georgia}
+[data-npc42] .vitals42 {grid-template-columns:repeat(auto-fit,minmax(85px,1fr));border-top:none;background:#322b25}
+[data-npc42] .vitals42 input {width:40px;height:23px;background:#1f1916;border:1px solid #776348;color:#ffab97;text-align:center;font:bold 16px Georgia}
+[data-npc42] .vitals42 input[name*="strain"] {color:#97cdf7}
+[data-npc42] .box42 {margin-top:7px;padding:8px 11px;border:1px solid #664f38;border-radius:4px;background:#302822}
+[data-npc42] summary {cursor:pointer;color:#f6d79e;padding:3px 0;font-weight:bold}
+[data-npc42] .row42 {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+[data-npc42] .row42>:is(details,div,b) {flex:1 1 124px}
+[data-npc42] .row42:has(select) b {flex:0 1 auto}
+[data-npc42] .weapon42 {border-top:1px solid #604f3a;margin-top:6px;padding-top:6px}
+[data-npc42] :is(button,select) {display:inline-block;width:auto;height:auto;min-height:27px;padding:4px 9px;margin:2px 0;border-radius:4px;border:1px solid #856845;background:#221d19;color:#ffedc8;font:600 13px/1.25 Arial;cursor:pointer;white-space:normal}
+[data-npc42] .banner42 button {display:block;width:100%}
+[data-npc42] select[data-combat-target]{flex:1;min-width:110px}
+[data-npc42] button:is([data-action=joinPopcorn], [data-action=rollCombatWeapon]:not([data-unarmed])) {background:#16425b}
+[data-npc42] button:enabled:hover {background:#684427;border-color:#ffc875}
+[data-npc42] button:disabled {opacity:.55;cursor:default}
+[data-npc42] .private42 {background:#1d2528;border-color:#766645}
+[data-npc42] [data-vault42] section {padding:5px 0;border-top:1px solid #554937}
+[data-npc42] :is(p,small) {white-space:pre-wrap;display:block}
+[data-npc42] small {color:#d2c4ac}
+@container(max-width:540px){
+ [data-npc42] .stats42:not(.vitals42){grid-template-columns:repeat(3,1fr)}
+ [data-npc42] .banner42 {grid-template-columns:52px 1fr auto;gap:6px}
+ [data-npc42] .banner42 img {width:52px;height:52px}
+ [data-npc42] .name42 {font-size:20px}
+}
+
+[data-npc42] [data-profile48]:empty {display:none}
+[data-npc42] [data-profile48] details {border-top:1px solid #977546;padding:6px 0}
+[data-npc42] [data-profile48] summary {font-weight:bold;cursor:pointer}
+[data-npc42] [data-profile48] p {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;margin:6px 0;user-select:text}

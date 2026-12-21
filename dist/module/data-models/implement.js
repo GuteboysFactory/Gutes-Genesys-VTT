@@ -11,7 +11,7 @@ export class GenesysImplementData extends foundry.abstract.TypeDataModel {
             damage: optionalNonNegativeInteger(0),
             encumbrance: optionalNonNegativeInteger(0),
             price: optionalNonNegativeInteger(null),
-            rarity: optionalNonNegativeInteger(null, 10),
+            rarity: optionalNonNegativeInteger(null, 15),
             priceMode: new StringField({ required: true, nullable: false, initial: "priced" }),
             materialId: new StringField({ required: true, nullable: false, initial: "" }),
             tags: new ArrayField(new StringField({ required: true, nullable: false, initial: "" }), { required: true, nullable: false, initial: [] }),

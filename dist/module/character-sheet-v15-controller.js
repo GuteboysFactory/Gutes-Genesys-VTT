@@ -1,3 +1,4 @@
+import {stats45} from "./herald45.js";
 import { rollPoolToChat } from "./dice-ui.js";
 
 const DIE_TYPES = ["boost", "ability", "proficiency", "setback", "difficulty", "challenge"];
@@ -153,12 +154,32 @@ function arrangeTalentPyramid(root) {
     for (const card of cards) {
         const tier = Math.max(1, Math.min(5, Math.trunc(Number(card.dataset.tier ?? 1) || 1)));
         counts[tier] += 1;
+        const title=card.querySelector('.genesys-item-name');
+        const makeDetails=()=>{
+          const d=document.createElement('details');d.className='more28';
+          d.innerHTML='<summary title="Talent details" aria-label="Talent details"></summary>';
+          const text=document.createElement('p');text.textContent=title?.dataset.talentText||title?.textContent||'';
+          d.append(text);return d;
+        };
+        const d=makeDetails();d.append(card.querySelector('.genesys-talent-card-actions'));
+        card.append(d);
+        if(card.dataset.ranked==='true')for(let r=2;r<=Math.min(99,Number(card.dataset.talentRank));r++){
+          const level=Math.min(5,tier+r-1);counts[level]++;
+          const tile=document.createElement('article');tile.className='genesys-talent-card rank26';
+          const line=card.querySelector('.genesys-talent-card-title').cloneNode(true);
+          line.querySelector('.genesys-tier-badge').textContent='T'+level;
+          const link=line.querySelector('button');link.removeAttribute('data-action');link.onclick=()=>title.click();
+          const rank=document.createElement('p');rank.textContent='Rank '+r+' · '+card.querySelector(':scope > p').textContent;
+          tile.append(line,rank,makeDetails());
+          pyramid.querySelector('[data-talent-lane="'+level+'"] [data-tier-cards]')?.append(tile);
+        }
         renderTalentRankPips(card);
         pyramid.querySelector(`[data-talent-lane="${tier}"] [data-tier-cards]`)?.append(card);
     }
     for (let tier = 1; tier <= 5; tier += 1) {
         const lane = pyramid.querySelector(`[data-talent-lane="${tier}"]`);
         const count = counts[tier];
+        if(lane)lane.hidden=!count;
         const laneCount = lane?.querySelector?.("[data-lane-count]");
         if (laneCount)
             laneCount.textContent = `${count} Talent${count === 1 ? "" : "s"}`;
@@ -236,13 +257,14 @@ function buildHeaderSnapshot(root) {
     const vitals = document.createElement("div");
     vitals.className = "genesys-header-stat-group genesys-header-vitals";
     vitals.append(
-        createSnapshotStat("Wounds Taken", resourceSnapshot(root, "wounds"), "fa-solid fa-heart", "wounds"),
-        createSnapshotStat("Strain Taken", resourceSnapshot(root, "strain"), "fa-solid fa-circle-notch", "strain"),
+        createSnapshotStat("Wounds", resourceSnapshot(root, "wounds"), "fa-solid fa-heart", "wounds"),
+        createSnapshotStat("Strain", resourceSnapshot(root, "strain"), "fa-solid fa-circle-notch", "strain"),
         createSnapshotStat("Soak", inputValue(root, "system.soak"), "fa-solid fa-shield-halved"),
         createSnapshotStat("Melee Def", inputValue(root, "system.defense.melee"), "fa-solid fa-shield"),
         createSnapshotStat("Ranged Def", inputValue(root, "system.defense.ranged"), "fa-regular fa-compass")
     );
 
+    stats45(root,characteristics);
     strip.append(characteristics, vitals);
     tabs.before(strip);
 }

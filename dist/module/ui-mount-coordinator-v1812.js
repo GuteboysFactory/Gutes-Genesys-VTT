@@ -4,7 +4,17 @@
 const clients = new Set();
 let scheduled = false;
 let running = false;
-const native = new MutationObserver(() => schedule());
+// Ignore unrelated chat, journal, directory and canvas churn. Check both late
+// descendants of existing sheets and new windows delivered as a subtree.
+const hosts='[data-genesys-sheet-tabs],.genesys-character-sheet,.genesys-item-sheet,[data-genesys-item-image-drop],.genesys-character-creator,.genesys-magic-composer,[data-talent-library-dialog],[data-equipment-library-dialog],[data-at-sheet-storage]';
+export function relevant43(records){
+ for(const r of records){
+  if(r.target?.closest?.(hosts))return true;
+  for(const n of r.addedNodes)if(n.nodeType===1&&(n.matches(hosts)||n.querySelector(hosts)))return true;
+ }
+ return false;
+}
+const native = new MutationObserver(records => {if(!scheduled&&relevant43(records))schedule()});
 
 function connect() {
   if (clients.size && document.body) native.observe(document.body, { childList: true, subtree: true });

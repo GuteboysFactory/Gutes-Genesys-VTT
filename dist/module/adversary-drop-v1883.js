@@ -18,21 +18,50 @@ export async function completeForgeDrop(template,file,scene,point) {
   throw error;
  }
 }
-Hooks.once('ready',()=>{
- document.addEventListener('dragover',event=>{if(event.target===(canvas.app?.canvas??canvas.app?.view) && acceptsForgeDrop(event)){event.preventDefault();event.dataTransfer.dropEffect='copy';}},true);
- document.addEventListener('drop',event=>{
-  if(event.target!==(canvas.app?.canvas??canvas.app?.view) || !acceptsForgeDrop(event))return;
-  event.preventDefault();event.stopImmediatePropagation();
-  if(pending){ui.notifications.info('Finish the current Forge placement first.');return;}
-  const files=Array.from(event.dataTransfer.files??[]);
-  if(files.length!==1){ui.notifications.warn('Drop one portrait at a time.');return;}
-  const file=files[0];try{validateAdversaryImage(file);}catch(e){ui.notifications.warn(e.message);return;}
-  const scene=canvas.scene,point=canvas.canvasCoordinatesFromClient({x:event.clientX,y:event.clientY});
+export function openPortraitDrop({file,clientX,clientY}) {
+  requireAdversaryGM();
+  if(!canvas.ready || canvas.activeLayer!==canvas.tokens || !Number.isFinite(clientX)||!Number.isFinite(clientY))
+    throw Error('Drop a portrait on the active token layer.');
+  if(pending)throw Error('Finish the current Forge placement first.');
+  validateAdversaryImage(file);
+  const scene=canvas.scene,point=canvas.canvasCoordinatesFromClient({x:clientX,y:clientY});
   pending=true;
   // DOM preview avoids attaching arbitrary containers to Foundry render groups.
   const preview=document.createElement('img'),url=URL.createObjectURL(file);
-  preview.src=url;preview.alt='Pending Forge token';Object.assign(preview.style,{position:'fixed',left:`${event.clientX-40}px`,top:`${event.clientY-40}px`,width:'80px',height:'80px',objectFit:'contain',pointerEvents:'none',zIndex:'100',opacity:'0.7'});document.body.append(preview);
+  preview.src=url;preview.alt='Pending Forge token';Object.assign(preview.style,{position:'fixed',left:`${clientX-40}px`,top:`${clientY-40}px`,width:'80px',height:'80px',objectFit:'contain',pointerEvents:'none',zIndex:'100',opacity:'0.7'});document.body.append(preview);
   const cleanup=()=>{preview.remove();URL.revokeObjectURL(url);pending=false;};
-  void openAdversaryLibrary({file,onSelect:(raw,image)=>completeForgeDrop(raw,image,scene,point),onClose:cleanup}).catch(e=>{cleanup();ui.notifications.warn(e.message);});
- },true);
+  return openAdversaryLibrary({file,onSelect:(raw,image)=>completeForgeDrop(raw,image,scene,point),onClose:cleanup}).catch(e=>{cleanup();throw e;});
+
+}
+function delegated(){
+  const tome=game.modules?.get('adventurers-tome');
+  return !!(tome?.active && tome.api?.genesysAdversaries?.handlesCanvasDrop===true);
+}
+Hooks.on('renderActorDirectory',(app,html)=>{
+  const root=html?.[0]??html??app.element;
+  const header=root?.querySelector?.('.directory-header');
+  if(!header||!game.user?.isGM||game.users?.activeGM?.id!==game.user.id||delegated()||header.querySelector('[data-gv-library]'))return;
+  const button=document.createElement('button');
+  button.type='button';button.dataset.gvLibrary='1';button.textContent='Adversary Library';
+  button.onclick=()=>openAdversaryLibrary().catch(e=>ui.notifications.warn(e.message));
+  header.append(button);
+});
+Hooks.once('ready',()=>{
+  game.genesysAdversaries=Object.freeze({
+    version:1,openLibrary:()=>openAdversaryLibrary(),openPortraitDrop,
+    acceptsDrop:e=>e.target===(canvas.app?.canvas??canvas.app?.view)&&acceptsForgeDrop(e)
+  });
+  if(delegated())document.querySelectorAll("[data-gv-library]").forEach(button=>button.remove());
+  const eligible=e=>!delegated()&&game.genesysAdversaries.acceptsDrop(e);
+  document.addEventListener('dragover',event=>{
+    if(eligible(event)){event.preventDefault();event.dataTransfer.dropEffect='copy';}
+  },true);
+  document.addEventListener('drop',async event=>{
+    if(!eligible(event))return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const files=Array.from(event.dataTransfer.files??[]);
+    if(files.length!==1)return ui.notifications.warn('Drop one portrait at a time.');
+    try{await openPortraitDrop({file:files[0],clientX:event.clientX,clientY:event.clientY});}
+    catch(e){ui.notifications.warn(e.message);}
+  },true);
 });

@@ -1,3 +1,4 @@
+import {typeLabel,flexibleType} from '../domain/adversaries/actor-types.js';
 import {isWinded} from '../domain/criticals/strain-restriction.js';
 import { damageImmune } from '../domain/heroic/primary-effects.js';
 import { minionSkillRank, normalizeActorRole, normalizeMinionGroup, routeDamageForActorRole, tracksStrainNormally } from "../domain/adversaries/index.js";
@@ -16,7 +17,7 @@ export function actorAdversaryContext(actor) {
         groupSkillIds: actor?.system?.minionGroup?.groupSkillIds ?? []
     });
     return {
-        role,
+        role, roleLabel:typeLabel(actor), flexibleRole:flexibleType(actor?.type)||(actor?.type==='character'&&role!=='pc'),
         rolePc: role === "pc",
         roleMinion: role === "minion",
         roleRival: role === "rival",

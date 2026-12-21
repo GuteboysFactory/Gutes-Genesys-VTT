@@ -1,0 +1,48 @@
+GENESYS VTT - 0.1.2049-qa.2 / M2 LOKALT TESTBYGGE
+2026-12-20 - bas: 0.1.2049-qa.1
+
+Installera komplett system enligt M2-TEST-2049-QA1-ARCHIVE.txt.
+QA.1:s Magic, implement, skyddade attack- och chattkontroller kvarstar.
+Ingen omimport av GAP eller migrering av aktiva, sparade Burn-effekter.
+
+NYTT SPELTEST - CONDITIONS / BURN
+1. Slag med vanlig Burn-quality. Aktivera med 2 Advantage eller 1 Triumph
+   efter traff. Burn-rating = antal ronder; base damage minus aktuell
+   Soak vid borjan av malets tur. Inte bonus fran rullade Success.
+   Burn 1 tickar en gang, Burn 3 upp till tre ganger. Policy: en tick
+   per rond, aven om Nemesis har extra aktivering. Icke-staplande
+   exponeringar: behall en sammanhangande starkare effekt, inte hybrid.
+2. Burn 3: kontrollera att forsta tick redan dragits nar turdialogen
+   visar 2 ronder kvar. Valj Extinguish Burn, hard (Average/2) eller
+   soft (Easy/1) ground. GM bekraftar sammanhang for spelarens begaran.
+   En Action forbrukas; Success stoppar framtida ticks, Failure gor inte
+   det. Samma tur kan inte ge flera slacksroll. Remain burning/Continue
+   avstar. Conditions-knappen pa Encounter oppnar dialogen igen.
+   Vatten: GM bekraftar verklig nedsankning/forflyttning och anvander
+   den manuella Extinguish-kontrollen. Oklart/kemiskt Burn bedoms av GM.
+3. Prone: Stand up kostar en Maneuver enligt befintligt regelstod.
+   Kan kombineras med en ledig Action att slacka. Staggered, Immobilized,
+   incapacitated och anvanda resurser begransar valen normalt.
+4. Trueblood Sword: projektets homebrew Burning Judgment eller aldre
+   Signature Weapon Burn on Critical begransas till Burn 1. Andra vapen
+   behaller sin rating. Befintliga aktiva Burn 3 effekter andras INTE.
+5. Expanded Heat / Fire ar tredjepartsregler, inte Core. Ny Sleeve on
+   Fire (16-20) nasta tur: en Maneuver eller 2 direkta wounds; inte Soak.
+   Kritisk skada kvarstar tills heal, aven om brandmomentet ar lost.
+   Fire! (41-45) och Torso Ablaze (111-115): GM bekraftar den separata
+   direkta skadan (1 respektive 4), markerar redan tackt om samma brand
+   redan orsakade Burn/environmental harm, eller hanterar slackning.
+   Aldre importerade kritiska skador: GM bekraftar status; ingen retroaktiv
+   skada. Ovriga expanded-effekter fortfarande GM adjudication.
+6. Rustning: ingen materialbaserad homebrew. Soak hanterar Burn-skada.
+   GM bedomer klader, brannbart material, miljo och rollspelskonsekvenser.
+7. Spela GM/NPC och Player/PC. Kontrollera samma tur och Action-raknare,
+   success/failure, stand up, no repeat, fire immunity och vanliga vapen.
+   Live Foundry v13.351/v14.371 ar inte verifierat av detta testbygge.
+
+AUTOMATISK QA
+28 kodtester passerar: 19 QA.1 regressioner + 9 nya Burn/Heat-testfall.
+QA-2049.mjs kan koras med node i systemets rot. Mockade Foundry-dokument,
+verkliga systemmotorfunktioner. Manuell live-UI, GM/Player, Tome-adapter
+och slutlig M2-sakerhetsgranskning kvarstar. Magic Fire quality har alltjamt
+GM-bedömda sekundäreffekter; ingen automatisk armor-materialregel.

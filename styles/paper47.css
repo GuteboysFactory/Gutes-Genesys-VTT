@@ -1,0 +1,43 @@
+dialog.genesys-equipment-library,.application:has(.hero47) .window-content{
+ color-scheme:light;color:var(--ink43);background:var(--paper43);box-shadow:var(--edge43);border:1px solid #794518;border-radius:3px;
+ --color-text-primary:#382214;--color-text-secondary:#57311b;--color-text-emphatic:#382214;
+}
+dialog.genesys-equipment-library{
+ & .genesys-equipment-library-header{background:linear-gradient(100deg,#331810,#62361c,#301912)}
+ & .genesys-equipment-library-header :is(strong,small){color:#ffeac0}
+ & .genesys-equipment-library-controls{background:#83431018;grid-template-columns:auto minmax(160px,1fr) 150px minmax(170px,220px) 130px;align-items:center}
+ & .genesys-equipment-library-card{background:#fff5da85;border:1px solid #b29462;border-radius:3px;grid-template-columns:58px minmax(0,1fr) auto}
+ & .genesys-equipment-library-card:hover{background:#ffefd0;box-shadow:inset 4px 0 #80541d}
+ & .genesys-equipment-library-detail{background:#fff7e280;border-left:1px solid #906039}
+ & .genesys-equipment-library-detail dl>div{background:#b5843721;border:1px solid #ac8459}
+ & :is(.genesys-equipment-library-detail,.genesys-equipment-library-card) :is(strong,p,small,dt,dd,span,h3,i){color:#41200e;text-shadow:none}
+ & .genesys-equipment-detail-placeholder{opacity:1}
+ & button{width:auto;min-width:0;white-space:normal}
+ & button.genesys-primary-action{background:linear-gradient(#246349,#113a2a);color:#fff4ce}
+ & button:hover{box-shadow:0 0 5px #895011}
+ & input::placeholder{color:#654632}
+}
+dialog.genesys-equipment-library button,.hero47 button,.burn47 button,.application:has(.hero47) footer button{
+ background:var(--gold43);color:#381c0c;border:1px solid #8e632b;border-radius:3px;font-weight:bold;text-shadow:none;padding:4px 9px;height:auto;min-height:30px}
+dialog.genesys-equipment-library .genesys-equipment-library-controls :is(input,select,option),.hero47 :is(input,select,textarea,option),.genesys-vtt select[data-table47],.genesys-vtt select[data-table47] option,.manual44 select option{
+ background:#fff4d9!important;color:#361f11!important;color-scheme:light;border:1px solid #947043;text-shadow:none;min-width:0;width:100%}
+.application:has(.hero47){max-width:96vw;max-height:92vh}
+.application:has(.hero47) .window-content{overflow:auto}
+.application:has(.hero47) .window-header,.hero47 h3{background:linear-gradient(90deg,#351912,#6c3821);color:#fff0c8}
+.hero47{display:grid;gap:8px;font:14px Georgia,serif;color:#382214}
+.hero47>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hero47 h3{margin:0;padding:6px 9px;font:small-caps bold 16px Georgia,serif}
+.hero47 label{display:grid;gap:3px;min-width:0}
+.hero47 small{color:#5a371b;line-height:1.35}
+.burn47{padding:7px;background:#ffe4b2;color:#772611;border:1px solid #9a5721}
+@media(max-width:980px){dialog.genesys-equipment-library .genesys-equipment-library-controls{grid-template-columns:repeat(3,minmax(0,1fr))}dialog.genesys-equipment-library .genesys-equipment-library-card-actions{flex-direction:column}}
+@media(max-width:680px){dialog.genesys-equipment-library .genesys-equipment-library-controls,.hero47>div{grid-template-columns:repeat(2,minmax(0,1fr))}dialog.genesys-equipment-library .genesys-equipment-library-header{flex-wrap:wrap}dialog.genesys-equipment-library .genesys-equipment-library-header-actions{flex-wrap:wrap}}
+.table47{max-height:68vh;overflow:auto;background:var(--paper43);color:#322116;padding:10px}
+.table47 table{background:transparent;color:inherit}
+.table47 td{padding:7px;vertical-align:top}
+.table47 td:first-child{white-space:nowrap}
+.table47 thead{position:sticky;top:0;background:#482415;color:#fff4d0}
+.table47 tbody tr:nth-child(even){background:#b08d5226}
+.genesys-critical-lab select[data-table47]{min-width:110px}
+.ward47{background:#204632;color:#fff4cf;padding:5px 10px;border:1px solid #ba914e}
+.genesys-equipment-library .genesys-equipment-library-controls [data-equipment-load-packs]{opacity:1;visibility:visible;font-size:13px;line-height:1.25;color:#331b0d}

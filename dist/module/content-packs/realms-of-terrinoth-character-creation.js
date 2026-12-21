@@ -6,7 +6,7 @@ const C = (brawn, agility, intellect, cunning, willpower, presence) => ({ brawn,
 const skill = (skillId, rank = 1, options = {}) => ({ skillId, rank, creationCap: 2, ...options });
 const ability = (id, label, mechanic, options = {}) => ({ id, label, mechanic, automationStatus: options.automationStatus ?? "catalog-only", ...options });
 const item = (id, quantity = 1) => ({ id, quantity });
-const choice = (id, label, options) => ({ id, label, options });
+const choice = (id, label, options) => ({ id, label, options, type:"choice" });
 const gearPackage = (groups, fundsFormula) => ({ groups, funds: fundsFormula ? { denomination: "silver", formula: fundsFormula } : null });
 
 const HUMAN = { characteristics: C(2, 2, 2, 2, 2, 2), wounds: { base: 10, characteristicId: "brawn" }, strain: { base: 10, characteristicId: "willpower" }, startingXp: 110, silhouette: 1 };

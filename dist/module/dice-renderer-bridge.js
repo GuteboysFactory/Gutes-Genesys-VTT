@@ -1,5 +1,7 @@
+import {offer44,readSelection44,diceSelection44} from './narrative-dice-transfer-v1818.js';
+import {restricted} from './privacy27.js';
 import { normalizeDicePool, rollNarrativePool } from "../domain/dice/index.js";
-import { consumeNarrativeDiceForContext } from "./narrative-dice-transfer-v1818.js";
+import { consumeNarrativeDiceForActor, readNarrativeDiceInbox, consumeNarrativeDiceForContext } from "./narrative-dice-transfer-v1818.js";
 
 export const DICE_RENDERER_PROTOCOL = "genesys-dice-renderer-v1";
 const RENDER_TIMEOUT_MS = 15000;
@@ -138,6 +140,7 @@ function eligibleRenderers(request, preferredRendererId = "") {
 }
 
 export async function presentResolvedNarrativeRoll(result, context = {}) {
+    if(restricted(context))return {rendered:false,rendererId:null,fallback:false};
     const request = buildDicePresentationRequest(result, context);
     Hooks.callAll("genesysVttBeforeDicePresentation", request);
 
@@ -173,9 +176,12 @@ export async function presentResolvedNarrativeRoll(result, context = {}) {
     return presentation;
 }
 
-export async function rollNarrativeWithPresentation(pool, context = {}) {
-    const transfer = await consumeNarrativeDiceForContext(context, pool);
-    const result = rollNarrativePool(transfer.pool);
+export async function rollNarrativeWithPresentation(pool, context = {}, previewInbox,actor,saved44,beforePresentation48) {
+    if(previewInbox&&JSON.stringify(previewInbox)!==JSON.stringify(diceSelection44(actor,saved44).filter(t=>!t.attackOnly).map(t=>[t.id,t.dieType,t.count])))throw Error('Transferred dice changed. Reopen this check.');
+    const transfer = actor?await consumeNarrativeDiceForActor(actor,pool,'',saved44):await consumeNarrativeDiceForContext(context, pool);
+    if(previewInbox)transfer.pool=pool;
+    const original = rollNarrativePool(transfer.pool);
+    const result = beforePresentation48 ? await beforePresentation48(original,rollNarrativePool) : original;
     result.transferredDice = transfer.consumed;
     const presentation = await presentResolvedNarrativeRoll(result, {
         ...context,

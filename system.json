@@ -1,11 +1,13 @@
 {
   "id": "genesys-vtt",
-  "title": "Genesys VTT",
-  "description": "<img src=\"systems/genesys-vtt/assets/system/forge-the-story.webp\" alt=\"Forge the Story\" style=\"width:100%;height:auto\"> Genesys VTT 0.0.1889 — Rules & Equipment navigation, native rule journals and English user manual.",
-  "version": "0.0.1889",
+  "title": "Genesys VTT · M2 Local",
+  "description": "Genesys 0.1.2050-qa.2 - M2 protected initiative and Tome QA.23 runtime compatibility.",
+  "version": "0.1.2050-qa.2",
+  "manifest": "https://raw.githubusercontent.com/GuteboysFactory/Gutes-Genesys-VTT/qa/system.json",
+  "download": "https://github.com/GuteboysFactory/Gutes-Genesys-VTT/archive/refs/heads/qa.zip",
   "compatibility": {
     "minimum": "13.351",
-    "verified": "13.351"
+    "verified": "14.371"
   },
   "authors": [
     {
@@ -13,10 +15,10 @@
     }
   ],
   "url": "https://github.com/GuteboysFactory/Gutes-Genesys-VTT",
-  "manifest": "https://raw.githubusercontent.com/GuteboysFactory/Gutes-Genesys-VTT/qa/system.json",
-  "download": "https://github.com/GuteboysFactory/Gutes-Genesys-VTT/archive/refs/heads/qa.zip",
   "esmodules": [
     "dist/genesys.js",
+    "dist/module/desk20.js",
+    "dist/module/gifts44.js",
     "dist/module/implement-bootstrap.js",
     "dist/module/narrative-dice-transfer-v1818.js",
     "dist/module/dice-renderer-bridge.js",
@@ -45,7 +47,7 @@
     "dist/module/character-creation-advancement.js",
     "dist/module/talent-library.js",
     "dist/module/character-sheet-v15-controller.js",
-    "dist/module/character-sheet-window-polish.js",
+    "dist/module/token-quick-stats.js",
     "dist/module/character-sheet-biography-layout.js",
     "dist/module/character-sheet-header-resources.js",
     "dist/module/character-sheet-release-cleanup.js",
@@ -69,6 +71,7 @@
     "dist/module/magic-effect-ui-v1810.js",
     "dist/module/story-point-service-v1832.js",
     "dist/module/story-point-counter-v1833.js",
+    "dist/module/client-ui-2016.js",
     "dist/module/apps/gm-dock-v1830.js",
     "dist/module/session-service-v1834.js",
     "dist/module/recovery-service-v1837.js",
@@ -98,7 +101,9 @@
     "dist/module/repair-service-v1888.js",
     "dist/module/environment-service-v1888.js",
     "dist/module/critical-lifecycle-v1888.js",
-    "dist/module/rules-journals-v1889.js"
+    "dist/module/rules-journals-v1889.js",
+    "dist/module/m1-report.js",
+    "dist/module/sheet-theme.js"
   ],
   "styles": [
     "styles/genesys.css",
@@ -141,7 +146,21 @@
     "styles/character-sheet-responsive-v1823.css",
     "styles/encounter-tracker-overhaul-v1824.css",
     "styles/gm-dock-v1830.css",
-    "styles/adversary-library.css"
+    "styles/adversary-library.css",
+    "styles/genesys-m2.css",
+    "styles/creator-m2.css",
+    "styles/genesys-dusk.css",
+    "styles/coins25.css",
+    "styles/patch26.css",
+    "styles/patch28.css",
+    "styles/patch29.css",
+    "styles/patch30.css",
+    "styles/observer33.css",
+    "styles/npc42.css",
+    "styles/royal43.css",
+    "styles/scroll44.css",
+    "styles/paper47.css",
+    "styles/spellbook54.css"
   ],
   "languages": [
     {
@@ -157,7 +176,12 @@
   ],
   "documentTypes": {
     "Actor": {
-      "character": {}
+      "character": {},
+      "npc": {},
+      "minion": {},
+      "rival": {},
+      "nemesis": {},
+      "monster": {}
     },
     "Item": {
       "weapon": {},

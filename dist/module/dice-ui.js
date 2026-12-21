@@ -1,3 +1,4 @@
+import { postRollChat } from "./tome-roll.js";
 import { rollNarrativeWithPresentation } from "./dice-renderer-bridge.js";
 const LABELS = {
     boost: "Boost",
@@ -32,7 +33,7 @@ export function formatPool(pool) {
 function resultHeading(result) {
     return result.succeeded ? "SUCCESS" : "FAILURE";
 }
-function escapeHtml(value) {
+export function escapeHtml(value) {
     return String(value ?? "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
@@ -43,33 +44,71 @@ function escapeHtml(value) {
 function transferredDiceHtml(transfers = []) {
     if (!Array.isArray(transfers) || !transfers.length)
         return "";
-    const labels = transfers.map((transfer) => `${Number(transfer.count ?? 1)} ${LABELS[transfer.dieType] ?? transfer.dieType} from ${escapeHtml(transfer.sourceActorName ?? "Unknown sender")}`);
+    const labels = transfers.map((transfer) => `${Number(transfer.count ?? 1)} ${LABELS[transfer.dieType] ?? escapeHtml(transfer.dieType)} from ${escapeHtml(transfer.sourceActorName ?? "Unknown sender")}`);
     return `<p class="genesys-transferred-dice-used"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> <strong>Transferred dice:</strong> ${labels.join(" · ")}</p>`;
 }
-export function resultToChatHtml(result) {
-    const dice = result.dice.map((die) => {
-        const symbols = Object.entries(die.symbols)
-            .map(([name, count]) => `${name} ×${count}`)
-            .join(", ") || "blank";
-        return `<li><strong>${LABELS[die.type]}</strong> #${die.faceIndex + 1}: ${symbols}</li>`;
-    }).join("");
-    return `
-    <section class="genesys-chat-roll">
-      <h3>${resultHeading(result)}</h3>
-      <p><strong>Pool:</strong> ${formatPool(result.pool)}</p>
-      ${transferredDiceHtml(result.transferredDice)}
-      <div class="genesys-chat-result-grid">
-        <span>Success <strong>${result.net.success}</strong></span>
-        <span>Failure <strong>${result.net.failure}</strong></span>
-        <span>Advantage <strong>${result.net.advantage}</strong></span>
-        <span>Threat <strong>${result.net.threat}</strong></span>
-        <span>Triumph <strong>${result.net.triumph}</strong></span>
-        <span>Despair <strong>${result.net.despair}</strong></span>
-      </div>
-      <details>
-        <summary>Rolled faces</summary>
-        <ol>${dice}</ol>
-      </details>
+export function resultToChatHtml(result,info={}) {
+    const names=['success','advantage','triumph','failure','threat','despair'];
+    const symbol=(key)=>`<img src="systems/genesys-vtt/assets/ui/narrative-${key}.svg" alt="${key}">`;
+    const dice=result.dice.map((die,index)=>{
+        const icons=names.flatMap(key=>Array.from({length:Math.min(3,Number(die.symbols[key])||0)},()=>symbol(key)));
+        const label=names.filter(key=>die.symbols[key]).map(key=>key+' ×'+die.symbols[key]).join(', ')||'blank';
+        const type=Object.hasOwn(LABELS,die.type)?die.type:'ability';
+        const title=LABELS[type]+' #'+(die.faceIndex+1)+' · '+escapeHtml(label);
+        return `<span class="gv-face gv-${type}" data-die-index="${index}" data-die-type="${type}" data-face-index="${Number(die.faceIndex)}" title="${title}" aria-label="${title}">${icons.join('')}</span>`;
+    }).join('');
+    const actor=info.actor??(info.actorId?globalThis.game?.actors?.get?.(info.actorId):null);
+    const person=actor?.name||info.alias;
+    const art=(src,cls)=>src?`<img class="${cls}" src="${escapeHtml(src)}" alt="">`:'';
+    const item=info.item?.name||info.itemName;
+    const heading=info.title||'Narrative Dice';
+    const pool=result.pool??result.dice.reduce((p,d)=>{p[d.type]=(p[d.type]??0)+1;return p;},{});
+    const poolFaces=Object.keys(LABELS).map(key=>Array.from({length:pool[key]||0},()=>
+        `<span class="gv-pool-die gv-${key}" title="${LABELS[key]}" aria-label="${LABELS[key]}"></span>`).join('')).join('');
+    const fold=(label,body)=>body?.trim()?`<details><summary>${label}</summary><div>${body}</div></details>`:'';
+    const damage=result.succeeded&&info.damage;
+    const line=damage?`<div class="gv-damage">
+        <span>Damage<b>${Number(damage.before)}</b></span>
+        <span>Soak<b>${damage.soak?'−':''}${Number(damage.soak)}</b></span>
+        <span>Total Damage<b>${Number(damage.total)}</b></span>
+    </div>${damage.track==='strain'?'<small>Strain damage</small>':''}
+    ${damage.total!==Math.max(0,damage.before-damage.soak)?'<small>Additional reduction included · see Damage Details</small>':''}`:'';
+    const trace=info.trace;
+    const changes=trace?['base','afterAdditions','afterUpgrades','afterDowngrades','afterRemovals'].map((key,i)=>{
+        const labels=['Base','Additions','Upgrades','Downgrades','Removals'];
+        return trace[key]?`<p><b>${labels[i]}</b> · ${escapeHtml(formatPool(trace[key]))}</p>`:'';
+    }).join(''):'';
+    if(info.initiative){
+        const net=names.filter(k=>Number(result.net?.[k])>0||k==='success'||k==='advantage')
+          .map(k=>'<span title="'+k+'">'+(Number(result.net?.[k])||0)+' '+symbol(k)+'</span>').join('');
+        return `<section class="genesys-chat-roll gv-roll gv-onyx">
+        <div class="gv-speaker">${art(actor?.img,'gv-portrait')}<div><strong>${escapeHtml(person)}</strong><span>${escapeHtml(heading)} · ${escapeHtml(info.subtitle)}</span></div></div>
+        <div class="gv-pool-row"><div class="gv-caption">Dice Pool</div><div class="gv-pool">${poolFaces}</div></div>
+        <div class="gv-outcome"><div class="gv-faces">${dice}</div><div class="gv-net15">${net}</div></div></section>`;
+    }
+    return `<section class="genesys-chat-roll gv-roll gv-onyx">
+      <div class="gv-speaker">${art(actor?.img,'gv-portrait')}<div>
+        ${person?`<strong>${escapeHtml(person)}</strong>`:''}
+        <span>${escapeHtml(heading)}</span>
+      </div></div>
+      ${item?`<div class="gv-item">${art(info.item?.img,'gv-item-art')}${escapeHtml(item)}</div>`:''}
+      ${info.subtitle?`<small>${escapeHtml(info.subtitle)}</small>`:''}
+      <div class="gv-pool-row"><div class="gv-caption">Dice Pool</div>
+      <div class="gv-pool" title="${escapeHtml(formatPool(pool))}">${poolFaces||'—'}</div></div>
+      <div class="gv-caption">Roll</div>
+      <div class="gv-outcome">
+      <div class="${result.succeeded?'gv-win':'gv-loss'}">
+      <div class="gv-faces">${dice||'—'}</div>
+      <header><strong>${resultHeading(result)}</strong></header>
+      <div class="gv-net15 gv-net34">${names.filter(k=>Number(result.net?.[k])>0).map(k=>'<span title="'+k+'">'+Number(result.net[k])+' '+symbol(k)+'</span>').join('')}</div>
+      ${line}
+      ${info.notice?`<small class="gv-notice">${escapeHtml(info.notice)}</small>`:''}
+      <div class="gv-folds">
+      ${fold('Dice Pool',(info.poolInfo||'')+changes+'<p><b>Final</b> · '+escapeHtml(formatPool(pool))+'</p>')}
+      ${fold('Modifiers',(info.modifiers||'')+transferredDiceHtml(result.transferredDice))}
+      ${fold('Damage Details',damage?info.breakdown:'')}
+      ${fold('Effects',info.effects)}
+      </div></div></div>
     </section>`;
 }
 export async function rollPoolToChat(pool, speakerAlias, actorId = "") {
@@ -81,11 +120,11 @@ export async function rollPoolToChat(pool, speakerAlias, actorId = "") {
         actorId
     });
     const data = {
-        content: resultToChatHtml(result)
+        content: resultToChatHtml(result,{actorId,alias:speakerAlias,title:"Quick Dice Pool"})
     };
     if (speakerAlias)
         data.speaker = { alias: speakerAlias };
-    await foundry.documents.ChatMessage.create(data);
+    await postRollChat(data, result, false, {actorId,title:"Quick Dice Pool"});
     return result;
 }
 //# sourceMappingURL=dice-ui.js.map

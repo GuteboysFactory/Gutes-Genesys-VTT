@@ -8,7 +8,7 @@ export class GenesysArmorData extends foundry.abstract.TypeDataModel {
             encumbrance: nonNegativeIntegerField(0),
             hardPoints: nonNegativeIntegerField(0),
             price: nonNegativeIntegerField(0),
-            rarity: nonNegativeIntegerField(0, 10),
+            rarity: nonNegativeIntegerField(0, 15),
             craftsmanshipId: new StringField({ required: true, nullable: false, initial: "" }),
             craftsmanshipSourceId: new StringField({ required: true, nullable: false, initial: "" }),
             equipped: equippedField(false),

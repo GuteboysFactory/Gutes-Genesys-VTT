@@ -1,3 +1,5 @@
+import {overlaps46} from './library46.js';
+import { documentClass, uuidResolver, uploadPicker } from "./m1-platform.js";
 import {installEquipmentCatalog} from './equipment-catalog-install.js';
 import { visibleWorldEquipment } from "./equipment-world-items-v1846.js";
 const SYSTEM_ID = "genesys-vtt";
@@ -45,19 +47,21 @@ function typeLabel(type) {
 }
 
 function priceText(system = {}, metadata = {}) {
+    if(metadata?.unknown46 || metadata?.unpriced46)return "—";
     if (metadata?.priceMode === "priceless" || system?.priceMode === "priceless") return "Priceless";
     const price = Number(system?.price);
     return Number.isFinite(price) ? String(Math.max(0, Math.trunc(price))) : "—";
 }
 
-function rarityText(system = {}) {
+function rarityText(system = {}, metadata = {}) {
+    if(metadata?.unknown46 || metadata?.unpriced46 || metadata?.missingRarity46)return "—";
     const rarity = Number(system?.rarity);
     return Number.isFinite(rarity) ? String(Math.max(0, Math.trunc(rarity))) : "—";
 }
 
 function settingEntries(actor) {
     const settingId = actorSettingId(actor);
-    const rows = game?.genesysEquipment?.listDefinitions?.(settingId) ?? [];
+    const rows = game?.genesysEquipment?.listLibraryDefinitions?.(settingId) ?? [];
     const native=new Set(Array.from(game.items?.contents??[]).map(i=>i.flags?.[SYSTEM_ID]?.equipmentCatalogKey));
     return rows.filter(row=>!native.has(`${settingId}:${row.id}`)).map((row) => ({
         id: `setting:${row.id}`,
@@ -91,7 +95,7 @@ function customEntries(actor) {
             settingId: String(item.system?.provenance?.settingId ?? ""),
             sourceUuid: String(item.uuid ?? ""),
             system: clone(item.system ?? {}),
-            metadata: clone(item.getFlag?.(SYSTEM_ID, "libraryMetadata") ?? {}),
+            metadata: clone(item.getFlag?.(SYSTEM_ID, "libraryMetadata") ?? item.flags?.[SYSTEM_ID]?.metadata ?? {}),
             document: item
         }));
 }
@@ -115,7 +119,8 @@ function compendiumEntries(actor){
     }).map(({document:i,packId})=>({id:i.uuid||`Compendium.${packId}.${i.id}`,sourceKind:'custom',document:i,documentId:i.id,label:i.name,itemType:i.type,img:i.img,sourceLabel:game.packs.get(packId).metadata?.label||packId,sourceId:i.uuid||`Compendium.${packId}.${i.id}`,sourceUuid:i.uuid,sourceType:'compendium',settingId:setting,system:clone(i.system),metadata:clone(i.getFlag?.(SYSTEM_ID,'libraryMetadata')??{})}));
 }
 export function listEquipmentLibraryEntries(actor) {
-    return [...settingEntries(actor), ...customEntries(actor), ...compendiumEntries(actor)]
+    const other=[...customEntries(actor), ...compendiumEntries(actor)];
+    return [...settingEntries(actor).filter(r=>!r.metadata?.book46||!other.some(b=>overlaps46(r.raw,b))), ...other]
         .sort((a, b) => a.itemType.localeCompare(b.itemType) || a.label.localeCompare(b.label));
 }
 
@@ -131,17 +136,17 @@ function summaryText(entry) {
     if (entry.itemType === "armor") return `Soak ${s.soak ?? 0} · Defense ${s.defense ?? 0} · HP ${s.hardPoints ?? 0}`;
     if (entry.itemType === "attachment") return `HP ${s.hardPointCost ?? 0} · ${s.compatibleTypes ?? "weapon, armor"}`;
     if (entry.itemType === "implement") return `Damage Bonus ${s.damage ?? 0} · ${Array.isArray(s.tags) ? s.tags.join(", ") : "Magic Implement"}`;
-    return `Enc ${s.encumbrance ?? 0} · ${s.category ?? "Gear"}`;
+    return `Enc ${entry.metadata?.unknown46 ? "—" : s.encumbrance ?? 0} · ${s.category ?? "Gear"}`;
 }
 
 function libraryHtml(actor) {
     const entries = listEquipmentLibraryEntries(actor);
     const types = ITEM_TYPES.map((type) => `<option value="${type}">${typeLabel(type)}</option>`).join("");
     const cards = entries.map((entry) => {
-        const search = `${entry.label} ${entry.itemType} ${entry.sourceLabel} ${summaryText(entry)} ${qualityText(entry.system)}`.toLowerCase();
-        return `<article class="genesys-equipment-library-card" data-equipment-entry="${esc(entry.id)}" data-type="${esc(entry.itemType)}" data-source-kind="${esc(entry.sourceKind)}" data-rarity="${esc(rarityText(entry.system))}" data-search="${esc(search)}">
+        const search = `${entry.label} ${entry.itemType} ${entry.sourceLabel} ${entry.metadata?.genre46??""} ${entry.system?.notes??""} ${summaryText(entry)} ${qualityText(entry.system)}`.toLowerCase();
+        return `<article class="genesys-equipment-library-card" data-equipment-entry="${esc(entry.id)}" data-type="${esc(entry.itemType)}" data-book46="${esc(entry.metadata?.book46??"")}" data-source-kind="${esc(entry.sourceKind)}" data-rarity="${esc(rarityText(entry.system,entry.metadata))}" data-search="${esc(search)}">
           <img src="${esc(entry.img)}" alt="" />
-          <div class="genesys-equipment-library-card-copy"><header><strong>${esc(entry.label)}</strong><span>${esc(typeLabel(entry.itemType))}</span></header><p>${esc(summaryText(entry))}</p><small>${esc(entry.sourceLabel)} · Price ${esc(priceText(entry.system, entry.metadata))} · Rarity ${esc(rarityText(entry.system))}</small></div>
+          <div class="genesys-equipment-library-card-copy"><header><strong>${esc(entry.label)}</strong><span>${esc(typeLabel(entry.itemType))}</span></header><p>${esc(summaryText(entry))}</p><small>${esc(entry.sourceLabel)} · Price ${esc(priceText(entry.system, entry.metadata))} · Rarity ${esc(rarityText(entry.system,entry.metadata))}</small></div>
           <div class="genesys-equipment-library-card-actions"><button type="button" data-equipment-view="${esc(entry.id)}">View</button><button type="button" class="genesys-primary-action" data-equipment-add="${esc(entry.id)}">Add</button></div>
         </article>`;
     }).join("") || `<p class="genesys-empty-row">No equipment is registered for this setting yet.</p>`;
@@ -149,7 +154,7 @@ function libraryHtml(actor) {
     return `<dialog class="genesys-equipment-library" data-equipment-library-dialog>
       <div class="genesys-equipment-library-shell">
         <header class="genesys-equipment-library-header"><div><strong>Equipment Library</strong><small>${esc(actor?.name ?? "Character")} · ${entries.length} registered entries</small></div><div class="genesys-equipment-library-header-actions">${game?.user?.isGM ? `<button type="button" data-equipment-new-custom><i class="fa-solid fa-plus"></i> Custom Item</button><button type="button" data-equipment-install>Install catalog as Items</button>` : ""}<button type="button" data-equipment-library-close aria-label="Close">×</button></div></header>
-        <div class="genesys-equipment-library-controls"><button type="button" data-equipment-load-packs>Load / refresh Compendiums</button><input type="search" data-equipment-search placeholder="Search equipment…"/><select data-equipment-type><option value="all">All Types</option>${types}</select><select data-equipment-source><option value="all">All Sources</option><option value="setting">Setting Content</option><option value="custom">World Items / Compendiums</option></select><select data-equipment-rarity><option value="all">All Rarities</option>${Array.from({length:11},(_,i)=>`<option value="${i}">Rarity ${i}</option>`).join("")}</select></div>
+        <div class="genesys-equipment-library-controls"><button type="button" data-equipment-load-packs>Load Compendiums</button><input type="search" data-equipment-search placeholder="Search equipment…"/><select data-equipment-type><option value="all">All Types</option>${types}</select><select data-equipment-source><option value="all">All Sources</option><option value="homebrew">Homebrew</option><option value="tfi">Tome of Fantastic Items</option><option value="ee">Equipment Encyclopedia</option><option value="setting">Setting Content</option><option value="custom">World Items / Compendiums</option></select><select data-equipment-rarity><option value="all">All Rarities</option>${Array.from({length:16},(_,i)=>`<option value="${i}">Rarity ${i}</option>`).join("")}</select></div>
         <div class="genesys-equipment-library-body"><div class="genesys-equipment-library-list">${cards}</div><aside class="genesys-equipment-library-detail" data-equipment-detail><div class="genesys-equipment-detail-placeholder"><i class="fa-solid fa-shield-halved"></i><strong>Select an Item</strong><p>Inspect the source, statistics, qualities, and provenance before adding it to the character.</p></div></aside></div>
       </div>
     </dialog>`;
@@ -162,7 +167,7 @@ function renderDetail(dialog, actor, entry) {
     const s = entry.system ?? {};
     const sourceReference = String(entry.metadata?.printedSource ?? entry.sourceLabel ?? "");
     detail.innerHTML = `<div class="genesys-equipment-detail-title"><img src="${esc(entry.img)}" alt=""/><div><strong>${esc(entry.label)}</strong><span>${esc(typeLabel(entry.itemType))} · ${esc(entry.sourceLabel)}</span></div></div>
-      <dl><div><dt>Price</dt><dd>${esc(priceText(s, entry.metadata))}</dd></div><div><dt>Rarity</dt><dd>${esc(rarityText(s))}</dd></div><div><dt>Encumbrance</dt><dd>${esc(s.encumbrance ?? "—")}</dd></div><div><dt>Source</dt><dd>${esc(sourceReference || entry.sourceType)}</dd></div></dl>
+      <dl><div><dt>Price</dt><dd>${esc(priceText(s, entry.metadata))}</dd></div><div><dt>Rarity</dt><dd>${esc(rarityText(s,entry.metadata))}</dd></div><div><dt>Encumbrance</dt><dd>${esc(entry.metadata?.unknown46 ? "—" : s.encumbrance ?? "—")}</dd></div><div><dt>Source</dt><dd>${esc(sourceReference || entry.sourceType)}</dd></div></dl>
       <section><h3>Profile</h3><p>${esc(summaryText(entry))}</p></section>
       ${entry.itemType === "weapon" || entry.itemType === "armor" ? `<section><h3>Qualities</h3><p>${esc(qualityText(s))}</p></section>` : ""}
       ${entry.metadata?.rulesSummary || s.notes ? `<section><h3>Notes</h3><p>${esc(entry.metadata?.rulesSummary || s.notes)}</p></section>` : ""}
@@ -178,7 +183,7 @@ function applyFilters(dialog) {
     for (const card of dialog.querySelectorAll("[data-equipment-entry]")) {
         const visible = (!query || String(card.dataset.search ?? "").includes(query))
             && (type === "all" || card.dataset.type === type)
-            && (source === "all" || card.dataset.sourceKind === source)
+            && (source === "all" || card.dataset.sourceKind === source || card.dataset.book46 === source)
             && (rarity === "all" || card.dataset.rarity === rarity);
         card.hidden = !visible;
     }
@@ -198,7 +203,7 @@ async function viewEntry(entry) {
     data.system.provenance.sourceType = entry.sourceType;
     data.system.provenance.sourceVersion = String(entry.metadata?.sourceVersion ?? "1");
     data.system.provenance.settingId = entry.settingId;
-    const preview = await Item.create(data, { temporary: true });
+    const preview = await documentClass("Item").create(data, { temporary: true });
     preview?.sheet?.render?.(true);
     return preview;
 }
@@ -260,7 +265,7 @@ async function ensureCustomLibraryFolder() {
     if (!game?.user?.isGM) return null;
     const existing = game.folders?.find?.((folder) => folder.type === "Item" && folder.name === "Genesys Custom Equipment Library");
     if (existing) return existing;
-    try { return await Folder.create({ name: "Genesys Custom Equipment Library", type: "Item", sorting: "a" }); }
+    try { return await documentClass("Folder").create({ name: "Genesys Custom Equipment Library", type: "Item", sorting: "a" }); }
     catch { return null; }
 }
 
@@ -268,7 +273,7 @@ async function createCustomLibraryItem(type = "weapon") {
     if (!game?.user?.isGM) throw new Error("Only the GM can create Custom Library Items.");
     if (!ITEM_TYPES.includes(type)) type = "weapon";
     const folder = await ensureCustomLibraryFolder();
-    const created = await Item.create({
+    const created = await documentClass("Item").create({
         name: `New Custom ${typeLabel(type)}`,
         type,
         folder: folder?.id ?? null,
@@ -350,8 +355,8 @@ function initializeItemImageDrops() {
 
 async function itemFromImageDrop(target) {
     const uuid = String(target?.dataset?.itemUuid ?? "");
-    if (uuid && globalThis.fromUuid) {
-        const document = await fromUuid(uuid);
+    if (uuid && uuidResolver()) {
+        const document = await uuidResolver()(uuid);
         if (document?.documentName === "Item") return document;
     }
     const app = target?.closest?.(".application, .app");
@@ -362,7 +367,7 @@ async function itemFromImageDrop(target) {
 async function uploadItemImage(file, item) {
     if (!file || !item) return null;
     if (!String(file.type ?? "").startsWith("image/")) throw new Error("Please drop an image file.");
-    const picker = globalThis.FilePicker ?? foundry?.applications?.apps?.FilePicker;
+    const picker = uploadPicker();
     if (!picker?.upload) throw new Error("Foundry file upload is unavailable in this client.");
     const worldId = String(game?.world?.id ?? "world");
     const directory = `worlds/${worldId}/genesys-vtt-items`;
@@ -414,7 +419,7 @@ document.addEventListener("click", async (event) => {
         event.preventDefault();const dialog=install.closest('dialog'),actor=dialog.genesysLibraryActor,host=dialog.parentElement;dialog.close();
         try{
             const yes=await foundry.applications.api.DialogV2.confirm({window:{title:'Install equipment catalog'},content:'<p>Install the current setting’s equipment into Items → Equipment, visible to players? Existing installed Items and edits are preserved. Explicit reinstall restores deleted entries.</p>',rejectClose:false});
-            if(yes)ui.notifications.info(`${await installEquipmentCatalog(actorSettingId(actor))} equipment Items created.`);
+            if(yes)ui.notifications.info(`${await installEquipmentCatalog(actorSettingId(actor),compendiumEntries(actor))} equipment Items created.`);
         }catch(error){ui.notifications.warn(error.message);}finally{if(dialog.isConnected)openEquipmentLibrary(actor,host);}
         return;
     }

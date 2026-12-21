@@ -1,3 +1,33 @@
+<div class="gv-encounter">
+<section class="gv-pop">
+ <div class="title43"><i class="fa-solid fa-khanda"></i> Combat Encounter</div>
+{{#if joinOnly}}<div class="gv-turnline">{{#if ended}}Encounter ended{{else}}{{#if endRound}}Waiting for the next round{{else}}Join to view the encounter <button type="button" data-gv-join="player">Join</button>{{/if}}{{/if}}</div>{{else}}
+  <div class="gv-strip">
+    {{#each participants}}
+    <div class="tile26"><button type="button" class="gv-token {{#if isActive}}current{{/if}} {{#if done}}spent{{/if}} {{#unless encounterActive}}out{{/unless}}" {{#if ../spectator}}disabled{{/if}} data-gv-turn="{{actorRef}}" title="{{label}} · {{#if ../isGM}}{{healthLabel}} · {{/if}} {{skillLabel}} {{success}} / {{advantage}}">
+      {{{bars26}}}<img src="{{portrait}}" alt=""><strong>{{label}}</strong>
+      <small>{{#unless encounterActive}}{{encounterStatusLabel}}{{else}}{{#if waiting}}Roll initiative{{else}}{{#if isActive}}● Active{{else}}{{#if done}}✓ Done{{else}}{{#if extraActivation.available}}Extra turn{{else}}{{success}} S · {{advantage}} A{{/if}}{{/if}}{{/if}}{{/if}}{{/unless}}</small>
+    </button>{{#if ../isGM}}{{#if ../collecting}}<button type="button" class="remove26" data-action="removeParticipant" data-actor-ref="{{actorRef}}" title="Remove {{label}}">×</button>{{/if}}{{/if}}</div>
+    {{else}}<p>Join the encounter to roll Cool or Vigilance.</p>{{/each}}
+  </div>
+  <div class="gv-turnline">
+    <strong>{{#if active}}Round {{round}} · {{#if endRound}}End of round{{else}}{{activeActorLabel}}{{/if}}{{else}}{{#if ended}}Encounter ended{{else}}Prepare encounter{{/if}}{{/if}}</strong>
+    {{#unless ended}}{{#unless endRound}}
+      {{#if isGM}}<button type="button" data-action="request20" data-effect22="combat" title="{{effect22.title}}" {{#unless effect22.available}}disabled{{/unless}}><i class="fa-solid fa-dice"></i> Request</button><button type="button" data-gv-join="gm">＋ Search</button><button type="button" data-action="addSelectedTokens">Selected</button>
+      {{else}}<button type="button" data-gv-join="player">Join</button>{{/if}}
+    {{/unless}}{{/unless}}
+    {{#if isGM}}
+      {{#if collecting}}{{#if modeSide}}<button type="button" data-action="setModePopcorn">Use Popcorn</button>{{/if}}<button type="button" data-action="startEncounter">Start</button>{{/if}}
+      {{#if active}}<button type="button" data-action="rewindTurn" title="Undo turn order only">↶ Undo</button>
+      {{#if endRound}}<button type="button" data-action="startNextRound">Next round</button>{{/if}}<button type="button" data-action="endEncounter">End Encounter</button>{{/if}}
+      {{#if ended}}<button type="button" data-action="resetEncounter">New encounter</button>{{/if}}
+    {{/if}}
+  </div>
+  {{#if active}}<div class="gv-turnline"><small>{{#if spectator}}Watching · Join to participate{{else}}Click to take or end a turn · Right-click for actions{{/if}}</small>
+    {{#if ownTurn}}{{#if potion50}}<button type="button" data-action="potion50" title="{{potion50.title}}" {{#unless potion50.available}}disabled{{/unless}} {{#unless potion50.resume}}{{#unless canUseManeuver}}disabled{{/unless}}{{/unless}}><i class="fa-solid fa-flask"></i> {{potion50.label}}</button>{{/if}}<button type="button" data-action="conditions49" title="Review active conditions and available responses">Conditions</button><button type="button" data-action="useManeuver" {{#unless canUseManeuver}}disabled{{/unless}}>Maneuver {{turn.maneuversUsed}}/{{maneuverLimit}}</button>{{#if magic54}}<button type="button" data-action="magic54" {{#unless canUseAction}}disabled{{/unless}} title="Open Spellbook"><i class="fa-solid fa-book-open"></i> Magic</button>{{/if}}<button type="button" data-action="useAction" {{#unless canUseAction}}disabled{{/unless}}>Action</button>{{/if}}</div>{{/if}}
+{{/if}}</section>
+{{#if isGM}}<details class="gv-advanced"><summary>{{modeLabel}} · Advanced controls</summary>
+<button type="button" data-action="mounted19"><i class="fa-solid fa-horse"></i> Mounted Combat</button>
 <section class="genesys-encounter-shell genesys-encounter-overhaul-v1824">
   <header class="genesys-encounter-header-v1824">
     <div class="genesys-encounter-title-v1824">
@@ -275,3 +305,5 @@
     </footer>
   {{/if}}
 </section>
+
+</details>{{/if}}</div>

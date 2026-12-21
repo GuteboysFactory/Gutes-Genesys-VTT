@@ -1,8 +1,10 @@
+import {beginHeat49} from './heat-turn49.js';
+import {tick47} from './rules47.js';
 import {conditionRules} from '../domain/conditions/index.js';
 import {suppressedCriticals} from '../domain/heroic/primary-effects.js';
 import {runPatientRecovery} from './recovery-patients-v1887.js';
 const SID='genesys-vtt';
-const live=actor=>{const ignored=new Set(suppressedCriticals(actor).map(i=>i.id));return (actor.system.criticalInjuries??[]).filter(i=>i.active!==false&&!i.healed&&!ignored.has(i.id));};
+const live=actor=>{const ignored=new Set(suppressedCriticals(actor).map(i=>i.id));return (actor.system.criticalInjuries??[]).filter(i=>(!i.table47||i.table47==="core"||i.secondaryMode==="temporary-characteristic-reduction")&&i.active!==false&&!i.healed&&!ignored.has(i.id));};
 const record=actor=>structuredClone(actor.getFlag?.(SID,'criticalRuntime')??{});
 const track=actor=>['rival','minion'].includes(actor.system.role)?'wounds':'strain';
 export function effectiveCharacteristic(actor,id,value){
@@ -48,6 +50,8 @@ export async function inflicted(actor,injury){
 }
 export async function beginTurn(actor,state,scene){
  if(!actor)return;
+ await tick47(actor,state,scene);
+ await beginHeat49(actor,state,scene);
  if(!(actor.system.criticalInjuries??[]).length)return;
  for(const injury of actor.system.criticalInjuries??[])if(injury.runtimePending)await inflicted(actor,injury);
  const key=`${scene.id}:${scene.getFlag(SID,'ruleEncounterId')}:${state.round}:${state.turnNumber}:${state.activeActivationId}`;
@@ -69,7 +73,7 @@ export function slowedDownBlock(actor,state,side){
 export async function finishTurn(actor,state,scene){
  const records=record(actor);let changed=false;
  for(const r of Object.values(records)){
-  if(r.distractedTurn){delete r.distractedTurn;changed=true;}
+  if(r.distractedTurn){r.distractedTurn=false;changed=true;}
   if(r.deathRound&&state?.round>=r.deathRound&&state.activeSlotIndex>=(state.slots??[]).length-1&&!r.deathNotified){ui.notifications.warn(`${actor.name}: The End Is Nigh is due after this round's last slot unless healed. GM must resolve death and participant status.`);r.deathNotified=true;changed=true;}
  }
  if(changed)await actor.update({[`flags.${SID}.criticalRuntime`]:records});

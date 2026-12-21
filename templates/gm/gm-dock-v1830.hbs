@@ -1,65 +1,67 @@
 {{#if unauthorized}}
   <section class="genesys-gm-dock-unauthorized"><h1>GM Dock</h1><p>This control surface is available to the GM only.</p></section>
 {{else}}
-<section class="genesys-gm-dock-shell-v1830">
-  <header class="genesys-gm-dock-hero-v1830">
-    <div>
-      <small>GENESYS GAME MASTER CONTROL</small>
-      <h1>GM Dock</h1>
-      <p>{{worldName}} · {{sceneName}}</p>
-    </div>
-    <div class="genesys-gm-dock-runtime-v1830">
-      <span>v{{systemVersion}}</span>
-      <span>Controls: {{dockWriterName}}{{#unless dockWriter}} · View only{{/unless}}</span>
-      <span><i class="fa-solid fa-user-group"></i> {{connectedUserCount}} connected</span>
-      <button type="button" data-action="refresh"><i class="fa-solid fa-rotate"></i> Refresh</button>
-    </div>
-  </header>
-
-  <nav class="genesys-gm-dock-nav-v1830" aria-label="GM Dock sections">
-    <button type="button" data-action="navigateSection" data-section="genesys-gm-rules">Rules &amp; Equipment</button>
-    <button type="button" data-action="painkillers">Healing Potions</button>
-    <button type="button" data-action="medicalCare">First Aid</button>
-    <button type="button" data-action="criticalRecovery">Critical Recovery</button>
-    <button type="button" data-action="resolveFear">Fear</button>
-    <button type="button" data-action="openHealth"><i class="fa-solid fa-heart-pulse"></i><span>Health &amp; Recovery</span></button>
-    <button type="button" data-action="navigateSection" data-section="genesys-gm-session"><i class="fa-solid fa-calendar-day"></i><span>Session</span></button>
-    <button type="button" data-action="navigateSection" data-section="genesys-gm-story"><i class="fa-solid fa-star"></i><span>Story Points</span></button>
-    <button type="button" data-action="navigateSection" data-section="genesys-gm-xp"><i class="fa-solid fa-arrow-trend-up"></i><span>XP</span></button>
-    <button type="button" data-action="navigateSection" data-section="genesys-gm-encounter"><i class="fa-solid fa-bolt"></i><span>Encounter</span></button>
-    <button type="button" data-action="navigateSection" data-section="genesys-gm-actors"><i class="fa-solid fa-users"></i><span>Actors</span></button>
-    <button type="button" data-action="navigateSection" data-section="genesys-gm-forge"><i class="fa-solid fa-hammer"></i><span>Forge</span></button>
-  </nav>
-
-  <details><summary>Campaign overview</summary>
-  <div class="genesys-gm-dock-summary-v1830">
-    <article><small>Characters</small><strong>{{pcCount}}</strong><span>player characters</span></article>
-    <article><small>NPCs</small><strong>{{npcCount}}</strong><span>adversaries & allies</span></article>
-    <article><small>Encounter</small><strong>{{encounter.statusLabel}}</strong><span>{{encounter.participantCount}} participants</span></article>
-    <article><small>Available XP</small><strong>{{totalAvailableXp}}</strong><span>across player characters</span></article>
-  </div>
-
-  </details>
-
-  <main class="genesys-gm-dock-grid-v1830">
-    <section id="genesys-gm-session" class="genesys-gm-dock-panel-v1830">
-      <header><div><small>CAMPAIGN CONTROL</small><h2><i class="fa-solid fa-calendar-day"></i> Session</h2></div><span class="is-ready">SESSION {{session.number}}</span></header>
-      <div class="genesys-gm-dock-panel-body-v1830">
-        <div class="genesys-gm-dock-state-v1830"><span>Current world</span><strong>{{worldName}}</strong></div>
-        <div class="genesys-gm-dock-state-v1830"><span>Connected users</span><strong>{{connectedUserCount}}</strong></div>
-        <div class="genesys-gm-dock-state-v1830"><span>Status</span><strong>{{#if session.active}}In progress{{else}}Between sessions{{/if}}</strong></div>
-        <div class="genesys-gm-dock-button-row-v1830">
-          <button type="button" data-action="sessionControl" data-session-action="start" {{#if session.active}}disabled{{/if}}>Start Session</button>
-          <button type="button" data-action="sessionControl" data-session-action="end" {{#unless session.active}}disabled{{/unless}}>End Session</button>
+<section class="g19 {{#if home}}g19home{{/if}} {{#if compact}}compact19{{/if}}">
+{{#unless dockWriter}}<small>Active GM · {{dockWriterName}}</small>{{/unless}}
+{{#if home}}
+<nav aria-label="GM tools">
+<button type="button" data-action="openEncounter" title="Genesys Encounter" aria-label="Genesys Encounter"><i class="fa-solid fa-bolt"></i><span>Genesys Encounter</span></button>
+<button type="button" data-action="socialEncounter" title="Social Encounter" aria-label="Social Encounter"><i class="fa-solid fa-comments"></i><span>Social Encounter</span></button>
+<button type="button" data-action="panel19" data-panel="health" title="Health &amp; Recovery" aria-label="Health &amp; Recovery"><i class="fa-solid fa-heart-pulse"></i><span>Health &amp; Recovery</span></button>
+<button type="button" data-action="resolveFear" title="Fear" aria-label="Fear"><i class="fa-solid fa-ghost"></i><span>Fear</span></button>
+<button type="button" data-action="environment" title="Environmental Harm" aria-label="Environmental Harm"><i class="fa-solid fa-fire"></i><span>Environmental Harm</span></button>
+<button type="button" data-action="panel19" data-panel="gear" title="Equipment &amp; Crafting" aria-label="Equipment &amp; Crafting"><i class="fa-solid fa-hammer"></i><span>Equipment &amp; Crafting</span></button>
+<button type="button" data-action="panel19" data-panel="hero" title="Heroic Abilities" aria-label="Heroic Abilities"><i class="fa-solid fa-star"></i><span>Heroic Abilities</span></button>
+<button type="button" data-action="panel19" data-panel="books" title="Rules Library" aria-label="Rules Library"><i class="fa-solid fa-book-open"></i><span>Rules Library</span></button>
+<button type="button" data-action="panel19" data-panel="session" title="Session" aria-label="Session"><i class="fa-solid fa-calendar-days"></i><span>Session</span></button>
+</nav>
+{{/if}}
+{{#if health}}
+<nav><button type="button" data-action="openHealth">Overview &amp; Conditions</button>
+<button type="button" data-action="medicalCare">First Aid</button>
+<button type="button" data-action="painkillers">Healing Potions</button>
+<button type="button" data-action="criticalRecovery">Critical Recovery</button>
+{{#if terrinoth}}<button type="button" data-action="consumables">Stamina / Speed</button>{{/if}}
+<button type="button" data-action="panel19" data-panel="strain">Strain Recovery</button>
+<button type="button" data-action="panel19" data-panel="rest">Full Night’s Rest</button></nav>
+{{/if}}
+{{#if strain}}
+        <div class="genesys-night-rest-v1837">
+          <strong>End-of-Encounter Strain Recovery</strong>
+          <p>One Simple Cool or Discipline check per participant. Each Success recovers 1 strain. Desperate Recovery applies automatically when eligible. Enter only other approved bonuses.</p>
+          {{#if encounterRecovery.ready}}
+            {{#each encounterRecovery.rows}}
+              <div class="genesys-encounter-recovery-row-v1838" data-encounter-recovery-row>
+                <strong>{{name}}</strong>
+                {{#if done}}<small>Recovery completed · {{recovered}} strain recovered</small>{{else}}
+                  <label>Skill <select><option value="cool">Cool</option><option value="discipline">Discipline</option>{{#if natureRecovery}}<option value="survival">Survival · One with Nature</option>{{/if}}</select></label>
+                  <label>Other GM bonus <input type="number" min="0" max="20" step="1" value="0" /></label>
+                  <button type="button" data-action="recoverEncounterStrain" data-actor-ref="{{actorRef}}" {{#if blocked}}disabled{{/if}}>Roll &amp; Recover</button>
+                {{/if}}
+              </div>
+            {{else}}<p>No player participants in this encounter.</p>{{/each}}
+          {{else}}<p>{{encounterRecovery.reason}}</p>{{/if}}
         </div>
-        <ul class="genesys-session-reminders-v1834">
-          <li>Start: review Story Point pools and once-per-session abilities.</li>
-          <li>End: review recovery and award Party XP below.</li>
-          <li>Session controls record session status. Recovery and ability resets are handled separately.</li>
-        </ul>
+{{/if}}
+{{#if rest}}
+        <div class="genesys-night-rest-v1837" data-night-rest>
+          <strong>Full Night’s Rest</strong>
+          <p>Core recovery: heal 1 wound and recover all strain. Optionally select the Apothecary who cared for these patients; the GM confirms care before applying the extra wounds.</p>
+          <div class="genesys-rest-roster-v1837">
+            {{#each recoveryRows}}
+              <label><input type="checkbox" data-rest-actor value="{{id}}" data-wounds="{{before.wounds}}" data-strain="{{before.strain}}" {{#if blocked}}disabled{{/if}} /><span><strong>{{name}}</strong><small>{{#if blocked}}{{reason}}{{else}}Wounds {{before.wounds}} → {{after.wounds}} · Strain {{before.strain}} → {{after.strain}}{{/if}}</small></span></label>
+            {{else}}<p>No player characters available.</p>{{/each}}
+          </div>
+          <label>Apothecary care <select data-rest-caregiver><option value="">No caregiver bonus</option>{{#each apothecaries}}<option value="{{id}}">{{name}} · +{{bonus}} wounds</option>{{/each}}</select></label>
+          <label><input type="checkbox" data-rest-confirmed /> These characters completed a full night of rest.</label>
+          <button type="button" data-action="applyNightRest">Apply Rest to Selected Characters</button>
+          <small>Critical injuries, conditions and encounter participation remain GM-managed.</small>
+        </div>
+{{/if}}
+{{#if hero}}
+{{#if adventure}}<button type="button" data-action="archetypeAbilities">Ready for Adventure</button>{{/if}}
         <div class="genesys-night-rest-v1837">
           <strong>Heroic Abilities · Session Control</strong>
-          {{#if storyPoints.heroicPending}}<button type="button" data-action="recoverHeroic">Recover Interrupted Activation</button>{{/if}}
           {{#each heroicRows}}
             <div class="genesys-encounter-recovery-row-v1838" data-heroic-row>
               <strong>{{actorName}} · {{name}}</strong>
@@ -78,155 +80,38 @@
           {{else}}<p>No Heroic Abilities selected on world characters.</p>{{/each}}
           <small>Activation tracks payment, uses and duration. Apply primary and secondary effects with the GM.</small>
         </div>
-        <div class="genesys-night-rest-v1837">
-          <strong>End-of-Encounter Strain Recovery</strong>
-          <p>One Simple Cool or Discipline check per participant. Each Success recovers 1 strain. Desperate Recovery applies automatically when eligible. Enter only other approved bonuses.</p>
-          {{#if encounterRecovery.ready}}
-            {{#each encounterRecovery.rows}}
-              <div class="genesys-encounter-recovery-row-v1838" data-encounter-recovery-row>
-                <strong>{{name}}</strong>
-                {{#if done}}<small>Recovery completed · {{recovered}} strain recovered</small>{{else}}
-                  <label>Skill <select><option value="cool">Cool</option><option value="discipline">Discipline</option>{{#if natureRecovery}}<option value="survival">Survival · One with Nature</option>{{/if}}</select></label>
-                  <label>Other GM bonus <input type="number" min="0" max="20" step="1" value="0" /></label>
-                  <button type="button" data-action="recoverEncounterStrain" data-actor-ref="{{actorRef}}" {{#if blocked}}disabled{{/if}}>Roll &amp; Recover</button>
-                {{/if}}
-              </div>
-            {{else}}<p>No player participants in this encounter.</p>{{/each}}
-          {{else}}<p>{{encounterRecovery.reason}}</p>{{/if}}
-        </div>
-        <div class="genesys-night-rest-v1837" data-night-rest>
-          <strong>Full Night’s Rest</strong>
-          <p>Core recovery: heal 1 wound and recover all strain. Optionally select the Apothecary who cared for these patients; the GM confirms care before applying the extra wounds.</p>
-          <div class="genesys-rest-roster-v1837">
-            {{#each recoveryRows}}
-              <label><input type="checkbox" data-rest-actor value="{{id}}" data-wounds="{{before.wounds}}" data-strain="{{before.strain}}" {{#if blocked}}disabled{{/if}} /><span><strong>{{name}}</strong><small>{{#if blocked}}{{reason}}{{else}}Wounds {{before.wounds}} → {{after.wounds}} · Strain {{before.strain}} → {{after.strain}}{{/if}}</small></span></label>
-            {{else}}<p>No player characters available.</p>{{/each}}
-          </div>
-          <label>Apothecary care <select data-rest-caregiver><option value="">No caregiver bonus</option>{{#each apothecaries}}<option value="{{id}}">{{name}} · +{{bonus}} wounds</option>{{/each}}</select></label>
-          <label><input type="checkbox" data-rest-confirmed /> These characters completed a full night of rest.</label>
-          <button type="button" data-action="applyNightRest">Apply Rest to Selected Characters</button>
-          <small>Critical injuries, conditions and encounter participation remain GM-managed.</small>
-        </div>
+{{/if}}
+{{#if sessionView}}
+<div class="line19"><strong>Session {{session.number}}</strong><span>{{#if session.active}}In progress{{else}}Between sessions{{/if}}</span></div>
+<p>Available XP across player characters · {{totalAvailableXp}}</p>
+{{#if session.active}}
+          <button type="button" data-action="sessionControl" data-session-action="end" {{#unless session.active}}disabled{{/unless}}>End Session</button>
+{{else}}
+          <button type="button" data-action="sessionControl" data-session-action="start" {{#if session.active}}disabled{{/if}}>Start Session</button>
+{{/if}}
+<h3>Recent sessions</h3>
         <div class="genesys-session-history-v1834">{{#each sessionHistory}}<div><strong>#{{number}} · {{label}}</strong> · {{timeLabel}} · {{userName}}</div>{{else}}<p>No sessions recorded yet.</p>{{/each}}</div>
-      </div>
-    </section>
-
-    <section id="genesys-gm-story" class="genesys-gm-dock-panel-v1830">
-      <header><div><small>SHARED RESOURCE</small><h2><i class="fa-solid fa-star"></i> Story Points</h2></div><span class="is-ready">LIVE · R{{storyPoints.revision}}</span></header>
-      <div class="genesys-gm-dock-panel-body-v1830">
-        <button type="button" data-action="storyCheck">Story Point / Impossible Check</button>
-        <div class="genesys-story-point-pools-v1832">
-          <article class="is-player">
-            <small>PLAYER POOL</small><strong>{{storyPoints.player}}</strong>
-            <div><button type="button" data-action="adjustStoryPoint" data-side="player" data-delta="-1" title="Correct player pool down">−</button><button type="button" data-action="adjustStoryPoint" data-side="player" data-delta="1" title="Correct player pool up">+</button></div>
-            <button type="button" class="genesys-gm-dock-primary-v1830" data-action="spendStoryPoint" data-side="player" {{#unless storyPoints.player}}disabled{{/unless}}>Spend → GM</button>
-          </article>
-          <div class="genesys-story-point-transfer-v1832"><i class="fa-solid fa-right-left"></i><small>SPENT POINTS<br />CHANGE SIDES</small></div>
-          <article class="is-gm">
-            <small>GM POOL</small><strong>{{storyPoints.gm}}</strong>
-            <div><button type="button" data-action="adjustStoryPoint" data-side="gm" data-delta="-1" title="Correct GM pool down">−</button><button type="button" data-action="adjustStoryPoint" data-side="gm" data-delta="1" title="Correct GM pool up">+</button></div>
-            <button type="button" class="genesys-gm-dock-primary-v1830" data-action="spendStoryPoint" data-side="gm" {{#unless storyPoints.gm}}disabled{{/unless}}>Spend → Players</button>
-          </article>
-        </div>
-        <div class="genesys-story-point-history-v1832">
-          <small>RECENT ACTIVITY</small>
-          {{#each storyPointHistory}}
-            <div><span>{{timeLabel}}</span><strong>{{label}}</strong><small>P {{before.player}}→{{after.player}} · GM {{before.gm}}→{{after.gm}}</small></div>
-          {{else}}
-            <p>No Story Point activity yet. Use +/− to establish the opening pools.</p>
-          {{/each}}
-        </div>
-      </div>
-    </section>
-
-    <section id="genesys-gm-xp" class="genesys-gm-dock-panel-v1830 genesys-gm-dock-panel-wide-v1830">
-      <header><div><small>ADVANCEMENT</small><h2><i class="fa-solid fa-arrow-trend-up"></i> XP Control</h2></div><span class="is-ready">LIVE</span></header>
-      <div class="genesys-gm-dock-panel-body-v1830">
-        <div class="genesys-gm-dock-readiness-v1830 {{#if advancementReady}}is-ready{{/if}}"><i class="fa-solid fa-list-check"></i><span><strong>Advancement service</strong><small>{{#if advancementReady}}Ready · existing ledgers remain authoritative{{else}}Not available{{/if}}</small></span></div>
-        <div class="genesys-gm-dock-actor-strip-v1830">
-          {{#each pcs}}
-            <button type="button" data-action="openActor" data-actor-id="{{id}}">
-              <img src="{{img}}" alt="" /><span><strong>{{name}}</strong><small>{{xp.available}} XP available · {{xp.earned}} earned</small></span>
-            </button>
-          {{else}}
-            <p class="genesys-gm-dock-empty-v1830">No player characters exist yet.</p>
-          {{/each}}
-        </div>
-        <div class="genesys-party-xp-award-v1833">
-          <label><small>XP EACH</small><input type="number" min="1" max="999" value="5" data-party-xp-amount /></label>
-          <label class="is-wide"><small>AWARD NOTE</small><input type="text" maxlength="100" placeholder="Session award, milestone…" data-party-xp-note /></label>
-          <div class="genesys-party-xp-roster-v1833">
-            {{#each pcs}}<label><input type="checkbox" value="{{id}}" data-party-xp-actor checked /><img src="{{img}}" alt="" /><span><strong>{{name}}</strong><small>{{xp.available}} available</small></span></label>{{/each}}
-          </div>
-          <button type="button" class="genesys-gm-dock-primary-v1830 is-wide" data-action="awardPartyXp" {{#unless advancementReady}}disabled{{/unless}}><i class="fa-solid fa-sparkles"></i> Award Selected Characters</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="genesys-gm-encounter" class="genesys-gm-dock-panel-v1830">
-      <header><div><small>LIVE SCENE</small><h2><i class="fa-solid fa-bolt"></i> Encounter</h2></div><span class="is-ready">AVAILABLE</span></header>
-      <div class="genesys-gm-dock-panel-body-v1830">
-        <div class="genesys-gm-dock-encounter-state-v1830 {{#if encounter.active}}is-active{{/if}}">
-          <strong>{{encounter.statusLabel}}</strong><span>{{encounter.modeLabel}}</span>
-          <small>Round {{encounter.round}} · {{encounter.participantCount}} participants</small>
-          <small>{{encounter.activeCount}} active · {{encounter.outCount}} out · Activations {{encounter.usedCount}}/{{encounter.totalCount}} used</small>
-        </div>
-        <div class="genesys-gm-dock-state-v1830"><span>Current activation</span><strong>{{encounter.activeActorLabel}}</strong></div>
-        {{#if encounter.activeSourceLabel}}<div class="genesys-gm-dock-state-v1830"><span>Activation source</span><strong>{{encounter.activeSourceLabel}}</strong></div>{{/if}}
-        {{#if encounter.endRound}}<p class="genesys-gm-round-alert-v1836">End of Round — finish any active extra activation and review remaining extras in Encounter Tracker before starting the next round.</p>{{/if}}
-        <div class="genesys-gm-dock-button-row-v1830">
-          <button type="button" data-action="openParticipant" data-actor-ref="{{encounter.activeActorRef}}" {{#unless encounter.activeActorRef}}disabled{{/unless}}>Open Active Character</button>
-          <button type="button" data-action="addEncounterTokens">Add Selected Tokens</button>
-        </div>
-        <div class="genesys-gm-participants-v1836">
-          {{#each encounter.participants}}
-            <button type="button" data-action="openParticipant" data-actor-ref="{{actorRef}}" class="{{#if isCurrent}}is-current{{/if}} {{#if isOut}}is-out{{/if}}"><strong>{{name}}</strong><small>{{sideLabel}} · {{statusLabel}}{{#if isCurrent}} · Current turn{{/if}}</small></button>
-          {{else}}<p>No encounter participants yet. Select tokens and add them above.</p>{{/each}}
-        </div>
-        <button type="button" class="genesys-gm-dock-primary-v1830" data-action="openEncounter" {{#unless encounterReady}}disabled{{/unless}}><i class="fa-solid fa-up-right-from-square"></i> Open Encounter Tracker</button>
-      </div>
-    </section>
-
-    <section id="genesys-gm-actors" class="genesys-gm-dock-panel-v1830">
-      <header><div><small>WORLD ACTORS</small><h2><i class="fa-solid fa-users"></i> Characters & NPCs</h2></div><span class="is-ready">{{actorCount}} ACTORS</span></header>
-      <div class="genesys-gm-dock-panel-body-v1830">
-        <div class="genesys-gm-dock-actor-list-v1830">
-          {{#each recentActors}}
-            <button type="button" data-action="openActor" data-actor-id="{{id}}"><img src="{{img}}" alt="" /><span><strong>{{name}}</strong><small>{{roleLabel}}</small></span><i class="fa-solid fa-chevron-right"></i></button>
-          {{else}}
-            <p class="genesys-gm-dock-empty-v1830">No Actors exist yet.</p>
-          {{/each}}
-        </div>
-        <div class="genesys-gm-dock-button-row-v1830">
-          <button type="button" data-action="openActors"><i class="fa-solid fa-folder-open"></i> Actors Directory</button>
-          <button type="button" data-action="openCharacterCreator" {{#unless characterCreatorReady}}disabled{{/unless}}><i class="fa-solid fa-wand-magic-sparkles"></i> Character Creator</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="genesys-gm-forge" class="genesys-gm-dock-panel-v1830 genesys-gm-dock-panel-wide-v1830">
-      <header><div><small>CREATION PIPELINE</small><h2><i class="fa-solid fa-hammer"></i> Forge</h2></div><span class="is-ready">ADVERSARY FORGE · CREATE</span></header>
-      <div class="genesys-gm-dock-panel-body-v1830 genesys-gm-dock-forge-body-v1830">
-        <div class="genesys-gm-dock-readiness-v1830 is-ready"><i class="fa-solid fa-image"></i><span><strong>Portrait & Token Forge</strong><small>GOLD / LOCKED · available through Actor sheets and Character Creator</small></span></div>
-        <div class="genesys-gm-dock-readiness-v1830"><i class="fa-solid fa-user-shield"></i><span><strong>Adversary Forge</strong><small>Drop a local image here or browse templates. Create Minion groups, Rivals and Nemeses with skills and Item copies</small></span></div>
-        <button type="button" data-action="openAdversaryForge">Open Adversary Forge Library</button>
-      </div>
-    </section>
-  </main>
-<section id="genesys-gm-rules" class="genesys-gm-dock-panel-v1830"><h2>Rules &amp; Equipment</h2><p>Crafting, item modifications, mounts and runebound shards. GM confirms fictional prerequisites; each tool shows its costs and result.</p><div class="genesys-gm-dock-nav-v1830">
+{{/if}}
+{{#if books}}<nav>
     <button type="button" data-action="openRuleJournal" data-book="core">Core Rules · Journal</button>
-    <button type="button" data-action="openRuleJournal" data-book="terrinoth">Realms of Terrinoth · Journal</button>
-    <button type="button" data-action="openRuleJournal" data-book="manual">User Manual · Journal</button>
-    <button type="button" data-action="consumables">Stamina / Speed</button>
-    <button type="button" data-action="mountedCombat">Mounted Combat</button>
+{{#if terrinoth}}    <button type="button" data-action="openRuleJournal" data-book="terrinoth">Realms of Terrinoth · Journal</button>
+{{/if}}    <button type="button" data-action="openRuleJournal" data-book="manual">User Manual · Journal</button>
+</nav>{{/if}}
+{{#if gear}}<nav>
     <button type="button" data-action="itemModifications">Equipment Modifications</button>
-    <button type="button" data-action="archetypeAbilities">Ready for Adventure</button>
-    <button type="button" data-action="socialEncounter">Social Encounter</button>
-    <button type="button" data-action="runes">Runebound Shards</button>
-    <button type="button" data-action="criticalEffects">Recover Pending Critical Effects</button>
-    <button type="button" data-action="environment">Environmental Harm</button>
     <button type="button" data-action="repairEquipment">Repair Equipment</button>
     <button type="button" data-action="crafting">Crafting / Alchemy</button>
-</div></section>
+{{#if terrinoth}}    <button type="button" data-action="runes">Runebound Shards</button>
+{{/if}}</nav>{{/if}}
+{{#if maintenance}}
+<p>Genesys VTT · {{systemVersion}}</p>
+<nav>
+<button type="button" data-action="points19">Story Point Defaults</button>
+<button type="button" data-action="reset19">Reset Panel Positions</button>
+<button type="button" data-action="recoverHeroic" {{#unless storyPoints.heroicPending}}disabled{{/unless}}>Recover Interrupted Activation</button>
+<button type="button" data-action="criticalEffects">Recover Pending Critical Effects</button>
+</nav>
+<small>Recovery tools are for interrupted operations. Check pending effects before running them.</small>
+{{/if}}
 </section>
 {{/if}}

@@ -1,3 +1,4 @@
+import {isGenesysActor} from '../domain/adversaries/actor-types.js';
 import {actorAdversaryContext} from './adversary-service.js';
 import {CORE_CONDITIONS} from '../domain/conditions/index.js';
 import {addActorCondition,removeActorCondition} from './condition-service.js';
@@ -8,8 +9,8 @@ function authority(){if(!game.user?.isGM||game.users?.activeGM?.id!==game.user.i
 export function healthRoster(scene=globalThis.canvas?.scene){
  if(!game.user?.isGM)return [];
  const rows=new Map();
- for(const actor of game.actors.contents)if(actor.type==='character')rows.set(actor.uuid,{ref:actor.uuid,actor,name:actor.name,scope:'World'});
- for(const token of scene?.tokens?.contents??[]){const actor=token.actor;if(actor?.type==='character')rows.set(actor.uuid,{ref:actor.uuid,actor,name:token.name||actor.name,scope:'Scene'});}
+ for(const actor of game.actors.contents)if(isGenesysActor(actor))rows.set(actor.uuid,{ref:actor.uuid,actor,name:actor.name,scope:'World'});
+ for(const token of scene?.tokens?.contents??[]){const actor=token.actor;if(isGenesysActor(actor))rows.set(actor.uuid,{ref:actor.uuid,actor,name:token.name||actor.name,scope:'Scene'});}
  return [...rows.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));
 }
 export async function applyHealthBatch(refs,{operation,conditionId,scene}={}){
@@ -38,7 +39,7 @@ export async function recoverHealthBatch(refs,skill,scene){
  try{
  let wildernessConfirmed=false;
  if(skill==='survival'){
-  wildernessConfirmed=await foundry.applications.api.DialogV2.confirm({window:{title:'One with Nature · Group recovery'},content:'<p>Confirm that all selected characters are in the wilderness. Only characters with enabled One with Nature may use Survival; others are skipped.</p>',rejectClose:false});
+  wildernessConfirmed=await foundry.applications.api.DialogV2.confirm({classes:['gm19dialog'],window:{title:'One with Nature · Group recovery'},content:'<p>Confirm that all selected characters are in the wilderness. Only characters with enabled One with Nature may use Survival; others are skipped.</p>',rejectClose:false});
   if(!wildernessConfirmed)return {applied,failed};
   authority();
  }
@@ -73,7 +74,7 @@ async function healthDialog(){
   <details><summary>After-encounter recovery</summary><p>One Simple Cool/Discipline check per selected eligible PC. Desperate Recovery is calculated for each PC automatically. Survival requires One with Nature on each selected PC and a shared wilderness confirmation. Other GM bonuses remain available in the Dock.</p>${recovery.ready?recovery.rows.map(r=>`<label style="display:block"><input type="checkbox" name="recovery" value="${esc(r.actorRef)}" ${r.done||r.blocked?'disabled':''}>${esc(r.name)}${r.autoBonus?` · automatic talent bonus +${r.autoBonus}`:''} ${r.done?`· recovered ${r.recovered}`:r.blocked?'· unavailable':''}</label>`).join(''):`<p>${esc(recovery.reason||'End an encounter first.')}</p>`}<select name="skill"><option value="cool">Cool</option><option value="discipline">Discipline</option><option value="survival">Survival · One with Nature</option></select></details>`;
   const callback=kind=>(_e,_b,d)=>({kind,refs:[...d.element.querySelectorAll('input[name="actor"]:checked')].map(i=>i.value),recovery:[...d.element.querySelectorAll('input[name="recovery"]:checked')].map(i=>i.value),conditionId:d.element.querySelector('[name="condition"]').value,skill:d.element.querySelector('[name="skill"]').value});
   const buttons=[{action:'refresh',label:'Refresh',callback:callback('refresh')},{action:'scope',label:scope==='scene'?'Show world':'Show scene',callback:callback('scope')},{action:'open',label:'Open selected sheets',callback:callback('open')},...(writer?[{action:'add',label:'Add condition',callback:callback('add')},{action:'remove',label:'Remove GM condition',callback:callback('remove')},{action:'recover',label:'Recover selected PCs',callback:callback('recover')}]:[])];
-  const choice=await foundry.applications.api.DialogV2.wait({window:{title:'GM Health & Recovery'},position:{width:1000},content,buttons,rejectClose:false});
+  const choice=await foundry.applications.api.DialogV2.wait({classes:['gm19dialog'],window:{title:'GM Health & Recovery'},position:{width:1000},content,buttons,rejectClose:false});
   if(!choice)return;
   try{
    if(choice.kind==='scope'){scope=scope==='scene'?'world':'scene';continue;}
@@ -83,7 +84,7 @@ async function healthDialog(){
    if(globalThis.canvas?.scene?.id!==scene?.id)throw Error('Scene changed. Review the refreshed overview.');
    const count=choice.kind==='recover'?choice.recovery.length:choice.refs.length;
    if(!count)throw Error('Select at least one character.');
-   if(!await foundry.applications.api.DialogV2.confirm({window:{title:'Confirm GM update'},content:`<p>${esc(choice.kind)} for ${count} selected character(s)?</p>`,rejectClose:false}))continue;
+   if(!await foundry.applications.api.DialogV2.confirm({classes:['gm19dialog'],window:{title:'Confirm GM update'},content:`<p>${esc(choice.kind)} for ${count} selected character(s)?</p>`,rejectClose:false}))continue;
    if(globalThis.canvas?.scene?.id!==scene?.id)throw Error('Scene changed. Review the refreshed overview.');
    report(choice.kind==='recover'?await recoverHealthBatch(choice.recovery,choice.skill,scene):await applyHealthBatch(choice.refs,{operation:choice.kind,conditionId:choice.conditionId,scene}));
   }catch(e){ui.notifications.warn(e.message);}

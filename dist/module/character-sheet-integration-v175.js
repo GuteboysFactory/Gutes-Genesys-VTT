@@ -171,8 +171,8 @@ function buildEquipmentIntegration(root, actor) {
     createBar.append(button);
   }
 
-  const implements = Array.from(actor?.items?.contents ?? []).filter((item) => item?.type === "implement");
-  const implementIds = new Set(implements.map((item) => String(item.id)));
+  const magicImplements = Array.from(actor?.items?.contents ?? []).filter((item) => item?.type === "implement");
+  const implementIds = new Set(magicImplements.map((item) => String(item.id)));
   for (const row of panel.querySelectorAll("details.genesys-item-group .genesys-item-row")) {
     if (implementIds.has(String(row.dataset.itemId ?? ""))) row.remove();
   }
@@ -181,7 +181,7 @@ function buildEquipmentIntegration(root, actor) {
     const details = document.createElement("details");
     details.className = "genesys-item-group genesys-implements-group";
     details.dataset.implementsGroup = "true";
-    details.innerHTML = `<summary>Magic Implements (${implements.length})</summary><div class="genesys-item-table">${implements.length ? implements.map((item) => `<div class="genesys-item-row genesys-simple-item-row" data-item-id="${esc(item.id)}"><button type="button" class="genesys-item-name" data-integration-edit-item="${esc(item.id)}">${esc(item.name)}</button><span>${item.system?.equipped ? "Equipped" : "Carried"} · Damage +${integer(item.system?.damage)} · Enc ${integer(item.system?.encumbrance)}${item.system?.materialId ? ` · ${esc(item.system.materialId)}` : ""}</span><span class="genesys-item-actions"><button type="button" data-integration-delete-item="${esc(item.id)}">×</button></span></div>`).join("") : '<p class="genesys-empty-row">No magic implements yet.</p>'}</div>`;
+    details.innerHTML = `<summary>Magic Implements (${magicImplements.length})</summary><div class="genesys-item-table">${magicImplements.length ? magicImplements.map((item) => `<div class="genesys-item-row genesys-simple-item-row" data-item-id="${esc(item.id)}"><button type="button" class="genesys-item-name" data-integration-edit-item="${esc(item.id)}">${esc(item.name)}</button><span>${item.system?.equipped ? "Equipped" : "Carried"} · Damage +${integer(item.system?.damage)} · Enc ${integer(item.system?.encumbrance)}${item.system?.materialId ? ` · ${esc(item.system.materialId)}` : ""}</span><span class="genesys-item-actions"><button type="button" data-integration-delete-item="${esc(item.id)}">×</button></span></div>`).join("") : '<p class="genesys-empty-row">No magic implements yet.</p>'}</div>`;
     const attachmentGroup = Array.from(panel.querySelectorAll("details.genesys-item-group")).find((details) => /^attachments/i.test(text(details.querySelector(":scope > summary")?.textContent)));
     if (attachmentGroup) attachmentGroup.after(details);
     else panel.append(details);

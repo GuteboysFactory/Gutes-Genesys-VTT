@@ -1,3 +1,4 @@
+import {isGenesysActor} from '../domain/adversaries/actor-types.js';
 import {
     DEFAULT_ADVANCEMENT_RULES,
     evaluateCharacteristicAdvancement,
@@ -363,7 +364,7 @@ export async function migrateWorldXpLedgers() {
     requireGm();
     const results = [];
     for (const actor of game?.actors?.contents ?? []) {
-        if (actor?.type !== "character")
+        if (!isGenesysActor(actor))
             continue;
         const before = actorXpState(actor);
         const after = await ensureActorXpLedgerBaseline(actor);

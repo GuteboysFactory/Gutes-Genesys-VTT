@@ -1,0 +1,42 @@
+GENESYS VTT - 0.1.2049-qa.3 / M2 LOKALT TESTBYGGE
+2026-12-20 - bas: 0.1.2049-qa.2
+
+Installera komplett system enligt M2-TEST-2049-QA1-ARCHIVE.txt.
+QA.1 Magic/attack cards och QA.2 Conditions/Burn kvarstar.
+Ingen omimport, ingen automatisk uppdatering av installerat Foundry.
+
+NYTT - HEALTH ELIXIR / PAINKILLER QUICK MANEUVER
+1. Ge PC en Health Elixir fran den inbyggda Equipment Library (RoT:
+   healing-elixir/health-elixir). Native Painkiller-ID accepteras ocksa.
+   Egna godtyckliga namn och oidentifierade potioner hanteras manuellt
+   via befintlig GM Painkillers-panel. Dropped/inte carried/0 qty visas ej.
+2. I Encounter, egen aktiv tur, skadad PC: Potion +5 till vanster om
+   Conditions (tooltip visar antal doser och healing). Tryck: en dos
+   forbrukas, 5 Wounds aterstalls som mest, Maneuver 1/2, Action kvar.
+   Om flera giltiga stackar finns, valj dos. Andra dosen samma speldygn:
+   +4, sedan +3/+2/+1. Painkiller Specialization lagger till rank for
+   dos 1-5. Vid noll effekt eller noll Wounds ar knappen avaktiverad;
+   GM kan fortfarande registrera en avsiktlig dos manuellt.
+3. Testa andra Maneuver med 2 Strain, nar anvandning ar tillaten;
+   Immobilized, incapacitated, anvand manovergrans och fel tur blockerar.
+   Officiell tid: 1 Maneuver, inte 1 Action. Inventory qty minskar en.
+   Ska inte hela strain eller Critical Injury. GM-kanalen auktoriserar.
+4. Testa PC via spelarklient. Inte knapp for andra personers/npcs tur.
+   For knapp- och render-uppdatering: ladda om bada klienterna, prova
+   lagga till, ta bort, byta quantity pa Health Elixir. Manual GM-panel
+   och quick use delar samma patient-raknare, inte separat per flaska.
+5. Avsluta ett Encounter, starta nytt: dagens antal doser bevaras.
+   End Session utan ny dag: raknaren bevaras. Med uttrycklig kryssruta
+   A new in-world day has begun aterstalls alla varldens PC-raknare.
+   Ingen rest, healing, stock-aterstallning eller NPC-reset. Mitt under
+   session: befintlig Painkillers-panel har manuell reset per patient.
+6. Vid avbruten skrivning: anvand Resume Potion; forbrukad dos och
+   manover har separata kvitton for att inte betalas igen. Ovriga
+   encounter-kommandon blockeras tills pagande dos ar avklarad; GM
+   behover vid konflikt kontrollera sparad inventory och kvitton.
+
+QA: 36 automatiska tester (28 QA.2 + 8 nya). Mockade Foundry-objekt,
+verklig systemmotor. Live UI, spelarklient och End Session-kryssruta ska
+verifieras i Foundry. Inga ändringar på GAP/Tome, privat NPC-NPC-attack
+kvar i 2050-sakerhetsgranskningen. Magic Fire/Ensnare-regelgranskning
+samt eventuellt separat Terrinoth Treasures-paket kvarstar.

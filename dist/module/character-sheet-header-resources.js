@@ -8,8 +8,14 @@ function numberValue(root, name, fallback = 0) {
     return integer(input?.value, fallback);
 }
 
+import { walletButton } from "./wallet25.js";
 function actorForRoot(root) {
-    const actorId = String(root?.dataset?.actorId ?? "");
+    if(root.dataset.walletUuid && globalThis.fromUuidSync){
+        const exact=globalThis.fromUuidSync(root.dataset.walletUuid);
+        if(exact) return exact;
+        return null;
+    }
+    const actorId = String(root?.dataset?.walletId ?? root?.dataset?.actorId ?? "");
     if (actorId && game?.actors?.get?.(actorId))
         return game.actors.get(actorId);
     const name = String(root?.dataset?.actorName ?? "");
@@ -40,6 +46,7 @@ function actorSettingId(actor) {
 function currencyDisplay(actor) {
     const resolved = game?.genesysCurrency?.resolve?.(actorSettingId(actor)) ?? null;
     return {
+        source: resolved?.source ?? "coins",
         label: String(resolved?.label ?? actor?.system?.currency?.label ?? "Funds"),
         short: String(resolved?.short ?? "")
     };
@@ -104,9 +111,9 @@ function buildMagicImplements(root, actor) {
     details.dataset.magicImplementsGroup = "true";
     details.open = true;
     const rows = implementItems.length
-        ? implementItems.map((item) => `<div class="genesys-item-row genesys-simple-item-row" data-item-id="${item.id}"><button type="button" class="genesys-item-name" data-edit-magic-implement="${item.id}">${item.name}</button><span>Damage +${integer(item.system?.damage)} · Enc ${integer(item.system?.encumbrance)}</span><label class="genesys-v1752-equipped"><input type="checkbox" data-toggle-magic-implement="${item.id}" ${item.system?.equipped ? "checked" : ""}/> Equipped</label><span class="genesys-item-actions"><button type="button" data-delete-magic-implement="${item.id}">×</button></span></div>`).join("")
+        ? implementItems.map((item) => `<div class="genesys-item-row genesys-simple-item-row" data-item-id="${item.id}"><label class="genesys-v1752-equipped"><input title="Equipped" aria-label="Equipped" type="checkbox" data-toggle-magic-implement="${item.id}" ${item.system?.equipped ? "checked" : ""}/></label><button type="button" class="genesys-item-name" data-edit-magic-implement="${item.id}">${item.name}</button><span>Damage +${integer(item.system?.damage)} · Enc ${integer(item.system?.encumbrance)}</span><span class="genesys-item-actions"><button type="button" data-delete-magic-implement="${item.id}">×</button></span></div>`).join("")
         : '<p class="genesys-empty-row">No magic implements yet.</p>';
-    details.innerHTML = `<summary>Magic Implements (${implementItems.length})</summary><div class="genesys-item-table">${rows}</div>`;
+    details.innerHTML = `<summary>Magic Implements (${implementItems.length})</summary><div class="genesys-item-table eq15"><div class="genesys-item-head"><span title="Equipped">EQ</span><span>Name</span><span>Details</span><span>Actions</span></div>${rows}</div>`;
     const attachments = Array.from(panel.querySelectorAll("details.genesys-item-group")).find((group) => group.querySelector("summary")?.textContent?.trim()?.toLowerCase()?.startsWith("attachments"));
     if (attachments)
         attachments.before(details);
@@ -116,7 +123,6 @@ function buildMagicImplements(root, actor) {
 
 function rebuildHeaderResources(root, actor, actions) {
     const configure = actions.querySelector(".genesys-header-button");
-    const buildId = actions.querySelector(".genesys-build-id");
     actions.replaceChildren();
 
     const resources = document.createElement("div");
@@ -134,14 +140,16 @@ function rebuildHeaderResources(root, actor, actions) {
         makeResource("XP Available", available, "fa-solid fa-star"),
         makeResource("XP Earned", earned, "fa-solid fa-sparkles"),
         makeResource("XP Spent", spent, "fa-solid fa-arrow-trend-up"),
-        makeResource(currencyLabel, funds, "fa-solid fa-coins", "system.currency.value", currency.label)
+        currency.source==="coins" || ["platinum","gold","copper"].some(k=>actor?.system?.currency?.[k])
+            ? walletButton(actor, currency, !root.querySelector(".genesys-name")?.disabled)
+            : makeResource(currencyLabel, funds, "fa-solid fa-coins", "system.currency.value", currency.label)
     );
 
+    const single=resources.querySelector('[name="system.currency.value"]');
+    if(single) single.disabled=!actor?.isOwner || !!root.querySelector(".genesys-name")?.disabled;
     actions.append(resources, makeLedgerButton());
     if (configure)
         actions.append(configure);
-    if (buildId)
-        actions.append(buildId);
 }
 
 function buildHeaderResources(root) {

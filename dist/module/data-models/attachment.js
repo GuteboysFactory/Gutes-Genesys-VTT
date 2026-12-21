@@ -8,7 +8,7 @@ export class GenesysAttachmentData extends foundry.abstract.TypeDataModel {
             hostItemId: new StringField({ required: true, nullable: false, initial: "" }),
             compatibleTypes: new StringField({ required: true, nullable: false, initial: "weapon, armor" }),
             price: nonNegativeIntegerField(0),
-            rarity: nonNegativeIntegerField(0, 10),
+            rarity: nonNegativeIntegerField(0, 15),
             qualities: qualitiesField(),
             provenance: provenanceField(),
             notes: notesField()

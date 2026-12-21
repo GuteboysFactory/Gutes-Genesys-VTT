@@ -1,5 +1,7 @@
+import {ready} from './equipment-state.js';
+import { postRollChat } from "./tome-roll.js";
 import { formatQualityText, normalizeWeaponRuleData, prepareWeaponAttack } from "../domain/items/index.js";
-import { formatPool, resultToChatHtml } from "./dice-ui.js";
+import { escapeHtml as escapeRollText, resultToChatHtml } from "./dice-ui.js";
 import { poolTraceToHtml } from "./pool-ui.js";
 import { prepareActorSkillCheck } from "./skill-ui.js";
 import { rollNarrativeWithPresentation } from "./dice-renderer-bridge.js";
@@ -91,22 +93,19 @@ export async function rollPreparedWeaponAttackToChat(prepared, speakerAlias, act
     const skillLabel = checkContext.skillLabel || prepared.weapon.skillId;
     const characteristicLabel = checkContext.characteristicId ? `${capitalize(checkContext.characteristicId)} ${checkContext.characteristicValue}` : "";
     const ruleLabel = checkContext.appliedRuleLabel ? ` · ${checkContext.appliedRuleLabel}` : "";
-    const content = `
-    <section class="genesys-constructed-check genesys-weapon-check">
-      <p><strong>${prepared.weaponName}</strong> · Skill ${skillLabel} · Range ${prepared.weapon.range}</p>
-      ${characteristicLabel ? `<p><strong>Check:</strong> ${characteristicLabel}${ruleLabel}</p>` : ""}
-      <p>Damage ${prepared.weapon.damage} · Crit ${prepared.weapon.critical || "—"} · Qualities ${qualities}</p>
-      <p class="genesys-check-pool"><strong>Pool:</strong> ${formatPool(prepared.check.construction.pool)}</p>
-      ${poolTraceToHtml(prepared.check.construction)}
-      ${resultToChatHtml(result)}
-    </section>`;
+    const content=resultToChatHtml(result,{actorId,alias:speakerAlias,title:skillLabel,item:prepared.cardItem,itemName:prepared.weaponName,
+        trace:prepared.check.construction.trace,subtitle:characteristicLabel+ruleLabel,
+        poolInfo:'Range · '+escapeRollText(prepared.weapon.range),
+        effects:`Damage ${Number(prepared.weapon.damage)} · Crit ${Number(prepared.weapon.critical)||"—"} · Qualities ${escapeRollText(qualities)}`});
     const data = { content };
     if (speakerAlias) data.speaker = { alias: speakerAlias };
-    await foundry.documents.ChatMessage.create(data);
+    await postRollChat(data, result, false, {actorId,title:prepared.weaponName+" · "+skillLabel,kind:"weapon"});
     return { prepared, result };
 }
 export async function rollActorWeaponToChat(actor, item, difficulty = 2, checkOptions = {}) {
+    if(!ready(item,actor))throw Error('Equip this weapon first.');
     const prepared = prepareActorWeaponAttack(actor, item, difficulty, checkOptions);
+    prepared.cardItem={name:item.name,img:item.img};
     return rollPreparedWeaponAttackToChat(prepared, actor?.name ?? "Genesys Weapon Check", actor?.id ?? "");
 }
 //# sourceMappingURL=items-service.js.map

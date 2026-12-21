@@ -1,0 +1,99 @@
+/* Character creation – scoped to the two native dialogs. */
+dialog:is(.genesys-character-creator,.genesys-character-creator-launcher){
+ --ink:#f7e9cf;--gold:#ffda8b;--muted:#d2bda5;--line:#85623d;
+ font:14px/1.4 Georgia,serif;color:var(--ink);background:#201610;margin:auto;
+ border:1px solid #d5a861;border-radius:4px;box-shadow:0 16px 70px #000b;
+ scrollbar-color:#956933 #201510;
+ &::backdrop{background:#090609ab;backdrop-filter:blur(2px)}
+ & *{box-sizing:border-box;min-width:0}
+ & :is(h2,h3,h4){color:var(--gold);font:700 18px/1.3 Georgia,serif;border:0;text-shadow:0 1px 2px #100a05}
+ & .genesys-creator-panel>h2{display:flex;align-items:center;gap:14px;font-size:26px;margin:0 0 6px}
+ & .genesys-creator-panel>h2:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#af8449,transparent)}
+ & :is(p,small,em,dd,.genesys-empty-row,.genesys-creator-saved-actor,.genesys-creator-choice-card span,.genesys-creator-review-grid span){color:var(--muted)}
+ & small{font-size:13px}
+ & .genesys-creator-panel>p{margin-bottom:20px;max-width:85ch}
+ & button{font:600 14px/1.35 Georgia,serif;white-space:normal;height:auto;width:auto;cursor:pointer;color:var(--ink);background:linear-gradient(#493123,#2a1c16);border:1px solid var(--line);border-radius:3px;padding:7px 12px;box-shadow:none}
+ & button:disabled{opacity:.5;cursor:default}
+ & button.genesys-primary-action{background:linear-gradient(#83511c,#462609);border-color:#e9bb6a;color:#fff0c8;padding-inline:24px}
+ & button:not(:disabled):hover{background:#55371e;color:#ffe4a3;border-color:#e8b960;box-shadow:inset 0 0 10px #dfaa5226}
+ & :focus-visible{outline:2px solid #fac979;outline-offset:2px}
+ & :is(input:not([type=checkbox],[type=radio]),select,textarea){
+  width:100%;border-radius:3px;border:1px solid #bc9159;color:#271c14;background-color:#f8eaca;
+  font:15px/1.35 Georgia,serif;padding:6px 9px;min-height:35px;height:auto;color-scheme:light
+ }
+ & textarea{min-height:88px;resize:vertical}
+ & option{background:#f8eaca;color:#271c14}
+ & ::placeholder{color:#796453;opacity:1}
+ & input:is([type=checkbox],[type=radio]){accent-color:#c99541;flex-shrink:0}
+ & .genesys-creator-shell,& .genesys-creator-launcher-shell{background:radial-gradient(ellipse at 30% 0%,#422c20,transparent 68%),#201610}
+ & .genesys-creator-shell{grid-template-rows:auto minmax(0,1fr) auto auto}
+ & header{display:flex;align-items:center;background:linear-gradient(100deg,#301e15,#130f0d);border-bottom:1px solid #a87d45;padding:15px 20px;gap:12px}
+ & header>div:first-child>strong{font:bold 21px Georgia;color:var(--gold)}
+ & header i{margin-right:5px;color:#d9a854}
+ & header button{background:transparent;color:var(--muted);font:24px Georgia;border:0;padding:0;flex:0 0 30px}
+ & .step23{font:13px Georgia;color:var(--muted);margin-top:5px}
+ & .genesys-creator-xp{gap:0}
+ & .genesys-creator-xp span{font:700 11px Georgia;text-transform:uppercase;letter-spacing:1px;text-align:center;color:#e3c9a8;border:0;border-left:1px solid var(--line);background:transparent;border-radius:0;padding:2px 15px}
+ & .genesys-creator-xp strong{font:700 21px Georgia;letter-spacing:0;margin-top:3px;color:var(--ink)}
+ & .genesys-creator-xp .available strong{color:var(--gold)}
+ & .genesys-creator-layout{grid-template-columns:215px minmax(0,1fr)}
+ & .genesys-creator-steps{background:#130e0bb3;border-right:1px solid var(--line);padding:16px 10px}
+ & .genesys-creator-steps button{width:100%;background:transparent;border:1px solid transparent;text-align:left;justify-content:flex-start;gap:10px;padding:9px 7px;margin:0 0 3px;color:var(--ink)}
+ & .genesys-creator-steps button:disabled{opacity:1;color:#bda891;font-weight:400}
+ & .genesys-creator-steps button span{background:#1b130f;border:1px solid #765739;color:#dfc39c;font:13px Georgia}
+ & .genesys-creator-steps button.active,& button.selected,& .rank-buttons button.selected{border-color:#d4a557;background:linear-gradient(100deg,#684118,#382315);color:#ffe3a2;box-shadow:inset 3px 0 #f7c973}
+ & .genesys-creator-steps button.active span{color:#231407;background:#f3cb83}
+ & .genesys-creator-steps button.visited span{border-color:#c49b64;color:#f5cd88}
+ & .genesys-creator-main{padding:24px 28px 32px}
+ & .identity23{display:grid;grid-template-columns:minmax(135px,24%) 1fr;gap:22px;padding:20px;background:#1a110ca8;border:1px solid var(--line);outline:1px solid #69492a;outline-offset:-5px}
+ & .portrait23{display:grid;position:relative;place-items:center;min-height:180px;margin:0;border:1px solid #b68b52;background:radial-gradient(#493628,#170f0b);overflow:hidden}
+ & .portrait23 > i{font-size:60px;color:#a38460}
+ & .portrait23:hover .art24,& .portrait23:focus-visible .art24{background:#65411b;color:#fff4d8}
+ & .portrait23 img{position:absolute;width:100%;height:100%;object-fit:cover;border:0}
+ & .portrait23 img[hidden]{display:none}
+ & .portrait23 .art24{position:absolute;left:0;bottom:0;background:#160e0ced;width:100%;padding:6px;color:#f7d091;text-align:center;font-size:13px;letter-spacing:.2px}
+ & .genesys-creator-form-grid label{color:#f4d59d}
+ & :is(.genesys-creator-choice-card,.genesys-creator-characteristic,.genesys-creator-choice-block,.genesys-creator-gear-group,.genesys-creator-skill-row,.genesys-creator-talent-entry,.genesys-creator-selected-talent,.genesys-creator-review-grid>div,.genesys-creator-funds,.genesys-creator-custom-builder,.genesys-creator-draft-list>button){
+  background:#211712ae;color:var(--ink);border:1px solid #765334;border-radius:3px;overflow-wrap:anywhere
+ }
+ & .genesys-creator-choice-card{padding:12px;text-align:left;justify-items:start;align-content:start}
+ & .genesys-creator-choice-card.selected{background:#503316;border-color:#ebbb6c}
+ & :is(.genesys-creator-choice-card strong,.genesys-creator-characteristic strong,.genesys-creator-talent-cost,.genesys-creator-talent-details dt,.genesys-creator-draft-list b,summary){color:var(--gold)}
+ & .genesys-creator-custom-builder>summary{background:#41291a;color:var(--gold)}
+ & .genesys-creator-custom-builder>summary small,& .genesys-creator-talent-entry small,& .genesys-creator-talent-details p,& .genesys-creator-talent-details dd{color:var(--muted)}
+ & .genesys-creator-talent-entry.blocked{background:#160f0c77}
+ & .genesys-creator-talent-details>div{background:#19110d;border-color:#725433}
+ & .genesys-creator-talent-details>summary{color:#edc782}
+ & .rank-buttons button,& .genesys-creator-characteristic button{color:var(--ink);background:#39271c;border-color:var(--line);padding:2px}
+ & .genesys-creator-step-warning,& .genesys-creator-talent-warning{background:#432512;color:#ffda9d;border-top:1px solid #955f34;max-height:17vh;overflow:auto}
+ & .genesys-creator-validation.error{background:#481e18;border-color:#c66050;color:#ffbcb1}
+ & .genesys-creator-validation.ok{background:#1c3425;border-color:#598755;color:#cff5cc}
+ & .genesys-creator-validation p{color:inherit}
+ & .genesys-creator-footer{background:#160f0c;border-top:1px solid #a87d45;padding:12px 18px;flex-wrap:wrap}
+ & .genesys-creator-footer button{min-width:92px}
+ & .genesys-creator-saved-actor{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:24vw}
+ & .genesys-creator-launcher-shell{padding:20px;gap:18px}
+ & .genesys-creator-launcher-shell header{margin:-20px -20px 0}
+ & .genesys-creator-draft-list>button{width:100%;text-align:left}
+ & .genesys-creator-draft-list h3{margin-bottom:6px}
+ & .genesys-empty-row{padding:14px 0;margin:0;border-top:1px solid #765334;text-align:center;font-style:italic}
+ @media(max-width:980px){
+  & .genesys-creator-layout{grid-template-columns:185px minmax(0,1fr)}
+  & .genesys-creator-main{padding:15px}
+  & .genesys-creator-xp span{padding:2px 6px}
+  & .genesys-creator-card-grid.compact{grid-template-columns:repeat(2,minmax(0,1fr))}
+ }
+ @media(max-width:760px){
+  & header{flex-wrap:wrap;padding:9px 12px;gap:5px}
+  & .genesys-creator-xp{order:3;flex:1 0 100%;justify-content:center}
+  & .genesys-creator-layout{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr)}
+  & .genesys-creator-steps{display:flex;overflow:auto;padding:5px}
+  & .genesys-creator-steps button{flex:0 0 auto;width:auto;padding:5px}
+  & .identity23{display:flex;flex-direction:column;gap:10px;padding:12px}
+  & .portrait23{width:105px;min-height:120px;align-self:center}
+  & .genesys-creator-footer{gap:4px;padding:8px}
+  & .genesys-creator-footer button{min-width:0;padding:6px}
+  & .genesys-creator-saved-actor{display:none}
+  & .genesys-creator-card-grid.compact,& .genesys-creator-skill-row{grid-template-columns:1fr}
+ }
+}

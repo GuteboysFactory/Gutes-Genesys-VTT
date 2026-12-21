@@ -1,3 +1,9 @@
+import {initHeat49} from './heat-turn49.js';
+import {table47,lookup47,burnPatch47} from './rules47.js';
+import {privateActor,gmCard} from './privacy27.js';
+import {createGenesysChat} from './chat21.js';
+import {phase} from './status-2018.js';
+import {criticalDie} from './critical-roller.js';
 import { talentRank } from './recovery-talents-v1881.js';
 import { suppressedCriticals } from '../domain/heroic/primary-effects.js';
 import { activeCriticalCount, applyPermanentCharacteristicReduction, lookupCriticalInjury, rollCriticalInjury, rollCriticalSecondary, toCriticalInjuryState } from "../domain/criticals/index.js";
@@ -9,7 +15,7 @@ function actorCriticals(actor) {
         return [];
     return raw.map((entry) => {
         const state = { ...entry };
-        const definition = lookupCriticalInjury(Number(state.total ?? 1));
+        const definition = lookup47(Number(state.total ?? 1),state.table47);
         // 0.0.9 stored Gruesome Injury as text only. 0.0.9-2 upgrades those unresolved entries to pending secondary resolution.
         if (definition.secondary && (!state.secondaryStatus || state.secondaryStatus === "none")) {
             state.secondaryStatus = "pending";
@@ -80,24 +86,44 @@ export function getActorCriticalModifier(actor) {
     return activeCriticalCount(getActorCriticalInjuries(actor).filter(row=>!ignored.has(row.id))) * 10;
 }
 export async function inflictCriticalInjury(actor, modifiers = {}, sourceId = "core:critical-injury", rng = Math.random) {
+    const die=modifiers.card39?await (await import("./critical39.js")).die39():!modifiers.hidden37&&rng===Math.random?await criticalDie(actor,modifiers.attackerUuid):null;
+    if(die)rng=()=>(die-0.5)/100;
     const current = actorCriticals(actor);
     const resolution = rollCriticalInjury({ ...modifiers, unresolvedCount: getActorCriticalModifier(actor) / 10, durableRank: talentRank(actor, "core-talent:durable") }, rng);
-    const state = {...toCriticalInjuryState(resolution, id(), sourceId),...(globalThis.game?.genesysCriticalLifecycle?{runtimePending:true}:{})};
-    const patch={"system.criticalInjuries":[...current,state]};
+    const table=table47(modifiers.table47);
+    if(table!=='core'){
+      let attempts=0;
+      for(;;){
+        resolution.injury=lookup47(resolution.total,table);
+        if(!resolution.injury.effect.includes("Reroll duplicates.")||!current.some(i=>i.active!==false&&i.name===resolution.injury.name))break;
+        if(++attempts>30)throw Error('Repeated duplicate critical. GM review required.');
+        const d=await (await import('./critical39.js')).die39();
+        Object.assign(resolution,rollCriticalInjury({...modifiers,unresolvedCount:getActorCriticalModifier(actor)/10,durableRank:talentRank(actor,"core-talent:durable")},()=>(d-.5)/100));
+      }
+    }
+    const burning=burnPatch47(actor,modifiers,sourceId);
+    if(Object.keys(burning).length)resolution.injury={...resolution.injury,effect:resolution.injury.effect+' · Burn '+modifiers.burn47+' triggered.'};
+    const state = {table47:table,...toCriticalInjuryState(resolution, id(), sourceId),...(table==="core"&&globalThis.game?.genesysCriticalLifecycle?{runtimePending:true}:{})};
+    const scene=globalThis.canvas?.scene,turn=globalThis.game?.genesysVtt?.initiative?.sceneState?.(scene);
+    const patch={...burning,...initHeat49(actor,state,scene,turn),"system.criticalInjuries":[...current,state]};
     const conditionTag=resolution.injury.tags?.find(tag=>tag.startsWith("condition:"));
     if(conditionTag){
         const untilHealed=resolution.injury.tags?.includes("duration:until-healed");
         patch["system.conditions"]=[...(actor.system.conditions??[]),{id:`critical-condition:${state.id}`,conditionId:conditionTag.slice(10),sourceId:`critical:${state.id}`,active:true,durationType:untilHealed?"until-healed":"turns",remaining:untilHealed?0:globalThis.game?.genesysVtt?.initiative?.sceneState?.(globalThis.canvas?.scene)?.activeActorRef===actor.uuid?2:1}];
     }
     await actor.update(patch);
-    if(globalThis.game?.genesysCriticalLifecycle)await globalThis.game?.genesysCriticalLifecycle.inflicted(actor,state);
+    if(table==="core"&&globalThis.game?.genesysCriticalLifecycle)await globalThis.game?.genesysCriticalLifecycle.inflicted(actor,state);
+    if((modifiers.card39||!modifiers.hidden37)&&globalThis.game?.user&&globalThis.foundry?.documents?.ChatMessage)try{
+      if(modifiers.card39)await (await import('./critical39.js')).report39(actor,resolution,modifiers);
+      else await criticalToChat(actor,{resolution,state},modifiers.attackerUuid);
+    }catch(error){console.warn('Critical saved. Chat unavailable.',error);globalThis.ui?.notifications?.warn?.('Critical Injury saved · '+state.name+' · '+resolution.total);}
     return { resolution, state };
 }
 export async function resolveActorCriticalSecondary(actor, criticalId, rng = Math.random) {
     const found = findCritical(actor, criticalId);
     if (!found)
         throw new Error(`Critical Injury '${criticalId}' was not found.`);
-    const injury = lookupCriticalInjury(found.state.total);
+    const injury = lookup47(found.state.total,found.state.table47);
     if (!injury.secondary)
         throw new Error(`Critical Injury '${found.state.name}' has no secondary resolution.`);
     if (found.state.secondaryStatus === "applied")
@@ -173,7 +199,12 @@ async function criticalSecondaryToChat(actor, state) {
     ${overrideLine}
     <p><strong>${state.secondaryMode==="temporary-characteristic-reduction"?"Effective until healed":"Permanent change"}:</strong> ${escapeHtml(appliedCharacteristic)} ${integer(state.secondaryBefore)} → ${integer(state.secondaryAfter)}</p>
   </section>`;
-    await foundry.documents.ChatMessage.create({ content, speaker: { alias: actor?.name ?? "Genesys Critical" } });
+    if(privateActor(actor)){
+        gmCard(content);
+        if(game.user?.isGM)return (await import('./visibility32.js')).secret32(content,'Gamemaster');
+        return;
+    }
+    await createGenesysChat({ whisper, content, speaker: { alias: "Critical Injury" } });
 }
 async function promptApplyCriticalSecondary(actor, state) {
     const characteristic = state.affectedCharacteristic;
@@ -253,6 +284,7 @@ export async function healCriticalInjury(actor, criticalId) {
 export function buildCriticalSheetRows(actor) {
     return getActorCriticalInjuries(actor).map((entry) => ({
         ...entry,
+        effectPhase: table47(entry.table47)==="core"?phase(actor,entry):"Expanded · GM review",
         severityLabel: entry.severity === "dead" ? "Dead" : `${entry.severity[0].toUpperCase()}${entry.severity.slice(1)}`,
         difficultyLabel: entry.difficulty === 0 ? "—" : `${entry.difficulty}`,
         needsSecondaryResolution: entry.secondaryStatus === "pending" || entry.secondaryStatus === "rolled",
@@ -267,13 +299,25 @@ export function buildCriticalSheetRows(actor) {
                     : ""
     }));
 }
-export async function criticalToChat(actor, result) {
+export async function criticalToChat(actor, result, attackerUuid) {
+    if(privateActor(actor))return gmCard("<p>Critical Injury · "+escapeHtml(actor.name)+" · "+escapeHtml(result.resolution.injury.name)+" · "+integer(result.resolution.total)+"</p><p>"+escapeHtml(result.resolution.injury.effect)+"</p>");
+    const source=attackerUuid?await Promise.resolve().then(()=>foundry.utils.fromUuid(attackerUuid)).catch(()=>null):null;
+    const viewers=Array.from(game.users?.contents??game.users??[]).filter(u=>u.isGM||actor.testUserPermission?.(u,'OWNER')||source?.testUserPermission?.(u,'OWNER'));
+    const mode=game.settings?.get?.('genesys-vtt','critChat19');
+    const whisper=mode==='public'?[]:mode==='gm'?viewers.filter(u=>u.isGM).map(u=>u.id):[...new Set([game.user.id,...viewers.map(u=>u.id)])];
+    if(privateActor(source)||attackerUuid&&!source){
+        const safe=result.resolution.injury;
+        if(!privateActor(actor)&&mode!=='gm')await createGenesysChat({whisper,content:'<section><b>Critical Injury</b><p>'+escapeHtml(safe.name)+'</p><p>'+escapeHtml(safe.effect)+'</p></section>',speaker:{alias:'Gamemaster'}});
+        return gmCard('<p>Critical Injury · '+escapeHtml(safe.name)+' · '+integer(result.resolution.total)+'</p>');
+    }
+    if(mode==='gm'&&!whisper.length)throw Error('No GM recipient');
     const r = result.resolution;
     const secondary = result.state.secondaryStatus === "pending"
         ? `<p><strong>Secondary resolution:</strong> Required before the permanent effect is committed.</p>`
         : "";
-    const content = `<section class="genesys-critical-card">
-    <p><strong>${actor?.name ?? "Actor"}</strong> suffers a Critical Injury</p>
+    const content = `<section class="genesys-critical-card crit18">
+    <header><i class="fa-solid fa-heart-crack"></i> Critical Injury</header>
+    <strong>${escapeHtml(actor?.name ?? "Actor")}</strong>
     <p><strong>d100:</strong> ${r.rawRoll} · <strong>Total:</strong> ${r.total}</p>
     <p>Existing Criticals +${r.unresolvedBonus} · Vicious +${r.viciousBonus} · Additional Critical activations +${r.extraActivationBonus}${r.durableReduction ? ` · Durable −${r.durableReduction}` : ""}${r.flatModifier ? ` · Modifier ${r.flatModifier >= 0 ? "+" : ""}${r.flatModifier}` : ""}</p>
     <h3>${r.injury.name}</h3>
@@ -281,6 +325,11 @@ export async function criticalToChat(actor, result) {
     <p>${r.injury.effect}</p>
     ${secondary}
   </section>`;
-    await foundry.documents.ChatMessage.create({ content, speaker: { alias: actor?.name ?? "Genesys Critical" } });
+    if(privateActor(actor)){
+        gmCard(content);
+        if(game.user?.isGM)return (await import('./visibility32.js')).secret32(content,'Gamemaster');
+        return;
+    }
+    await createGenesysChat({ whisper, content, speaker: { alias: "Critical Injury" } });
 }
 //# sourceMappingURL=critical-service.js.map

@@ -1,3 +1,4 @@
+import {derive} from '../talents26.js';
 const { ArrayField, BooleanField, NumberField, SchemaField, StringField } = foundry.data.fields;
 function characteristicField(initial = 2) {
     return new NumberField({
@@ -44,7 +45,10 @@ function progressionField() {
     });
 }
 function currencyField() {
+    // Existing value remains silver (or the world's single currency).
+    const coin = () => new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 });
     return new SchemaField({
+        platinum: coin(), gold: coin(), copper: coin(),
         value: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 }),
         label: new StringField({ required: true, nullable: false, initial: "Funds" })
     });
@@ -61,6 +65,7 @@ function skillStateField() {
 function criticalInjuryField() {
     return new SchemaField({
         id: new StringField({ required: true, nullable: false, blank: false, initial: "critical" }),
+        table47: new StringField({initial:"core"}),
         rawRoll: new NumberField({ required: true, nullable: false, integer: true, min: 1, max: 100, initial: 1 }),
         total: new NumberField({ required: true, nullable: false, integer: true, min: 1, initial: 1 }),
         name: new StringField({ required: true, nullable: false, initial: "Critical Injury" }),
@@ -143,6 +148,7 @@ function heroicAbilityField() {
     });
 }
 export class GenesysCharacterData extends foundry.abstract.TypeDataModel {
+    prepareDerivedData(){ super.prepareDerivedData?.(); derive(this,this.parent); }
     static defineSchema() {
         return {
             role: new StringField({ required: true, nullable: false, initial: "pc" }),

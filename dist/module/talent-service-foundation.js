@@ -87,7 +87,7 @@ export function getRuleEncounterId(scene = activeScene()) {
 }
 
 export async function startNewRuleEncounter(scene = activeScene()) {
-    const id = nowId("encounter");
+    const id = scene?.getFlag?.(SYSTEM_ID,"preparedFear22") || nowId("encounter");
     if (scene?.setFlag)
         await scene.setFlag(SYSTEM_ID, ENCOUNTER_FLAG, id);
     else if (scene) {
@@ -99,6 +99,7 @@ export async function startNewRuleEncounter(scene = activeScene()) {
 }
 
 export async function endRuleEncounter(scene = activeScene()) {
+    if(scene?.getFlag?.(SYSTEM_ID,"preparedFear22"))await scene.unsetFlag?.(SYSTEM_ID,"preparedFear22");
     if (scene?.unsetFlag)
         await scene.unsetFlag(SYSTEM_ID, ENCOUNTER_FLAG);
     else if (scene?.flags?.[SYSTEM_ID])

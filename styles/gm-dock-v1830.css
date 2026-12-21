@@ -414,3 +414,15 @@
 
 .genesys-heroic-upgrades-v1843 { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
 .genesys-heroic-upgrades-v1843 button { width:auto; }
+
+.gv-session {background:#292420;color:#f7e7cb;padding:12px;border:1px solid #977144;border-radius:5px;font:14px/1.35 Arial,sans-serif}
+.gv-session header {font:700 19px Georgia;color:#f6cb86;padding-bottom:10px}
+.gv-session .gv-award {display:grid;grid-template-columns:110px 1fr;gap:12px}
+.gv-session label,.gv-session small {display:block;color:#e3c9a0}
+.gv-session input:not([type=checkbox]) {display:block;width:100%;background:#191615;color:#fff4db;border:1px solid #947653;padding:4px;height:30px}
+.gv-session .gv-roster {max-height:42vh;overflow:auto}
+.gv-session .gv-participant,.gv-session .gv-review {display:grid;grid-template-columns:24px 36px minmax(0,1fr) 90px;gap:8px;align-items:center;color:#fff1d3;padding:6px;border-top:1px solid #6c523b;overflow-wrap:anywhere}
+.gv-session .gv-review {grid-template-columns:1fr auto}
+.gv-session .gv-participant img {width:36px;height:36px;object-fit:cover}
+.gv-session .gv-participant:has(:checked) {background:#483326}
+.gv-session .gv-review b {color:#ffd590}

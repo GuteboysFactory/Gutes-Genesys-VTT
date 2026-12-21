@@ -1,8 +1,11 @@
+import {attack47,TRUEBLOOD_BURN} from './rules47.js';
+import { uuidResolver } from "./m1-platform.js";
 import { getQualityDefinition } from "../domain/items/index.js";
 import { applyMinionCritical, normalizeActorRole, normalizeMinionGroup } from "../domain/adversaries/index.js";
 import { inflictCriticalInjury, promptCriticalSecondaryResolution } from "./critical-service.js";
 import { rerenderRenderedCharacterSheet } from "./live-sheet-state.js";
 import { SYSTEM_ID } from "./constants.js";
+import {readQualityStates50} from './quality-receipt50.js';
 
 const SUMMARY_START = "<!-- genesys-narrative-spend:start -->";
 const SUMMARY_END = "<!-- genesys-narrative-spend:end -->";
@@ -44,6 +47,7 @@ export function activeQualityRows(prepared, hit, targetSilhouette) {
     const qualities = prepared?.preparedWeaponAttack?.weapon?.qualities ?? [];
     return qualities.map((quality) => {
         const definition = getQualityDefinition(quality.id);
+        if(quality.id==='burn'&&(prepared.profile47?.trueblood48||prepared.profile47?.truebloodCap49))return null;
         if (quality.id === "guided" && hit) return null;
         if (!definition || definition.mode !== "active")
             return null;
@@ -59,7 +63,7 @@ export function activeQualityRows(prepared, hit, targetSilhouette) {
         return {
             id: quality.id,
             label: definition.label,
-            rank: n(quality.rank) || 1,
+            rank:quality.id==='burn'&&(prepared.profile47?.trueblood48||prepared.profile47?.truebloodCap49)?Math.min(n(quality.rank)||1,TRUEBLOOD_BURN):n(quality.rank)||1,
             advantageCost,
             triumphCost: 1,
             manualEffect: true
@@ -243,6 +247,7 @@ async function applyPendingCritical(target, state) {
         const source=state.id?`core:weapon-critical:${state.id}:${critical.slotId??'primary'}`:'core:weapon-critical';
         const prior=state.id?(target.system.criticalInjuries??[]).find(i=>i.sourceId===source):null;
         const injury = prior?{state:prior,resolution:{total:prior.total,rawRoll:prior.rawRoll}}:await inflictCriticalInjury(target, {
+            ...(critical.attack47??state.attack47),attackerUuid:state.attackerUuid,hidden37:state.hidden37,card39:state.rolling39,
             viciousRank: n(critical.viciousRank),
             extraActivations: Math.max(0, activations - 1)
         }, source);
@@ -341,9 +346,10 @@ export function createCombatNarrativeSpendState(attacker, target, prepared, reso
     return {
         version: 2,
         id: foundry.utils.randomID(),
-        targetRange:prepared.targetRange,
-        secondaryQualities:prepared.secondary?activeQualityRows({preparedWeaponAttack:{weapon:prepared.secondary.weapon}},true,target?.system?.silhouette).map(q=>({...q,id:`secondary:${q.id}`,effectId:q.id,secondary:true,label:`Secondary: ${q.label}`})):[],
-        hitProfile:{weapon:prepared.preparedWeaponAttack.weapon,melee:prepared.attackMode==="melee",baseDamage:n(resolution?.baseDamage)-n(prepared.archetypeDamageBonus),success:n(resolution?.success),effectiveSoak:n(resolution?.effectiveSoak),damageTrack:resolution?.damageTrack??"wounds"},
+        blade48:prepared.profile47?.trueblood48&&resolution.hit&&n(resolution.success)>0?{bonus:n(prepared.bonus48)}:null,
+        attack47:attack47(prepared.profile47,resolution?.baseDamage),targetRange:prepared.targetRange,
+        secondaryQualities:prepared.secondary?activeQualityRows({preparedWeaponAttack:{weapon:prepared.secondary.weapon},profile47:prepared.second47},true,target?.system?.silhouette).map(q=>({...q,id:`secondary:${q.id}`,effectId:q.id,secondary:true,label:`Secondary: ${q.label}`})):[],
+        hitProfile:{profile47:prepared.profile47,weapon:prepared.preparedWeaponAttack.weapon,melee:prepared.attackMode==="melee",baseDamage:n(resolution?.baseDamage)-n(prepared.archetypeDamageBonus),success:n(resolution?.success),effectiveSoak:n(resolution?.effectiveSoak),damageTrack:resolution?.damageTrack??"wounds"},
         kind: "combat-positive-results",
         attackerUuid: String(attacker?.uuid ?? ""),
         attackerName: String(attacker?.name ?? "Attacker"),
@@ -353,8 +359,9 @@ export function createCombatNarrativeSpendState(attacker, target, prepared, reso
         hit: Boolean(resolution?.hit),
         original: { advantage, triumph },
         remaining: { advantage, triumph },
+        unavailableQualities: activeQualityRows(prepared,!resolution.hit,target?.system?.silhouette).filter(q=>!activeQualityRows(prepared,!!resolution.hit,target?.system?.silhouette).some(x=>x.id===q.id)),
         activeQualities: [...activeQualityRows(prepared, Boolean(resolution?.hit), target?.system?.silhouette), ...(prepared.secondary&&resolution.hit?[{id:"secondary-hit",label:"Secondary weapon hit",rank:1,advantageCost:2,manualEffect:false}]:[])],
-        secondaryProfile:prepared.secondary?{...prepared.secondary,success:n(resolution?.success)}:null,
+        secondaryProfile:prepared.secondary?{profile47:prepared.second47,...prepared.secondary,success:n(resolution?.success)}:null,
         critical: {
             eligible: Boolean(resolution?.criticalEligible),
             rating: n(resolution?.criticalRating),
@@ -374,7 +381,7 @@ export function createCombatNarrativeSpendState(attacker, target, prepared, reso
 }
 export async function promptCombatNarrativeSpend(attacker, target, stateInput) {
     let state = cloneState(stateInput);
-    const saved=Object.values(target.getFlag?.(SYSTEM_ID,"qualitySpends")??{}).map(r=>r.state).filter(s=>s.id===state.id&&s.spends.length>state.spends.length).sort((a,b)=>b.spends.length-a.spends.length)[0];
+    const saved=readQualityStates50(target,target.getFlag?.(SYSTEM_ID,"qualitySpends")).filter(s=>s.id===state.id&&s.spends.length>state.spends.length).sort((a,b)=>b.spends.length-a.spends.length)[0];
     if(saved)state=cloneState(saved);
     if (n(state.original?.advantage) <= 0 && n(state.original?.triumph) <= 0)
         return { state, activatedCritical: null };
@@ -416,7 +423,7 @@ export async function promptCombatNarrativeSpend(attacker, target, stateInput) {
             }
             const next=cloneState(state);
             if(addQualitySpend(next,qualityId,symbol)){
-                if(["sunder","linked","stun","secondary-hit"].includes(effectId)){
+                if(["sunder","linked","stun","secondary-hit","burn"].includes(effectId)){
                     if(!state.id||!state.hitProfile){ui.notifications.warn("This older roll lacks the saved hit profile. Resolve its quality manually.");continue;}
                     try{state=await game.genesysQualityEffects.applyQualityEffect(target,next,next.spends.at(-1),{itemId});}
                     catch(e){ui.notifications.warn(e.message);}
@@ -477,10 +484,10 @@ export function narrativeSpendMessageFlags(state) {
     return { [SYSTEM_ID]: { narrativeSpend: state } };
 }
 async function actorFromUuid(uuid) {
-    if (!uuid || typeof globalThis.fromUuid !== "function")
+    if (!uuid || typeof uuidResolver() !== "function")
         return null;
     try {
-        return await globalThis.fromUuid(uuid);
+        return await uuidResolver()(uuid);
     }
     catch {
         return null;
@@ -520,3 +527,4 @@ function bindSpendButtons(message, html) {
 }
 
 Hooks.on("renderChatMessageHTML", (message, html) => bindSpendButtons(message, html));
+export {applyPendingCritical,addCriticalSpend,criticalSummary};

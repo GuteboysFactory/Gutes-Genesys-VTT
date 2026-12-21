@@ -1,3 +1,5 @@
+import {createGenesysChat} from './chat21.js';
+import { uuidResolver } from "./m1-platform.js";
 import { primaryRank, recoveryWounds } from '../domain/heroic/primary-effects.js';
 import { transactHeroic, recoverHeroicTransaction } from './story-point-service-v1832.js';
 const SID = 'genesys-vtt';
@@ -37,7 +39,7 @@ export async function activate(actor) {
         timing: { activationCriticalIds:(actor.system.criticalInjuries??[]).filter(r=>r.active!==false&&!r.healed).map(r=>r.id), ...(connection ? {connection} : {}), activationId: foundry.utils.randomID(), skipTurn: state.status === 'active' && state.activeActorRef === actor.uuid ? turnKey(state,scene) : '', lastTurn: '', rejuvenationStarts: state.status === 'active' && state.activeActorRef === actor.uuid ? [turnKey(state,scene)] : [], sceneId: scene?.id ?? '', encounterId: scene?.getFlag(SID,'ruleEncounterId') ?? '' }, cost: before.storyPointCost };
     });
     const secondaryLabels = game.genesysHeroic.secondaryOptions?.(actor)?.filter(row => proposal.ability.secondaryEffectIds.includes(row.id)).map(row => row.description ? `${row.label}: ${row.description}` : row.label).join('; ') || proposal.ability.secondaryEffectIds.join(', ');
-    try { await foundry.documents.ChatMessage.create({ speaker: { alias: actor.name }, content: `<p><strong>Heroic Ability Activated</strong> · ${esc(proposal.ability.name || proposal.ability.primaryEffectLabel)}</p><p>${proposal.cost} Story Points · Usage ${proposal.ability.usesThisSession} · Until the end of the next owner turn (${proposal.ability.activeTurnBudget} turn budget).</p>${secondaryLabels ? `<p>Secondary Effects: ${esc(secondaryLabels)}</p>` : ''}${proposal.strainAfter !== undefined ? `<p>Rejuvenation: recovered ${proposal.strainRecovered} Strain on activation. Owner-turn recovery is automatic while active.</p>` : ''}<p>Apply remaining narrative/mechanical effects with the GM.</p>` }); }
+    try { await createGenesysChat({ speaker: { alias: actor.name }, content: `<p><strong>Heroic Ability Activated</strong> · ${esc(proposal.ability.name || proposal.ability.primaryEffectLabel)}</p><p>${proposal.cost} Story Points · Usage ${proposal.ability.usesThisSession} · Until the end of the next owner turn (${proposal.ability.activeTurnBudget} turn budget).</p>${secondaryLabels ? `<p>Secondary Effects: ${esc(secondaryLabels)}</p>` : ''}${proposal.strainAfter !== undefined ? `<p>Rejuvenation: recovered ${proposal.strainRecovered} Strain on activation. Owner-turn recovery is automatic while active.</p>` : ''}<p>Apply remaining narrative/mechanical effects with the GM.</p>` }); }
     catch { ui.notifications.warn('Heroic activation saved; chat announcement failed.'); }
     if (proposal.ability.secondaryEffectIds.includes('rot-heroic-secondary:renewal')) {
       const scene = canvas.scene;
@@ -69,7 +71,7 @@ export async function purchaseUpgrade(actor, type, effectId = "") {
     if (type === 'custom-secondary') {
       const input = await foundry.applications.api.DialogV2.wait({
         window:{title:'Custom Secondary Effect'},
-        content:'<label>Name<input name="effectName" maxlength="80" required></label><label>Description<textarea name="effectDescription" maxlength="2000" required></textarea></label><p>Custom effect for this character. Resolved manually by the GM.</p>',
+        content:'<label>Name<input placeholder="Name this effect" name="effectName" maxlength="80" required></label><label>Description<textarea placeholder="What changes, and how long does it last?" name="effectDescription" maxlength="2000" required></textarea></label><p>Custom effect for this character. Resolved manually by the GM.</p>',
         buttons:[{action:'next',label:'Review Purchase',callback:(_e,_b,dialog)=>({name:dialog.element.querySelector('[name="effectName"]').value,description:dialog.element.querySelector('[name="effectDescription"]').value})},{action:'cancel',label:'Cancel',default:true,callback:()=>null}],rejectClose:false
       });
       if (!input) return false;
@@ -130,7 +132,7 @@ Hooks.on('updateScene', (scene, change) => {
   if (!authority() || !JSON.stringify(change).includes('initiative')) return;
   const state = game.genesysVtt?.initiative?.sceneState(scene);
   if (!state?.activeActorRef) return;
-  Promise.resolve(fromUuid(state.activeActorRef)).then(actor => beginTurn(actor,state,scene)).catch(error => ui.notifications.warn(error.message));
+  Promise.resolve(uuidResolver()(state.activeActorRef)).then(actor => beginTurn(actor,state,scene)).catch(error => ui.notifications.warn(error.message));
 });
 export async function finishTurn(actor, state, scene) {
   if (!actor?.system?.heroicAbility?.active || state.activeActorRef !== actor.uuid) return;
@@ -144,11 +146,12 @@ export async function finishTurn(actor, state, scene) {
   await actor.update({ 'system.heroicAbility': next, [`flags.${SID}.heroicTiming`]: { ...timing, lastTurn: key, skipTurn: skip ? '' : timing.skipTurn } });
 }
 export async function requestActivation(actor) {
+  if(game.desk20)return game.desk20.send(actor,'hero');
   if (authority()) return activate(actor);
   if (!actor?.isOwner) throw new Error('You must own this character.');
   const recipients = foundry.documents.ChatMessage.getWhisperRecipients('GM');
   if (!game.users.activeGM) throw new Error('An active GM is required.');
-  await foundry.documents.ChatMessage.create({ whisper: recipients.map(u => u.id), speaker: { alias: actor.name },
+  await createGenesysChat({ whisper: recipients.map(u => u.id), speaker: { alias: actor.name },
     content: `<p>Heroic activation requested for ${esc(actor.name)}. GM: review ownership, timing and effect before approving.</p><button type="button" data-heroic-approve="${esc(actor.uuid)}">Approve Heroic Activation</button>` });
   ui.notifications.info('Heroic activation request sent to GM.');
 }
@@ -158,7 +161,7 @@ Hooks.on('renderChatMessageHTML', (_message, html) => {
     button.addEventListener('click', async () => {
       if (!authority()) return;
       button.disabled = true;
-      try { await activate(await fromUuid(button.dataset.heroicApprove)); }
+      try { await activate(await uuidResolver()(button.dataset.heroicApprove)); }
       catch (error) { ui.notifications.warn(error.message); button.disabled = false; }
     });
   }

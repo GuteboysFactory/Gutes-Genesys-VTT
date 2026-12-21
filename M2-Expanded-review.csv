@@ -1,0 +1,499 @@
+﻿Urval;Talang;Tier;Ranked;Activation;Tryckt sida;Del i Expanded 5.0;Befintligt ID
+Utanför;All-Terrain Driver;1;No;Passive;7;Expanded;
+Befintlig;Apothecary;1;Yes;Passive;7;Expanded;terrinoth-talent:apothecary
+Fantasy;Black Market Contacts;1;Yes;Active (Incidental);7;Expanded;
+Befintlig;Bought Info;1;No;Active (Action);7;Expanded;core-talent:bought-info
+Fantasy;Brace;1;Yes;Active (Maneuver);8;Expanded;
+Befintlig;Bullrush;1;No;Active (Incidental);8;Expanded;terrinoth-talent:bullrush
+Granska;Call 'Em;1;No;Passive;8;Expanded;
+Befintlig;Challenge!;1;Yes;Active (Maneuver);8;Expanded;terrinoth-talent:challenge
+Befintlig;Clever Retort;1;No;Active (Incidental, Out of Turn);8;Expanded;core-talent:clever-retort
+Fantasy;Construction Specialist;1;Yes;Passive;8;Expanded;
+Utanför;Corporate Drone;1;No;Passive;8;Expanded;
+Fantasy;Creative Design;1;Yes;Passive;9;Expanded;
+Utanför;Custom Code;1;No;Passive;9;Expanded;
+Utanför;Custom Rig;1;Yes;Passive;9;Expanded;
+Granska;Customer Service Experience;1;Yes;Active (Incidental);9;Expanded;
+Befintlig;Dark Insight;1;No;Active (Incidental);9;Expanded;terrinoth-talent:dark-insight
+Fantasy;Deep Pockets;1;No;Active (Maneuver);9;Expanded;
+Utanför;Defensive Sysops;1;No;Passive;9;Expanded;
+Befintlig;Desperate Recovery;1;No;Passive;10;Expanded;core-talent:desperate-recovery
+Granska;Disenfrancisto;1;No;Passive;10;Expanded;
+Befintlig;Duelist;1;No;Passive;10;Expanded;core-talent:duelist
+Befintlig;Dungeoneer;1;Yes;Passive;10;Expanded;terrinoth-talent:dungeoneer
+Befintlig;Durable;1;Yes;Passive;10;Expanded;core-talent:durable
+Granska;Extra Ammo;1;No;Passive;10;Expanded;
+Granska;Familiar Sky;1;No;Active (Maneuver);10;Expanded;
+Befintlig;Finesse;1;No;Active (Incidental);11;Expanded;terrinoth-talent:finesse
+Befintlig;Forager;1;No;Passive;11;Expanded;core-talent:forager
+Granska;Former Professor;1;No;Passive;11;Expanded;
+Befintlig;Grit;1;Yes;Passive;11;Expanded;core-talent:grit
+Befintlig;Hamstring Shot;1;No;Active (Action);11;Expanded;core-talent:hamstring-shot
+Utanför;Hand On The Throttle;1;No;Active (Incidental);11;Expanded;
+Granska;Hidden Storage;1;Yes;Passive;11;Expanded;
+Fantasy;Iaijutsu Training;1;No;Passive;11;Expanded;
+Befintlig;Jump Up;1;No;Active (Incidental);12;Expanded;core-talent:jump-up
+Befintlig;Knack for It;1;Yes;Passive;12;Expanded;core-talent:knack-for-it
+Fantasy;Knockout Punch;1;No;Passive;12;Expanded;
+Befintlig;Know Somebody;1;Yes;Active (Incidental);12;Expanded;core-talent:know-somebody
+Fantasy;Knowledge Specialization;1;Yes;Passive;12;Expanded;
+Befintlig;Let’s Ride;1;No;Active (Incidental);12;Expanded;core-talent:lets-ride
+Fantasy;Museum Worthy;1;No;Active (Action);12;Expanded;
+Utanför;Net Search;1;No;Active (Maneuver);13;Expanded;
+Befintlig;One with Nature;1;No;Active (Incidental);13;Expanded;core-talent:one-with-nature
+Befintlig;Painful Blow;1;No;Active (Incidental);13;Expanded;terrinoth-talent:painful-blow
+Befintlig;Parry;1;Yes;Active (Incidental, Out of Turn);13;Expanded;core-talent:parry
+Fantasy;Physician;1;Yes;Passive;13;Expanded;
+Befintlig;Precision;1;No;Active (Incidental);13;Expanded;terrinoth-talent:precision
+Befintlig;Proper Upbringing;1;Yes;Active (Incidental);13;Expanded;core-talent:proper-upbringing
+Befintlig;Quick Draw;1;No;Active (Incidental);14;Expanded;core-talent:quick-draw
+Befintlig;Quick Strike;1;Yes;Passive;14;Expanded;core-talent:quick-strike
+Fantasy;Rapid Reaction;1;Yes;Active (Incidental, Out of Turn);14;Expanded;
+Fantasy;Rapid Recovery;1;Yes;Passive;14;Expanded;
+Granska;Redundant Systems;1;No;Active (Action);14;Expanded;
+Granska;Reflect;1;Yes;Active (Incidental, Out of Turn);14;Expanded;
+Utanför;Resourceful Mechanic;1;Yes;Passive;14;Expanded;
+Befintlig;Second Wind;1;Yes;Active (Incidental);15;Expanded;core-talent:second-wind
+Befintlig;Shapeshifter;1;No;Passive;15;Expanded;terrinoth-talent:shapeshifter
+Befintlig;Shield Slam;1;No;Active (Incidental);15;Expanded;terrinoth-talent:shield-slam
+Utanför;Signature Vehicle;1;Yes;Passive;15;Expanded;
+Fantasy;Smooth Talker;1;Yes;Active (Incidental);15;Expanded;
+Utanför;Solid Repairs;1;Yes;Passive;15;Expanded;
+Fantasy;Soothing Tone;1;No;Active (Action);15;Expanded;
+Fantasy;Street Fighter;1;No;Active (Incidental);16;Expanded;
+Befintlig;Surgeon;1;Yes;Passive;16;Expanded;core-talent:surgeon
+Befintlig;Swift;1;No;Passive;16;Expanded;core-talent:swift
+Befintlig;Tavern Brawler;1;No;Passive;16;Expanded;terrinoth-talent:tavern-brawler
+Befintlig;Templar;1;No;Passive;16;Expanded;terrinoth-talent:templar
+Befintlig;Toughened;1;Yes;Passive;16;Expanded;core-talent:toughened
+Utanför;Tri-Maf Contact;1;No;Passive;16;Expanded;
+Befintlig;Tumble;1;No;Active (Incidental);16;Expanded;terrinoth-talent:tumble
+Granska;Union Member;1;No;Passive;16;Expanded;
+Befintlig;Unremarkable;1;No;Passive;17;Expanded;core-talent:unremarkable
+Fantasy;Wheel and Deal;1;Yes;Passive;17;Expanded;
+Utanför;Worlds War Vet;1;No;Passive;17;Expanded;
+Utanför;Years On The Force;1;No;Passive;17;Expanded;
+Befintlig;Adventurer;2;No;Passive;17;Expanded;terrinoth-talent:adventurer
+Fantasy;Animal Expertise;2;Yes;Passive;17;Expanded;
+Granska;Bad Cop;2;Yes;Active (Incidental);17;Expanded;
+Befintlig;Bard;2;No;Passive;18;Expanded;terrinoth-talent:bard
+Utanför;Barrage;2;Yes;Passive;18;Expanded;
+Utanför;Basic Military Training;2;No;Passive;18;Expanded;
+Fantasy;Beast Wrangler;2;Yes;Passive;18;Expanded;
+Befintlig;Berserk;2;No;Active (Maneuver);18;Expanded;core-talent:berserk
+Utanför;Big Guns;2;No;Passive;18;Expanded;
+Fantasy;Blackmail;2;No;Active (Incidental, Out of Turn);18;Expanded;
+Befintlig;Block;2;No;Active (Incidental, Out of Turn);18;Expanded;terrinoth-talent:block
+Befintlig;Blood Sacrifice;2;Yes;Active (Incidental);19;Expanded;terrinoth-talent:blood-sacrifice
+Fantasy;Blooded;2;Yes;Passive;19;Expanded;
+Befintlig;Bulwark;2;No;Active (Incidental, Out of Turn);19;Expanded;terrinoth-talent:bulwark
+Fantasy;Burly;2;Yes;Passive;19;Expanded;
+Befintlig;Chill of Nordros;2;No;Active (Incidental);19;Expanded;terrinoth-talent:chill-of-nordros
+Utanför;Codeslinger;2;No;Passive;19;Expanded;
+Fantasy;Combat Medicine;2;Yes;Active (Incidental);19;Expanded;
+Fantasy;Command;2;Yes;Passive;20;Expanded;
+Fantasy;Confidence;2;Yes;Passive;20;Expanded;
+Granska;Containment;2;Yes;Passive;20;Expanded;
+Befintlig;Coordinated Assault;2;Yes;Active (Maneuver);20;Expanded;core-talent:coordinated-assault
+Befintlig;Counteroffer;2;No;Active (Action);20;Expanded;core-talent:counteroffer
+Fantasy;Cutting Question;2;No;Active (Incidental);20;Expanded;
+Utanför;Daring Aviator;2;Yes;Active (Incidental);20;Expanded;
+Utanför;Debilitating Shot;2;No;Active (Incidental);21;Expanded;
+Fantasy;Deceptive Taunt;2;No;Active (Action);21;Expanded;
+Befintlig;Defensive Stance;2;Yes;Active (Maneuver);21;Expanded;core-talent:defensive-stance
+Utanför;Defensive Sysops (Improved);2;No;Active (Incidental);21;Expanded;
+Utanför;Determined Driver;2;No;Active (Incidental);21;Expanded;
+Befintlig;Dirty Tricks;2;No;Active (Incidental);21;Expanded;terrinoth-talent:dirty-tricks
+Fantasy;Disorient;2;Yes;Passive;21;Expanded;
+Fantasy;Distracting Behavior;2;Yes;Active (Maneuver);21;Expanded;
+Befintlig;Dominion of the Dimora;2;No;Active (Incidental);22;Expanded;terrinoth-talent:dominion-of-the-dimora
+Befintlig;Dual Wielder;2;No;Active (Maneuver);22;Expanded;core-talent:dual-wielder
+Granska;Dynamic Fire;2;No;Active (Incidental);22;Expanded;
+Befintlig;Encouraging Song;2;No;Active (Action);22;Expanded;terrinoth-talent:encouraging-song
+Befintlig;Exploit;2;Yes;Active (Incidental);22;Expanded;terrinoth-talent:exploit
+Utanför;Fan the Hammer;2;No;Active (Incidental);22;Expanded;
+Utanför;Fancy Paint Job;2;No;Passive;22;Expanded;
+Befintlig;Favor of the Fae;2;No;Active (Incidental);22;Expanded;terrinoth-talent:favor-of-the-fae
+Fantasy;Fearsome;2;Yes;Passive;23;Expanded;
+Utanför;Fine Tuning;2;Yes;Passive;23;Expanded;
+Befintlig;Flames of Kellos;2;No;Active (Incidental);23;Expanded;terrinoth-talent:flames-of-kellos
+Befintlig;Flash of Insight;2;No;Passive;23;Expanded;terrinoth-talent:flash-of-insight
+Fantasy;Go Without;2;No;Active (Incidental);23;Expanded;
+Granska;Good Cop;2;Yes;Active (Incidental);23;Expanded;
+Befintlig;Grapple;2;No;Active (Incidental);23;Expanded;terrinoth-talent:grapple
+Fantasy;Hard Headed;2;Yes;Active (Action);24;Expanded;
+Fantasy;Haughty Demeanor;2;No;Passive;24;Expanded;
+Fantasy;Headbutt;2;No;Active (Incidental);24;Expanded;
+Befintlig;Heightened Awareness;2;No;Passive;24;Expanded;core-talent:heightened-awareness
+Befintlig;Heroic Recovery;2;No;Active (Incidental);24;Expanded;terrinoth-talent:heroic-recovery
+Utanför;Hidden Storage (Improved);2;No;Passive;24;Expanded;
+Utanför;Hold Together;2;No;Active (Incidental, Out of Turn);24;Expanded;
+Befintlig;Hunter;2;No;Passive;24;Expanded;terrinoth-talent:hunter
+Fantasy;Hunter's Quarry;2;No;Active (Action);25;Expanded;
+Befintlig;Impaling Strike;2;No;Active (Incidental);25;Expanded;terrinoth-talent:impaling-strike
+Fantasy;Improvised Defenses;2;No;Active (Action);25;Expanded;
+Befintlig;Inspiring Rhetoric;2;No;Active (Action);25;Expanded;core-talent:inspiring-rhetoric
+Befintlig;Inventor;2;Yes;Active (Incidental);25;Expanded;core-talent:inventor
+Fantasy;Knockdown;2;No;Passive;25;Expanded;
+Fantasy;Know the Enemy;2;No;Passive;25;Expanded;
+Fantasy;Know-It-All;2;No;Active (Incidental);25;Expanded;
+Granska;Known Schematic;2;No;Active (Maneuver);26;Expanded;
+Fantasy;Knows the Ropes;2;No;Passive;26;Expanded;
+Fantasy;Loom;2;No;Passive;26;Expanded;
+Befintlig;Lucky Strike;2;No;Active (Incidental);26;Expanded;core-talent:lucky-strike
+Fantasy;Multiple Opponents;2;No;Passive;26;Expanded;
+Fantasy;Mystic Theurge;2;No;Passive;26;Expanded;
+Befintlig;Natural Communion;2;No;Passive;26;Expanded;terrinoth-talent:natural-communion
+Utanför;Nethunter;2;Passive;No;26;Expanded;
+Utanför;Overstocked Ammo;2;Yes;Passive;27;Expanded;
+Granska;Parkour!;2;No;Active (Maneuver);27;Expanded;
+Fantasy;Physical Training;2;Yes;Passive;27;Expanded;
+Utanför;Pride and Joy;2;No;Passive;27;Expanded;
+Fantasy;Probing Question;2;No;Passive;27;Expanded;
+Fantasy;Quick Draw (Improved);2;No;Passive;27;Expanded;
+Fantasy;Quick Fix;2;No;Active (Maneuver);27;Expanded;
+Befintlig;Reckless Charge;2;No;Active (Incidental);28;Expanded;terrinoth-talent:reckless-charge
+Fantasy;Reconstruct the Scene;2;No;Active (Action);28;Expanded;
+Fantasy;Researcher;2;Yes;Passive;28;Expanded;
+Fantasy;Resist Disarm;2;No;Active (Incidental, Out of Turn);28;Expanded;
+Befintlig;Runic Lore;2;No;Passive;28;Expanded;terrinoth-talent:runic-lore
+Fantasy;Scathing Tirade;2;No;Active (Action);28;Expanded;
+Granska;Selective Detonation;2;Yes;Active (Incidental);28;Expanded;
+Granska;Sense Emotions;2;No;Passive;28;Expanded;
+Befintlig;Shapeshifter (Improved);2;No;Active (Incidental);29;Expanded;terrinoth-talent:shapeshifter-improved
+Fantasy;Shortcut;2;Yes;Passive;29;Expanded;
+Befintlig;Side Step;2;Yes;Active (Maneuver);29;Expanded;core-talent:side-step
+Befintlig;Signature Spell;2;No;Passive;29;Expanded;terrinoth-talent:signature-spell
+Utanför;Speaks Binary;2;Yes;Passive;29;Expanded;
+Utanför;Special Use Permit;2;No;Passive;29;Expanded;
+Fantasy;Stalker;2;Yes;Passive;29;Expanded;
+Fantasy;Strong Arm;2;No;Passive;29;Expanded;
+Fantasy;Stunning Blow;2;No;Active (Incidental);30;Expanded;
+Utanför;Tactical Focus;2;No;Passive;30;Expanded;
+Utanför;Technical Aptitude;2;No;Passive;30;Expanded;
+Befintlig;Templar (Improved );2;No;Passive;30;Expanded;terrinoth-talent:templar-improved
+Befintlig;Threaten;2;Yes;Active (Incidental, Out of Turn);30;Expanded;terrinoth-talent:threaten
+Granska;Time to Go;2;No;Active (Maneuver);30;Expanded;
+Fantasy;Tinkerer;2;Yes;Passive;30;Expanded;
+Fantasy;Touch of Fate;2;No;Active (Incidental);30;Expanded;
+Utanför;Two-Handed Stance;2;No;Passive;31;Expanded;
+Fantasy;Unarmed Parry;2;No;Passive;31;Expanded;
+Fantasy;Uncanny Senses;2;Yes;Passive;31;Expanded;
+Granska;Undercity Contacts;2;No;Active (Incidental);31;Expanded;
+Fantasy;Unstoppable;2;No;Passive;31;Expanded;
+Utanför;Vehicle Combat Training;2;No;Passive;31;Expanded;
+Fantasy;Well Read;2;No;Passive;31;Expanded;
+Befintlig;Well-Travelled;2;No;Passive;31;Expanded;terrinoth-talent:well-traveled
+Befintlig;Wraithbane;2;No;Passive;31;Expanded;terrinoth-talent:wraithbane
+Fantasy;Alchemical Arts;3;Yes;Active (Incidental);32;Expanded;
+Fantasy;Ambush;3;No;Active (Maneuver);32;Expanded;
+Befintlig;Animal Companion;3;Yes;Passive;32;Expanded;core-talent:animal-companion
+Granska;Applied Research;3;Yes;Active (Incidental);32;Expanded;
+Fantasy;Armor Master;3;No;Passive;33;Expanded;
+Befintlig;Backstab;3;No;Active (Action);33;Expanded;terrinoth-talent:backstab
+Granska;Bad Habit;3;No;Active (Maneuver);33;Expanded;
+Granska;Bad Press;3;No;Active (Action);33;Expanded;
+Utanför;Barrel Roll;3;No;Active (Incidental, Out of Turn);33;Expanded;
+Befintlig;Battle Casting;3;No;Passive;33;Expanded;terrinoth-talent:battle-casting
+Fantasy;Blind Spot;3;No;Passive;34;Expanded;
+Fantasy;Blooded (Improved);3;Yes;Active (Action);34;Expanded;
+Befintlig;Body Guard;3;Yes;Active (Maneuver);34;Expanded;core-talent:body-guard
+Utanför;Capital Sendoff;3;No;Active (Action);34;Expanded;
+Befintlig;Cavalier;3;No;Active (Maneuver);34;Expanded;terrinoth-talent:cavalier
+Fantasy;Center of Being;3;Yes;Active (Maneuver);34;Expanded;
+Fantasy;Combat Veteran;3;No;Passive;34;Expanded;
+Fantasy;Confidence (Improved);3;No;Passive;34;Expanded;
+Fantasy;Congenial;3;Yes;Active (Incidental);35;Expanded;
+Fantasy;Constant Vigilance;3;No;Passive;35;Expanded;
+Befintlig;Counterattack;3;No;Active (Incidental, Out of Turn);35;Expanded;terrinoth-talent:counterattack
+Fantasy;Creative Killer;3;No;Passive;35;Expanded;
+Fantasy;Cunning Persona;3;No;Active (Incidental);35;Expanded;
+Fantasy;Cunning Snare;3;No;Active (Action);35;Expanded;
+Utanför;Customized Cooling Unit;3;Yes;Passive;35;Expanded;
+Utanför;Daring Turn;3;No;Active (Maneuver);35;Expanded;
+Fantasy;Disarm;3;No;Passive;36;Expanded;
+Fantasy;Disarming Smile;3;Yes;Active (Action);36;Expanded;
+Befintlig;Dissonance;3;No;Active (Action);36;Expanded;terrinoth-talent:dissonance
+Utanför;Distinctive Style;3;No;Active (Incidental);36;Expanded;
+Granska;Dockyard Expertise;3;Yes;Active (Action);36;Expanded;
+Befintlig;Dodge;3;Yes;Active (Incidental, Out of Turn);36;Expanded;core-talent:dodge
+Fantasy;Double or Nothing;3;No;Passive;36;Expanded;
+Befintlig;Dual Strike;3;No;Active (Incidental);37;Expanded;terrinoth-talent:dual-strike
+Fantasy;Dumb Luck;3;No;Active (Incidental);37;Expanded;
+Befintlig;Eagle Eyes;3;No;Active (Incidental);37;Expanded;core-talent:eagle-eyes
+Befintlig;Easy Prey;3;No;Active (Maneuver);37;Expanded;terrinoth-talent:easy-prey
+Utanför;Encoded Communique;3;No;Passive;37;Expanded;
+Fantasy;Encouraging Words;3;No;Active (Incidental, Out of Turn);37;Expanded;
+Fantasy;Exhaustive Questioning;3;No;Active (Incidental);37;Expanded;
+Fantasy;Extended Reach;3;No;Active (Incidental);37;Expanded;
+Granska;Eye for Detail;3;Yes;Active (Incidental);38;Expanded;
+Fantasy;Fear the Shadows;3;No;Active (Action);38;Expanded;
+Fantasy;Fearsome Rep;3;Yes;Passive;38;Expanded;
+Fantasy;Feint;3;Yes;Passive;38;Expanded;
+Fantasy;Feral Strength;3;Yes;Passive;38;Expanded;
+Befintlig;Field Commander;3;No;Active (Action);38;Expanded;core-talent:field-commander
+Utanför;Fire Control;3;No;Active (Maneuver);38;Expanded;
+Granska;Forgot to Count?;3;No;Active (Incidental, Out of Turn);38;Expanded;
+Utanför;Form On Me;3;No;Passive;39;Expanded;
+Fantasy;Formation Tactics;3;No;Active (Action);39;Expanded;
+Granska;Fortified Structure;3;Yes;Passive;39;Expanded;
+Fantasy;Frenzied Attack;3;Yes;Active (Incidental);39;Expanded;
+Utanför;Full Throttle;3;No;Active (Action);39;Expanded;
+Granska;Greased Palms;3;Yes;Active (Maneuver);39;Expanded;
+Utanför;Grenadier;3;Yes;Active (Incidental);39;Expanded;
+Granska;Harass;3;No;Active (Incidental);40;Expanded;
+Granska;Hard-Boiled;3;Yes;Passive;40;Expanded;
+Granska;Hard-Boiled;3;No;Active (Incidental);40;Expanded;
+Fantasy;Heroic Resilience;3;Yes;Active (Incidental);40;Expanded;
+Befintlig;Heroic Will;3;No;Active (Incidental, Out of Turn);40;Expanded;core-talent:heroic-will
+Utanför;Hindering Shot;3;Yes;Active (Incidental);40;Expanded;
+Utanför;Hold It Steady;3;No;Active (Incidental);40;Expanded;
+Fantasy;Hunter's Quarry (Improved);3;No;Passive;41;Expanded;
+Fantasy;Informant;3;No;Active (Incidental);41;Expanded;
+Befintlig;Inspiring Rhetoric (Improved);3;No;Passive;41;Expanded;core-talent:inspiring-rhetoric-improved
+Fantasy;Interjection;3;No;Active (Incidental, Out of Turn);41;Expanded;
+Fantasy;Intimidating;3;Yes;Active (Incidental, Out of Turn);41;Expanded;
+Fantasy;Iron Body;3;Yes;Passive;41;Expanded;
+Befintlig;Justice of the Citadel;3;No;Active (Incidental);41;Expanded;terrinoth-talent:justice-of-the-citadel
+Granska;Larger Project;3;Yes;Passive;41;Expanded;
+Fantasy;Laugh It Off;3;No;Active (Incidental, OOT);42;Expanded;
+Fantasy;Lethal Blows;3;Yes;Passive;42;Expanded;
+Fantasy;Made You Talk;3;No;Active (Action);42;Expanded;
+Fantasy;Martial Grace;3;No;Active (Incidental);42;Expanded;
+Fantasy;Martial Weapons Master;3;No;Active (Action);42;Expanded;
+Befintlig;Natural;3;No;Active (Incidental);42;Expanded;core-talent:natural
+Utanför;Net Warrior;3;No;Active (Action);42;Expanded;
+Fantasy;Nimble;3;No;Active (Incidental);43;Expanded;
+Fantasy;No Escape;3;No;Passive;43;Expanded;
+Fantasy;Nobody's Fool;3;Yes;Passive;43;Expanded;
+Fantasy;Opportunist;3;Yes;Active (Incidental);43;Expanded;
+Fantasy;Outside the Box;3;No;Passive;43;Expanded;
+Utanför;Overwhelm Defenses;3;Yes;Active (Incidental);43;Expanded;
+Befintlig;Painkiller Specialization;3;Yes;Passive;43;Expanded;core-talent:painkiller-specialization
+Befintlig;Parry (Improved);3;No;Active (Incidental, Out of Turn);43;Expanded;core-talent:parry-improved
+Fantasy;Pin;3;No;Active (Action);44;Expanded;
+Fantasy;Plausible Deniability;3;No;Active (Action);44;Expanded;
+Utanför;Point Blank;3;Yes;Passive;44;Expanded;
+Befintlig;Potent Concoctions;3;No;Passive;44;Expanded;terrinoth-talent:potent-concoctions
+Granska;Powerful Blast;3;Yes;Passive;44;Expanded;
+Befintlig;Precise Archery;3;No;Passive;44;Expanded;terrinoth-talent:precise-archery
+Fantasy;Preemptive Avoidance;3;No;Active (Incidental, Out of Turn);44;Expanded;
+Befintlig;Pressure Point;3;No;Active (Incidental);44;Expanded;terrinoth-talent:pressure-point
+Utanför;Pride and Joy (Improved);3;No;Passive;45;Expanded;
+Befintlig;Rapid Archery;3;No;Active (Maneuver);45;Expanded;core-talent:rapid-archery
+Granska;Reflect (Improved);3;No;Active (Incidental, Out of Turn);45;Expanded;
+Fantasy;Resist Questioning;3;No;Active (Out of Turn Incidental);45;Expanded;
+Granska;Resourceful Refit;3;No;Active (Action);45;Expanded;
+Fantasy;Scathing Tirade (Improved);3;No;Passive;45;Expanded;
+Fantasy;Scything Strike;3;Yes;Passive;45;Expanded;
+Fantasy;Seize the Initiative;3;No;Active (Maneuver);46;Expanded;
+Fantasy;Sense Advantage;3;No;Active (Incidental, Out of Turn);46;Expanded;
+Fantasy;Share Pain;3;No;Active (Incidental, Out of Turn);46;Expanded;
+Befintlig;Shockwave;3;No;Passive;46;Expanded;terrinoth-talent:shockwave
+Fantasy;Shortcut (Improved);3;No;Passive;46;Expanded;
+Fantasy;Skilled Teacher;3;Yes;Active (Incidental, Out of Turn);46;Expanded;
+Utanför;Smart Handling;3;No;Active (Action);46;Expanded;
+Utanför;Snare;3;No;Active (Action);46;Expanded;
+Fantasy;Sound Investments;3;Yes;Passive;47;Expanded;
+Fantasy;Spur;3;No;Active (Action);47;Expanded;
+Fantasy;Studious Plotting;3;No;Passive;47;Expanded;
+Fantasy;Stunning Blow (Improved);3;No;Active (Incidental);47;Expanded;
+Fantasy;Sunder Expertise;3;No;Passive;47;Expanded;
+Granska;Suppressing Fire;3;Yes;Active (Maneuver);47;Expanded;
+Fantasy;Takedown;3;No;Active (Action);47;Expanded;
+Granska;Time to Go (Improved);3;No;Active (Maneuver);48;Expanded;
+Fantasy;Toughened (Improved);3;No;Active (Incidental);48;Expanded;
+Utanför;Tricky Target;3;No;Passive;48;Expanded;
+Granska;Trust the Captain;3;Yes;Active (Action);48;Expanded;
+Utanför;Tuned Maneuvering Thrusters;3;Yes;Passive;48;Expanded;
+Fantasy;Twisted Words;3;No;Active (Incidental, Out of Turn);48;Expanded;
+Granska;Undercity Contacts (Improved);3;No;Active (Incidental);48;Expanded;
+Fantasy;Unremarkable (Improved);3;No;Passive;48;Expanded;
+Granska;Up the Ante;3;Yes;Passive;49;Expanded;
+Fantasy;Valuable Facts;3;No;Active (Action);49;Expanded;
+Fantasy;Well Rounded;3;No;Passive;49;Expanded;
+Fantasy;You Owe Me One;3;No;Active (Incidental);49;Expanded;
+Fantasy;A Step Ahead;4;No;Active (Incidental);50;Expanded;
+Granska;Analyze Data;4;No;Active (Action);50;Expanded;
+Fantasy;Armor Master (Improved);4;No;Passive;50;Expanded;
+Befintlig;Back-to-Back;4;No;Passive;50;Expanded;terrinoth-talent:back-to-back
+Fantasy;Better Luck Next Time;4;No;Active (Action);50;Expanded;
+Fantasy;Body Guard (Improved);4;No;Passive;50;Expanded;
+Utanför;Bolstered Armor;4;Yes;Passive;50;Expanded;
+Utanför;Brilliant Evasion;4;No;Active (Action);51;Expanded;
+Utanför;Burn Through;4;No;Active (Incidental);51;Expanded;
+Granska;By the Book;4;Yes;Active (Incidental);51;Expanded;
+Befintlig;Can’t We Talk About This?;4;No;Active (Action);51;Expanded;core-talent:cant-we-talk-about-this
+Utanför;Capital Sendoff (Improved);4;No;Passive;51;Expanded;
+Fantasy;Careful Planning;4;No;Active (Action);51;Expanded;
+Fantasy;Center of Being (Improved);4;No;Passive;51;Expanded;
+Fantasy;Commanding Presence;4;No;Passive;52;Expanded;
+Fantasy;Comrades in Arms;4;No;Active (Action);52;Expanded;
+Befintlig;Conduit;4;No;Active (Maneuver);52;Expanded;terrinoth-talent:conduit
+Befintlig;Deadeye;4;No;Active (Incidental);52;Expanded;core-talent:deadeye
+Fantasy;Deadly Accuracy;4;Yes;Passive;52;Expanded;
+Befintlig;Death Rage;4;No;Passive;52;Expanded;terrinoth-talent:death-rage
+Befintlig;Defensive;4;Yes;Passive;52;Expanded;core-talent:defensive
+Utanför;Defensive Driving;4;Yes;Passive;52;Expanded;
+Granska;Deflection;4;No;Active (Incidental, Out of Turn);53;Expanded;
+Fantasy;Discredit;4;No;Active (Action);53;Expanded;
+Fantasy;Distracting Behavior (Improved);4;No;Passive;53;Expanded;
+Fantasy;Dodge (Improved);4;No;Active (Incidental);53;Expanded;
+Granska;Don't Shoot!;4;No;Active (Action);53;Expanded;
+Fantasy;Double or Nothing (Improved);4;No;Passive;53;Expanded;
+Fantasy;Double-Talk;4;No;Passive;53;Expanded;
+Fantasy;Elementary;4;No;Active (Action);53;Expanded;
+Befintlig;Enduring;4;Yes;Passive;54;Expanded;core-talent:enduring
+Befintlig;Field Commander (Improved);4;No;Passive;54;Expanded;core-talent:field-commander-improved
+Fantasy;Formation Tactics (Improved);4;No;Passive;54;Expanded;
+Fantasy;Fortune Favors the Bold;4;No;Active (Incidental);54;Expanded;
+Utanför;Full Throttle (Improved);4;No;Active (Action);54;Expanded;
+Utanför;Holistic Navigation;4;No;Active (Incidental);54;Expanded;
+Granska;How Convenient!;4;No;Active (Action);54;Expanded;
+Granska;Improvised Position;4;No;Active (Action);55;Expanded;
+Fantasy;In The Know;4;No;Active (Action);55;Expanded;
+Fantasy;Incite Distraction;4;No;Active (Action);55;Expanded;
+Fantasy;Incite Rebellion;4;No;Active (Action);55;Expanded;
+Befintlig;Inspiring Rhetoric (Supreme);4;No;Active (Incidental);55;Expanded;core-talent:inspiring-rhetoric-supreme
+Fantasy;It's Not that Bad;4;No;Active (Action);55;Expanded;
+Granska;Jury Rigged;4;Yes;Passive;55;Expanded;
+Fantasy;Lose Them;4;No;Active (Action);56;Expanded;
+Granska;Mad Inventor;4;No;Active (Action);56;Expanded;
+Fantasy;Menace;4;No;Active (Maneuver);56;Expanded;
+Fantasy;Moving Target;4;Yes;Passive;56;Expanded;
+Utanför;Not Today;4;No;Active (Incidental);56;Expanded;
+Utanför;Offensive Driving;4;No;Active (Maneuver);56;Expanded;
+Utanför;Offensive Driving;4;No;Active (Action);57;Expanded;
+Fantasy;Overbalance;4;No;Passive;57;Expanded;
+Utanför;Overcharge;4;No;Active (Action);57;Expanded;
+Granska;Parkour! (Improved);4;No;Active (Incidental);57;Expanded;
+Fantasy;Precise Aim;4;Yes;Active (Incidental);57;Expanded;
+Fantasy;Prey on the Weak;4;Yes;Passive;58;Expanded;
+Utanför;Pride and Joy (Supreme);4;No;Active (Incidental);58;Expanded;
+Fantasy;Prime Positions;4;Yes;Passive;58;Expanded;
+Fantasy;Prophetic Aim;4;No;Passive;58;Expanded;
+Utanför;Push the Specs;4;No;Active (Action);58;Expanded;
+Fantasy;Quick-Witted;4;No;Active (Incidental, OOT);58;Expanded;
+Utanför;Rain of Death;4;No;Active (Maneuver);58;Expanded;
+Granska;Reflect (Supreme);4;No;Active (Incidental, Out of Turn);58;Expanded;
+Utanför;Reinforced Frame;4;No;Passive;59;Expanded;
+Utanför;Reroute Processors;4;No;Active (Action);59;Expanded;
+Fantasy;Resist Questioning (Improved);4;No;Passive;59;Expanded;
+Fantasy;Resolve;4;Yes;Passive;59;Expanded;
+Fantasy;Savvy Negotiator;4;No;Active (Action);59;Expanded;
+Fantasy;Scathing Tirade (Supreme);4;No;Active (Incidental);59;Expanded;
+Fantasy;Second Chances;4;Yes;Active (Incidental);59;Expanded;
+Fantasy;Seen a Lot of Things;4;No;Passive;60;Expanded;
+Utanför;Showboat;4;No;Active (Incidental);60;Expanded;
+Befintlig;Signature Spell (Improved);4;No;Passive;60;Expanded;terrinoth-talent:signature-spell-improved
+Utanför;Skilled Slicer;4;No;Active (Incidental);60;Expanded;
+Granska;Sorry About the Mess;4;No;Passive;60;Expanded;
+Utanför;Speaks Binary (Improved);4;No;Passive;60;Expanded;
+Utanför;Spitfire;4;No;Passive;60;Expanded;
+Fantasy;Spur (Improved);4;No;Active (Maneuver);60;Expanded;
+Fantasy;Steady Aim;4;No;Passive;60;Expanded;
+Fantasy;Street Smarts;4;Yes;Active (Action);61;Expanded;
+Fantasy;Supporting Evidence;4;Yes;Passive;61;Expanded;
+Granska;Targeted Firepower;4;No;Active (Action);61;Expanded;
+Fantasy;That's How It's Done;4;Yes;Active (Incidental);61;Expanded;
+Fantasy;Trust No One;4;No;Out-of-turn;61;Expanded;
+Befintlig;Unrelenting;4;No;Active (Incidental);61;Expanded;terrinoth-talent:unrelenting
+Fantasy;Unrelenting Skeptic;4;No;Passive;61;Expanded;
+Granska;Urban Combatant;4;No;Active (Incidental, OOT);62;Expanded;
+Befintlig;Venom Soaked Blade;4;No;Passive;62;Expanded;terrinoth-talent:venom-soaked-blade
+Granska;Weak Foundation;4;No;Active (Action);62;Expanded;
+Fantasy;You Owe Me One (Improved);4;No;Active (Incidental);62;Expanded;
+Granska;Altered Deal;5;No;Active (Action);63;Expanded;
+Fantasy;Armor Master (Supreme);5;No;Active (Incidental, Out of Turn);63;Expanded;
+Fantasy;Baleful Gaze;5;No;Active (Incidental, Out of Turn);63;Expanded;
+Granska;Biggest Fan;5;No;Active (Action);63;Expanded;
+Fantasy;Body Guard (Supreme);5;No;Passive;63;Expanded;
+Fantasy;Comrades in Arms (Improved);5;No;Passive;63;Expanded;
+Fantasy;Coordination Dodge;5;No;Active (Incidental);64;Expanded;
+Granska;Crucial Point;5;No;Active (Incidental);64;Expanded;
+Befintlig;Crushing Blow;5;No;Active (Incidental);64;Expanded;terrinoth-talent:crushing-blow
+Utanför;Custom Loadout;5;No;Passive;64;Expanded;
+Befintlig;Dedication;5;Yes;Passive;64;Expanded;core-talent:dedication
+Fantasy;Double or Nothing (Supreme);5;No;Passive;64;Expanded;
+Utanför;Drone Master;5;No;Passive;64;Expanded;
+Utanför;Full Throttle (Supreme);5;No;Passive;64;Expanded;
+Utanför;Ghost In The Machine;5;No;Active (Action);65;Expanded;
+Utanför;Heavy Hitter;5;No;Active (Incidental);65;Expanded;
+Fantasy;Indomitable;5;No;Active (Incidental, Out of Turn);65;Expanded;
+Granska;Inside Knowledge;5;No;Active (Action);65;Expanded;
+Granska;Inside Person;5;No;Active (Action);65;Expanded;
+Fantasy;Inspiring Leadership;5;No;Active (Action);66;Expanded;
+Fantasy;Intense Focus;5;No;Active (Maneuver);66;Expanded;
+Granska;Just Kidding!;5;No;Active (Incidental);66;Expanded;
+Befintlig;Let’s Talk This Over;5;No;Active (Incidental, Out of Turn);66;Expanded;terrinoth-talent:lets-talk-this-over
+Befintlig;Master;5;No;Active (Incidental);66;Expanded;core-talent:master
+Utanför;Master Demolitionist;5;No;Active (Incidental);66;Expanded;
+Utanför;Master Driver/Pilot;5;No;Passive;66;Expanded;
+Utanför;Master Grenadier;5;No;Passive;67;Expanded;
+Fantasy;Master Instructor;5;No;Active (Incidental, Out of Turn);67;Expanded;
+Fantasy;Master Merchant;5;No;Active (Incidental);67;Expanded;
+Granska;Master Plan;5;No;Active (Action);67;Expanded;
+Fantasy;Most Impressive;5;No;Active (Incidental);67;Expanded;
+Utanför;Overcharge (Improved);5;No;Passive;67;Expanded;
+Granska;Power of Darkness;5;No;Active (Maneuver);67;Expanded;
+Granska;Prepare to be Boarded;5;No;Active (Action);68;Expanded;
+Befintlig;Retribution;5;No;Active (Incidental, Out of Turn);68;Expanded;terrinoth-talent:retribution
+Fantasy;Ruinous Repartee;5;No;Active (Action);68;Expanded;
+Utanför;Speaks Binary (Supreme);5;No;Active (Maneuver);68;Expanded;
+Fantasy;Spur (Supreme);5;No;Passive;68;Expanded;
+Utanför;Superhuman Reflexes;5;No;Active (Incidental);68;Expanded;
+Fantasy;Thorough Assessment;5;No;Active (Action);68;Expanded;
+Utanför;Trick Of The Light;5;No;Active (Incidental);69;Expanded;
+Fantasy;Unrelenting Skeptic (Improved);5;No;Active (Incidental);69;Expanded;
+Utanför;Web Of Knowledge;5;No;Active (Action);69;Expanded;
+Befintlig;Whirlwind;5;No;Active (Action);69;Expanded;terrinoth-talent:whirlwind
+Befintlig;Zealous Fire;5;No;Passive;69;Expanded;terrinoth-talent:zealous-fire
+Fantasy;Catfall;1;Yes;Passive;70;Community;
+Fantasy;Deflect Spell;1;Yes;Active (Incidental, Out of Turn);70;Community;
+Fantasy;Intuitive Casting;1;Yes;Passive;70;Community;
+Fantasy;Overchannel;1;Yes;Active (Incidental);70;Community;
+Fantasy;Respected;1;Yes;Passive;70;Community;
+Fantasy;Specialist Knowledge;1;Yes;Passive;70;Community;
+Fantasy;Street Slang;1;Yes;Active (Incidental);71;Community;
+Fantasy;Adroitness;2;No;Passive;71;Community;
+Fantasy;Familiar;2;Yes;Passive;71;Community;
+Fantasy;Fighter’s Stance;2;No;Active (Incidental);71;Community;
+Fantasy;Pact Magic;2;No;Passive;71;Community;
+Fantasy;Prepared Spell;2;No;Active (Action);71;Community;
+Fantasy;Blindsense;3;Yes;Passive;72;Community;
+Fantasy;Blood Magic;3;No;Active (Incidental);72;Community;
+Fantasy;Bonded Implement;3;No;Active (Action);72;Community;
+Fantasy;Combat Caster;3;No;Passive;72;Community;
+Fantasy;Distant Spell;3;No;Passive;72;Community;
+Fantasy;Familiar (Improved);3;No;Active (Action);72;Community;
+Fantasy;Forbidden Knowledge;3;No;Active (Maneuver);72;Community;
+Fantasy;Life or Death;3;No;Passive;73;Community;
+Fantasy;Lingering Spell;3;No;Active (Incidental);73;Community;
+Fantasy;Magic Resistance;3;Yes;Passive;73;Community;
+Fantasy;Maximize Spell;3;Yes;Active (Incidental);73;Community;
+Fantasy;Overchannel (Improved);3;No;Passive;73;Community;
+Fantasy;Pinning Fire;3;Yes;Active (Action);73;Community;
+Fantasy;Shape Spell;3;Yes;Active (Incidental);73;Community;
+Fantasy;Shield Master;3;No;Active (Maneuver);73;Community;
+Fantasy;Sneak Attack;3;No;Active (Incidental);74;Community;
+Fantasy;Turn Undead;3;Yes;Active (Action);74;Community;
+Fantasy;Assassin Strike;4;No;Active (Incidental);74;Community;
+Fantasy;Blood Magic (Improved);4;No;Active (Incidental);74;Community;
+Fantasy;Faith Healing;4;Yes;Active (Incidental);74;Community;
+Fantasy;Familiar (Supreme);4;No;Active (Incidental);74;Community;
+Fantasy;Finesse (Improved);4;No;Passive;74;Community;
+Fantasy;Flurry of Blows;4;No;Active (Maneuver);75;Community;
+Fantasy;Life or Death (Improved);4;No;Passive;75;Community;
+Fantasy;Mage Hunter;4;Yes;Active (Action);75;Community;
+Fantasy;Mystic Theurge (Improved);4;No;Passive;75;Community;
+Fantasy;Pinning Fire (Improved);4;No;Active (Action);75;Community;
+Fantasy;Quickened Spell;4;No;Active (Maneuver);75;Community;
+Fantasy;Reflexive Barrier;4;No;Active (Incidental, Out of Turn);75;Community;
+Fantasy;Sneak Attack (Improved);4;No;Active (Incidental);75;Community;
+Fantasy;Vision of the Future;4;No;Active (Incidental);76;Community;
+Fantasy;Barbaric Strength;5;No;Passive;76;Community;
+Fantasy;Blood Magic (Supreme);5;No;Active (Incidental);76;Community;
+Fantasy;Bouncing Spell;5;No;Active (Incidental);76;Community;
+Fantasy;Life or Death (Supreme);5;No;Passive;76;Community;
+Fantasy;Sneak Attack (Supreme);5;No;Active (Incidental);76;Community;
+Fantasy;Turn Undead (Improved);5;No;Active (Incidental);76;Community;

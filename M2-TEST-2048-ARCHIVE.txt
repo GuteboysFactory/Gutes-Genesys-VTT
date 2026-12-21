@@ -1,0 +1,160 @@
+GENESYS VTT   •   0.1.2048-qa.6   /   M2 LOKALT TESTBYGGE
+
+Komplett system, byggt från 2047. Tome och GAP installeras separat.
+Avsluta pågående slag och Resolve före byte. Använd en säkerhetskopierad
+testvärld. Stäng Foundry, flytta gamla genesys-vtt utanför Data/systems
+och packa upp ZIP i Data/systems. Kontrollera sökvägen
+Data/systems/genesys-vtt/system.json. Starta och ladda om alla klienter
+med Ctrl+F5. Återställ med den sparade mappen och världskopian vid behov.
+Använd Tome 2.1.34-qa.21 och RC10 med importerad profil för bladtestet.
+
+
+2048-qa.6 • GM-diagnos för skyddade attacker
+Fullständigt QA-bygge för världskopia. Samma inställningar som QA.5.
+Kontrollera Gutes Wounds, Criticals och Alderns handling innan du fortsätter.
+Tidigare lokala kvitton på samma GM-klient kan läsas i F12 med
+console.table(game.genesysAttackReceipts45().slice(-10))
+Kvittona visar senaste kända steg per kommando. Tom lista bevisar inget.
+Börja på en ny, oanvänd tur. Testa Skinsaw Claws mot Gute på Engaged.
+Vid stopp, ta en bild av Genesys · Private attack i GM-konsolen eller kör
+game.genesysLastAttackQA
+Detta visar senaste stoppet sedan omladdning. Kontrollera steg och status.
+No action spent avser enbart aktuellt försök. Vid möjlig debitering ska
+GM kontrollera tur, skada och Critical före fortsättning. Upprepa inte slaget.
+Lås Vault före godkännande både från bladet och från Encounter.
+Kontrollera att privata detaljer försvinner och inget slag verkställs.
+En GM reference kan fällas ut för att visa varför attackknappen saknas.
+
+2048-qa.5 • Privata attacker i Encounter och Equipment
+Komplett bygge med ändringarna från QA.4. Testa i världskopia.
+Behåll båda testinställningarna på om du redan har en fungerande
+RC10-import med Attack-knappen på NPC-översikten. Ingen ny import behövs då.
+
+1. Aktiv GM, Alderns tur, högerklicka Gute i Combat Encounter och välj Attack.
+   Skinsaw Claws och Unarmed ska finnas. Kontrollera även Bruthazmus båda vapen.
+2. Välj Engaged, synlighet och eventuella bonusar. Review attack hämtar
+   profilen. Kontrollera poolen före Roll attack. Cancel ska lämna turen fri.
+3. Edit sheet → Equipment → Private attacks · GM only. Välj mål och avstånd
+   i Quick Attack. Privata attacker saknar EQ och påverkar inte Encumbrance.
+4. Lås Vault med attackfönstret öppet. Namnen ska försvinna och slaget
+   stoppas. Lås upp och öppna fönstret igen. Kontrollera spelare A/B enligt nedan.
+5. Testa även vanliga vapen och Unarmed. Kör på 13.351 och 14.371.
+
+2048-qa.4 • Fantasy och Tome QA.21
+Komplett testpaket. QA.3 behöver inte installeras först.
+
+Talanger
+Öppna Talent Library → All Sources → Expanded 5.0 · Fantasy.
+234 nya definitioner från den uppladdade boken finns direkt i biblioteket
+och karaktärsskaparen. Ingen massinstallation behövs. Egna poster med
+samma namn prioriteras. Knappen Install catalog as Items lägger också
+in Expanded i världen om den används. Inga befintliga Actors ändras.
+Prova Brace, Shield Master och Familiar. Kontrollera sökning, Tier,
+XP, rang, krav och källsida. De nya reglerna avgörs manuellt av GM.
+Tydliga krav på en specifik grundtalang kontrolleras vid köp. Övriga
+villkor, val vid köp och tolkning av specialeffekter hanteras vid bordet.
+Särskilt Unremarkable (Improved) hänvisar i källan till Indistinguishable.
+Se M2-Expanded-review.csv för alla ursprungliga rader och urval.
+
+Privata attacker • endast i världskopia med en aktiv GM-flik
+1. Kontrollera att båda testinställningarna är av. Importera RC10 på
+   nytt med Tome QA.21. Kontrollera att GM-referensen finns under Attack
+   och att privata vapen inte finns som delade Items från äldre importer.
+2. Slå på Test private Genesys attacks i Tome och Private attacks · QA only
+   i Genesys. Lås upp GM:s Vault och öppna Alderns blad på nytt.
+3. Starta en Combat Encounter med Aldern och Gute, båda aktiva.
+   Välj Alderns tur, Gute som mål, Engaged och Skinsaw Claws → Attack.
+   GM godkänner profilen. Fast skada 7, Critical 2, Vicious 1.
+   Räkneexempel med 2 netto-Success och Soak 3 ger 6 Wounds.
+4. Kör separata aktiveringar för Public, Hide Details och Secret.
+   Kontrollera hos spelare A (Gutes ägare) och B (annan spelare)
+   både vad som visas och vad faktiskt levereras i dokument, meddelanden,
+   reaktionsdialoger, tärningsanimering och nätverkstrafik.
+   Privat namn, profil och GAP-ID ska aldrig följa med. Public kan visa
+   tärningar och tillåtet utfall. Hide Details visar bara utfall och
+   ingen tärningsscen. Secret ska inte visa spelarresultat eller animation.
+   Spelstatus på mål som ändras av slaget behöver kontrolleras separat.
+5. Dubbelklicka och ladda om efter attack. Bekräfta att handling,
+   skada och eventuell Critical bara tillämpas en gång. Prova att låsa
+   Vault före slutgodkännande och kontrollera att attacken stoppas.
+   Vid avbrott kan ett påbörjat steg kräva manuell avstämning. Granska
+   GM-kvitton med game.genesysAttackReceipts45() före nya försök.
+6. Upprepa på 13.351 och 14.371. Stäng av båda testlägena efteråt.
+   Lokala tester av QA.21-kod med simulerad session, Vault och Foundry
+   verifierar inte faktisk leverans till två klienter eller nätavbrott.
+
+2048-qa.3 • Skills & Talents, del 1
+Första speltestet med Gute och Aldern i en världskopia
+1. Som GM, kontrollera att Skinsaw Claws bara syns under Attack.
+   För samma RC10-data som tidigare har Aldern nu 2 GM Instructions och
+   2 Abilities. Lås Vault och kontrollera att profiler och attacker töms.
+   Attacken är fortfarande en GM-referens i Tome QA.19.
+2. Välj Leadership med Proper Upbringing i artigt sällskap enligt GM.
+   Välj 1 Strain för 1 Boost. Kontrollera Reset och Cancel utan kostnad.
+   Slå igenom och kontrollera att kostnaden dras en gång. Upprepa i
+   Social Encounter. Skilj på talangkostnad och Strain från utfallet.
+3. Prova Knack for It med 0, 1 och 3 Setback inklusive Dice Vault.
+   Fönstret ska visa 0, 0 respektive 1 kvar. Kontrollera Forager,
+   Heightened Awareness och Unremarkable under rätt omständigheter.
+4. Master på vald färdighet under en aktiv runda. Prova standard och
+   assisterat slag, 2 Strain, högst två färre lila tärningar, minst Easy.
+   Utan spårad runda och på motståndsslag avgör GM effekten manuellt.
+5. Natural på en vald färdighet med aktiv session och offentligt slag.
+   Behåll först resultatet. Välj därefter omslag på ett nytt slag.
+   Båda valda färdigheterna delar användning. För skyddade slag,
+   attacker och Social Encounter hanteras Natural manuellt.
+6. Inventor på Mechanics och Alchemy vid tillverkning. Testa även
+   Crafting med och utan valet. Gathering ger ingen bonus.
+7. Testa både GM och spelare i 13.351 och 14.371. Kontrollera chatten
+   och faktisk klientdata. Lokala tester använder simulerad Foundry.
+   Kostnader i olika dokument är inte en gemensam transaktion. Vid
+   avbrott mellan betalning och slag, stäm av resurserna med GM.
+
+M2-Talents-113.csv är speltestlistan. Katalog, färdighetskopplingar,
+förkunskapskrav och första XP-pris kontrollerades lokalt. Individuella
+regler behöver fortsatta speltest. M2-Expanded-review.csv jämför de
+498 posterna i Genesys Talents Expanded 5.0 med katalogen. Urvalet är
+preliminärt. 234 fantasykandidater, 113 befintliga namn, 63 att granska
+och 88 utanför. Två Hard-Boiled och två Offensive Driving har skilda
+effekter. Nethunter har omkastade fält i underlaget. Sidorna är tryckta
+sidnummer. Fantasyurvalet ingår från QA.4.
+
+2048-qa.2 • Trueblood Sword
+1. Välj Equipment Library → Homebrew → Trueblood Sword → Add.
+   Det här är ett eget vapen med Greatsword som grund. Äldre föremål
+   behålls. Avaktivera gamla Heroic-inställningar för eld om de fortfarande
+   gäller ett annat vapen. Inget Heroic-preset behövs för det nya svärdet.
+2. Jämför eldskada medan svärdet bärs, ligger i skidan och har tappats.
+   Eldimmuniteten gäller när svärdet bärs och skadan identifieras som eld.
+3. Prova som GM och spelare med aktiv GM. Använd svärdet som huvudvapen.
+   Efter en träff ger 1 Triumph ett val per attack i Resolve.
+   Flames Within fördubblar nettoträffarnas skadebidrag. Vid Brawn 4
+   och 3 Success blir det 14 i stället för 11 före Soak. Kontrollera
+   målets Wounds och Effects efter valet. Grundslaget visas som förut.
+   Burning Judgment ger i stället Burn 3. Kontrollera tre turer och Soak.
+   Ingen automatisk Burn eller extra Heat Critical vid en vanlig Critical.
+4. Använd 2 Advantage för Radiance of Iomedae, separat eller med ett
+   Triumph-val. Effekten syns i Effects. GM avgör mål och varaktighet
+   och hanterar bländningen manuellt.
+5. Kontrollera att vanlig Greatsword är oförändrad och att en egen
+   namne inte får dessa effekter. Prova på både 13.351 och 14.371.
+
+2048-qa.1 • NPC-profiler i Private Vault
+Det här förtestet gäller endast NPC-bladets läsning av characterProfile.
+2047 ingår. Färdigheter och talanger ingår inte i denna ändring.
+
+1. Öppna Aldern Foxglove i GM-kontot som importerade RC10. Fäll ut
+   Private Vault · GM only → Biography. Jämför med Tome. Radbrytningar
+   ska bevaras och texten ska visas utan aktiva länkar eller HTML.
+2. Kontrollera Creature Lore på en varelse som har en sådan profil.
+   Prova både Actor och token. Kontrollera tidigare privata förmågor.
+3. Lås Vault med bladet öppet. Profilen ska försvinna omedelbart.
+   Lås upp och kontrollera att texten kommer tillbaka. Kontrollera också
+   byte till Player view, omladdning samt stängning under läsning.
+4. Kontrollera med två separata spelarkonton att de inte får privata
+   profiltexter. Granska även faktisk klientdata. Reveal ingår inte i
+   profilläsningen. Prova att öppna bladet med Tome avstängt.
+5. Upprepa på Foundry 13.351 och 14.371. Kontrollera att UUID och
+   spelstatus är oförändrade. Profilen redigeras endast i Tome.
+
+Lokalt verifierat med simulerad brygga. Gemensamt Foundry-test återstår.

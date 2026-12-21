@@ -1,3 +1,14 @@
+import {potionView50,potionOptions50,potionNext50} from '../potion-use50.js';
+import {painkillerState} from '../painkillers-v1885.js';
+import {drinkPotion50} from '../initiative-service.js';
+import {mount30} from '../live30.js';
+import {requestMelee30} from '../initiative-service.js';
+import {mountPrivate29} from '../private29.js';
+import {localLabel} from '../privacy27.js';
+import {bars} from '../enc26.js';
+import {reopenConditions49} from './remind-2018.js';
+import {setupPrompts,picture,bindStrip} from "./popcorn.js";
+import {sortInitiativeEntries} from "../../domain/initiative/index.js";
 import {getTurnRecovery} from '../initiative-recovery-v1860.js';
 import {recoverSceneTurn} from '../initiative-service.js';
 import { canClaimCurrentSlot } from "../../domain/initiative/index.js";
@@ -8,6 +19,10 @@ import { SYSTEM_ID } from "../constants.js";
 import { getActorConditionRules, getActorConditionSummary } from "../condition-service.js";
 import { disengageActor, exchangeActionForManeuver, addSceneInitiativeParticipant, adjustSceneInitiativeRound, claimSceneInitiativeSlot, endSceneInitiativeEncounter, endSceneInitiativeTurn, forceClaimSceneInitiativeActor, claimSceneInitiativeActivation, forceEndCurrentSceneTurn, getActorActivationEligibility, getSceneTurnActionEligibility, markSceneActorActed, markSceneActorUnacted, moveSceneSlot, readSceneInitiativeState, removeSceneInitiativeParticipant, resetSceneInitiative, resolveInitiativeActorReference, rewindSceneInitiativeTurn, setSceneInitiativeMode, setSceneSlotSide, startSceneInitiative, startNextSceneInitiativeRound, setSceneParticipantStatus, getSceneEncounterOutcome, pendingSceneSpecialActivations, subscribeInitiativeState, unclaimSceneInitiative, useSceneTurnAction, useSceneTurnManeuver } from "../initiative-service.js";
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
+function hasMagic54(actor){
+ try{return Boolean(game.genesysMagic?.getActorState(actor)?.canCastAny);}
+ catch{return false;}
+}
 const EXTRA_ACTIVATION_REMINDER_SETTING = "extraActivationReminder";
 const reminderSeen = new Set();
 let reminderOpen = false;
@@ -118,6 +133,13 @@ export async function maybePromptExtraActivationReminder() {
 }
 function participantContext(state, entry) {
     const actor = resolveInitiativeActorReference(entry.actorRef);
+    if(!game.user.isGM && (entry.side==='npc'||actor&&actor.system?.role!=='pc')){
+        const isActive=state.activeActorRef===entry.actorRef,acted=state.actedActorRefs.includes(entry.actorRef),status=entry.encounterStatus??'active';
+        return {actorRef:entry.actorRef,label:actor?localLabel(actor):game.genesysPresentation?.read(entry.actorRef).displayName??'Unknown figure',
+            portrait:picture(actor),waiting:!!entry.pendingRoll,done:acted&&!isActive,isActive,acted,pending:!acted&&!isActive,
+            side:'npc',sideNpc:true,sideLabel:'NPC',encounterActive:status==='active',encounterStatusLabel:status.toUpperCase(),
+            success:entry.success,advantage:entry.advantage,skillLabel:'Initiative'};
+    }
     const wounds = Number(actor?.system?.wounds?.value ?? 0);
     const role = normalizeActorRole(actor?.system?.role ?? entry.actorRole);
     const minionGroup = role === "minion" ? normalizeMinionGroup({
@@ -184,7 +206,8 @@ function participantContext(state, entry) {
     const extraActivation = activations.find((row) => row.isExtra) ?? null;
     return {
         actorRef: entry.actorRef,
-        label: entry.label,
+        bars26:bars(actor,game.user.isGM,threshold),portrait: picture(actor), waiting: Boolean(entry.pendingRoll), done: acted && !extraActivation?.available && !isActive,
+        label: actor?localLabel(actor):entry.side==="npc"?"Unknown figure":entry.label,
         side: entry.side,
         sidePc: entry.side === "pc",
         sideNpc: entry.side === "npc",
@@ -237,10 +260,12 @@ export class GenesysEncounterTracker extends HandlebarsApplicationMixin(Applicat
     static DEFAULT_OPTIONS = {
         id: "genesys-encounter-tracker",
         classes: ["genesys-vtt", "genesys-encounter-tracker"],
-        position: { width: 980, height: 720 },
+        position: { width: 775, height: 354 },
         window: { title: "Genesys Encounter", resizable: true },
         actions: {
             startEncounter: this.#startEncounter,
+            request20: async()=>{try{if(game.user.isGM)await game.desk20.requestEffect('combat')}catch(e){ui.notifications.warn(e.message)}},
+            mounted19: async()=>{if(game.user.isGM)await game.genesysMounts.openMountedCombat()},
             resetEncounter: this.#resetEncounter,
             endEncounter: this.#endEncounter,
             setModeSide: this.#setModeSide,
@@ -250,6 +275,9 @@ export class GenesysEncounterTracker extends HandlebarsApplicationMixin(Applicat
             markActed: this.#markActed,
             markUnacted: this.#markUnacted,
             openActor: this.#openActor,
+             conditions49:()=>reopenConditions49(),
+            potion50: this.#potion50,
+            magic54: this.#magic54,
             useAction: this.#useAction,
             useManeuver: this.#useManeuver,
             exchangeAction: this.#exchangeAction,
@@ -280,7 +308,7 @@ export class GenesysEncounterTracker extends HandlebarsApplicationMixin(Applicat
     async _prepareContext(options) {
         const context = await super._prepareContext(options);
         const state = readSceneInitiativeState();
-        const participants = state.entries.map((entry) => participantContext(state, entry));
+        const participants = sortInitiativeEntries(state.entries).map((entry) => participantContext(state, entry));
         const activeActor = state.activeActorRef ? resolveInitiativeActorReference(state.activeActorRef) : null;
         const activeActivation = state.activeActivationId
             ? state.activationEntitlements.find((row) => row.id === state.activeActivationId) ?? null
@@ -291,10 +319,17 @@ export class GenesysEncounterTracker extends HandlebarsApplicationMixin(Applicat
         const outcome = getSceneEncounterOutcome();
         const activeRefs = new Set(state.entries.filter((entry) => (entry.encounterStatus ?? "active") === "active").map((entry) => entry.actorRef));
         const activeRegularActivations = state.activationEntitlements.filter((row) => row.kind !== "gm-override" && activeRefs.has(row.actorRef));
+        const spectator=!isGM&&!state.entries.some(e=>e.side==='pc'&&activeRefs.has(e.actorRef)&&resolveInitiativeActorReference(e.actorRef)?.isOwner);
+        const joinOnly=spectator&&game.settings?.get?.('genesys-vtt','spectators19')===false;
         const pendingSpecials = pendingSceneSpecialActivations().filter((row) => row.kind === "extra");
         return {
             ...context,
+            effect22:isGM?game.desk20?.requestStatus?.('combat'):null,
+            spectator,joinOnly,
+            ownTurn:!!activeActor&&(isGM||activeActor.isOwner&&state.entries.some(e=>e.actorRef===state.activeActorRef&&e.side==='pc')),
             isGM,
+            magic54: state.status==='active'&&activeActor&&(isGM||activeActor.isOwner&&state.entries.some(e=>e.actorRef===state.activeActorRef&&e.side==='pc'))&&hasMagic54(activeActor),
+            potion50: state.status==='active'&&activeActor&&(isGM||activeActor.isOwner&&state.entries.some(e=>e.actorRef===state.activeActorRef&&e.side==='pc'))?potionView50(activeActor,canvas.scene):null,
             recovery: isGM ? getTurnRecovery(state,activeActor,canvas.scene) : null,
             state,
             collecting: state.status === "collecting",
@@ -318,7 +353,7 @@ export class GenesysEncounterTracker extends HandlebarsApplicationMixin(Applicat
             nextRound: state.round + 1,
             turnNumber: state.turnNumber,
             totalTurns: isGM ? Math.max(1, activeRegularActivations.length) : Math.max(1, participants.filter((row) => row.encounterActive).length),
-            activeActorLabel: state.activeActorLabel || "Awaiting claim",
+            activeActorLabel: activeActor?localLabel(activeActor):"Awaiting claim",
             hasActiveActor: Boolean(state.activeActorRef),
             activeActorRef: state.activeActorRef,
             activeActivationLabel: activeActivation?.sourceLabel ?? "Activation",
@@ -328,8 +363,8 @@ export class GenesysEncounterTracker extends HandlebarsApplicationMixin(Applicat
             activeManeuverBlocked: Boolean(state.activeActorRef && !activeManeuverEligibility.allowed),
             activeActionBlockedReason: activeActionEligibility.reason,
             activeManeuverBlockedReason: activeManeuverEligibility.reason,
-            canUseAction: Boolean(state.activeActorRef && activeActionEligibility.allowed),
-            canUseManeuver: Boolean(state.activeActorRef && activeManeuverEligibility.allowed),
+            canUseAction: Boolean(state.activeActorRef && canControlActor(activeActor) && activeActionEligibility.allowed),
+            canUseManeuver: Boolean(state.activeActorRef && canControlActor(activeActor) && activeManeuverEligibility.allowed),
             canExchangeAction: Boolean(state.activeActorRef && activeManeuverEligibility.allowed && activeActionEligibility.allowed),
             maneuverLimit: activeActor?(getActorConditionRules(activeActor).maxManeuvers??2):2,
             slots: state.slots.map((slot, index) => ({
@@ -344,6 +379,12 @@ export class GenesysEncounterTracker extends HandlebarsApplicationMixin(Applicat
     }
     async _onRender(context, options) {
         await super._onRender(context, options);
+        bindStrip(this.element);
+        const live=readSceneInitiativeState();
+        if(live.activeActorRef)mount30(this.element,live,resolveInitiativeActorReference(live.activeActorRef),requestMelee30);
+        if(game.genesysPrivateAttack)void mountPrivate29(this.element,game.genesysPrivateAttack);
+        const strip=this.element.querySelector('.gv-strip'),active=strip?.querySelector('.current');
+        if(active)strip.scrollLeft=Math.max(0,active.getBoundingClientRect().left-strip.getBoundingClientRect().left-strip.clientWidth/2+45);
         if (!this.#unsubscribe)
             this.#unsubscribe = subscribeInitiativeState(() => { if (this.rendered)
                 void this.render({ force: true }); });
@@ -374,7 +415,12 @@ export class GenesysEncounterTracker extends HandlebarsApplicationMixin(Applicat
         }
     }
     static async #resetEncounter() { await resetSceneInitiative(); }
-    static async #endEncounter() { await endSceneInitiativeEncounter(); }
+    static async #endEncounter() {
+        if(!game.user.isGM||!await foundry.applications.api.DialogV2.confirm({window:{title:'End encounter'},content:'<p>Close the encounter for everyone and offer strain recovery?</p>',rejectClose:false}))return;
+        await endSceneInitiativeEncounter();
+        const roster=game.genesysEncounterRecovery?.recoveryRoster?.();
+        if(roster?.ready&&roster.rows?.some(r=>!r.done))await game.desk20?.afterCombat();
+    }
     static async #setModeSide() {
         try {
             await setSceneInitiativeMode("side-slots");
@@ -420,6 +466,37 @@ export class GenesysEncounterTracker extends HandlebarsApplicationMixin(Applicat
     }
     static async #openActor(_event, target) {
         resolveInitiativeActorReference(GenesysEncounterTracker.actorRefFromTarget(target))?.sheet?.render?.(true);
+    }
+    static async #magic54(){
+      try{
+        const scene=canvas.scene,state=readSceneInitiativeState(scene),actor=resolveInitiativeActorReference(state.activeActorRef);
+        if(!actor||(!game.user.isGM&&(!actor.isOwner||!state.entries.some(e=>e.actorRef===state.activeActorRef&&e.side==='pc'))))throw Error('Not your active turn.');
+        if(!game.genesysMagic?.getActorState(actor)?.canCastAny)throw Error('No cast-ready magic skill.');
+        const check=()=>{
+          const now=readSceneInitiativeState(scene);
+          if(canvas.scene!==scene||now.status!=='active'||now.activeActorRef!==state.activeActorRef||now.activeActivationId!==state.activeActivationId||now.round!==state.round)throw Error('Encounter turn changed. Reopen Magic.');
+          const eligibility=getSceneTurnActionEligibility(actor,'action',scene);
+          if(!eligibility.allowed)throw Error(eligibility.reason);
+        };
+        check();
+        game.genesysMagicComposer.book(actor,{check});
+      }catch(error){ui.notifications.warn(String(error.message??error));}
+    }
+    static async #potion50(){
+      try{
+       const scene=canvas.scene,state=readSceneInitiativeState(scene),actor=resolveInitiativeActorReference(state.activeActorRef),view=potionView50(actor,scene);
+       if(!view||!view.available)return;
+       if(view.resume){await drinkPotion50(actor,{resume:true},scene);return;}
+       const items=potionOptions50(actor),revision=painkillerState(actor).revision;
+       let id=items[0]?.id;
+       if(items.length>1){
+        const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+        id=await foundry.applications.api.DialogV2.wait({window:{title:'Health Potion'},content:'<p>One Maneuver - heals up to '+potionNext50(actor)+' wounds.</p><select name="dose">'+items.map(i=>'<option value="'+esc(i.id)+'">'+esc(i.name)+' ('+i.system.quantity+')</option>').join('')+'</select>',buttons:[{action:'drink',label:'Drink',callback:(_e,_b,d)=>d.element.querySelector('[name=dose]').value},{action:'cancel',label:'Cancel',callback:()=>null}],rejectClose:false});
+       }
+       if(!id)return;
+       if(canvas.scene!==scene||readSceneInitiativeState(scene).revision!==state.revision)throw Error('Encounter changed. Reopen the potion control.');
+       await drinkPotion50(actor,{itemId:id,revision},scene);
+      }catch(error){ui.notifications.warn(error.message);}
     }
     static async #useAction() {
         const state = readSceneInitiativeState();
@@ -577,17 +654,20 @@ export class GenesysEncounterTracker extends HandlebarsApplicationMixin(Applicat
             added += 1;
         }
         if (added)
-            ui?.notifications?.info?.(`Added ${added} participant${added === 1 ? "" : "s"} with manual initiative 0/0.`);
+            ui?.notifications?.info?.(`Added ${added} participant${added === 1 ? "" : "s"} for initiative.`);
     }
     static async #removeParticipant(_event, target) {
         if (!game?.user?.isGM)
             return;
         const ref = GenesysEncounterTracker.actorRefFromTarget(target);
-        if (ref)
+        if (ref && (!target.classList.contains("remove26")||readSceneInitiativeState().status==="collecting"))
             await removeSceneInitiativeParticipant(ref);
     }
 }
-export function openEncounterTracker() {
+export function openEncounterTracker(announce=true) {
+    const scene=globalThis.canvas?.scene;
+    if(announce&&game.user.isGM&&scene?.setFlag&&readSceneInitiativeState(scene).status==='collecting')
+        void scene.setFlag('genesys-vtt','prepare18',String(Date.now())).catch(e=>ui.notifications.warn(e.message));
     if (!trackerApp)
         trackerApp = new GenesysEncounterTracker();
     void trackerApp.render({ force: true });
@@ -599,5 +679,8 @@ export function getEncounterTracker() {
 //# sourceMappingURL=encounter-tracker.js.map
 
 Hooks.on('updateActor',actor=>{
-    if(trackerApp?.rendered && readSceneInitiativeState().activeActorRef===actor.uuid)void trackerApp.render({force:true});
+    if(trackerApp?.rendered && readSceneInitiativeState().entries.some(e=>e.actorRef===actor.uuid||resolveInitiativeActorReference(e.actorRef)===actor))void trackerApp.render({force:true});
 });
+setupPrompts(getEncounterTracker,openEncounterTracker);
+
+for(const event of ['createItem','updateItem','deleteItem'])Hooks.on(event,item=>{if(trackerApp?.rendered&&item.parent?.uuid===readSceneInitiativeState().activeActorRef)void trackerApp.render({force:true});});

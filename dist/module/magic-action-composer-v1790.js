@@ -1,6 +1,13 @@
+import {field32} from './visibility32.js';
+import {mayUseSpellbook,saveSpell} from './spellbook54.js';
+import {openBook54,closeBook54} from './spellbook-ui54.js';
+import {getSceneTurnActionEligibility} from './initiative-service.js';
+import {validateAttackRange} from '../domain/magic/range49.js';
+import {evaluateActorVoluntaryStrainCost} from './adversary-service.js';
 const SYSTEM_ID = "genesys-vtt";
-const VERSION = "0.0.1822";
+const VERSION = "0.1.2050-qa.2";
 let activeComposer = null;
+
 
 function esc(value) {
   return String(value ?? "")
@@ -12,6 +19,11 @@ function esc(value) {
 }
 
 function actorForRoot(root) {
+  const uuid=root?.dataset?.walletUuid;
+  if(uuid){
+    const actor=globalThis.fromUuidSync?.(uuid)??Array.from(globalThis.canvas?.tokens?.placeables??[]).map(t=>t.actor).find(a=>a?.uuid===uuid)??Array.from(game.actors??[]).find(a=>a?.uuid===uuid);
+    return mayUseSpellbook(actor)?actor:null;
+  }
   const actorId = String(root?.dataset?.actorId ?? "");
   if (actorId && game?.actors?.get?.(actorId)) return game.actors.get(actorId);
   const name = String(root?.dataset?.actorName ?? "").trim();
@@ -31,8 +43,8 @@ function makeMagicSection(actor, state) {
   const minionBlocked = Boolean(state.adversary?.roleMinion);
   section.innerHTML = `
     <div class="genesys-panel-banner genesys-magic-actions-banner">
-      <div><h2>Magic Actions</h2><p>Build a spell from live skill access, effects, difficulty, and implements.</p></div>
-      <button type="button" class="genesys-primary-action" data-open-magic-composer ${!castable.length || minionBlocked ? "disabled" : ""}><i class="fa-solid fa-wand-magic-sparkles"></i> Compose Spell</button>
+      <div><h2>Spellbook</h2></div>
+      <button type="button" class="genesys-primary-action" data-open-magic-composer ${!castable.length || minionBlocked ? "disabled" : ""}><i class="fa-solid fa-book-open"></i> Open Spellbook</button>
     </div>
     ${rows ? `<div class="genesys-magic-skill-chips">${rows}</div>` : '<p class="genesys-empty-row">No cast-ready magic skill on this Actor.</p>'}
     ${minionBlocked ? '<p class="genesys-magic-inline-warning">Core Minions cannot voluntarily suffer the strain required to perform standard magic actions.</p>' : ""}`;
@@ -46,7 +58,7 @@ function ensureMagicSections() {
       ?? root.querySelector("[data-genesys-tab-panel='actions'] .genesys-actions-column-right");
     if (!column || column.querySelector("[data-genesys-magic-actions]")) continue;
     const actor = actorForRoot(root);
-    if (!actor) continue;
+    if (!mayUseSpellbook(actor)) continue;
     let state;
     try { state = game.genesysMagic.getActorState(actor); }
     catch { continue; }
@@ -62,41 +74,41 @@ function compatibleEffects(actionDef, skillId) {
 function defaultImplementId(state, skillId) {
   const rows = state.implements ?? [];
   if (skillId === "runes") {
-    return rows.find((entry) => entry.tags?.includes("runebound-shard") && entry.equipped)?.id
-      ?? rows.find((entry) => entry.tags?.includes("runebound-shard"))?.id
-      ?? "";
+    return rows.find((entry) => entry.tags?.includes("runebound-shard"))?.id ?? "";
   }
-  return rows.find((entry) => entry.equipped)?.id ?? "";
+  return "";
 }
 
 function composerMarkup(session) {
   return `<div class="genesys-magic-composer-shell">
     <header class="genesys-magic-composer-header">
-      <div><strong>Magic Action Composer</strong><small>${esc(session.actor.name)} · ${esc(session.state.settingId || "Genesys")}</small></div>
+      <div><strong>${session.quick?"Cast Spell":"Spell Builder"}</strong><small>${esc(session.actor.name)} · ${esc(session.state.settingId || "Genesys")}</small></div>
       <button type="button" data-magic-close aria-label="Close">×</button>
     </header>
     <div class="genesys-magic-composer-main">
       <section class="genesys-magic-composer-setup">
+        <div class="spell54-identity"><label>Spell name<input data-spell54-name maxlength="96" placeholder="Name (required to save)" value="${esc(session.name)}"></label><label>Description<input data-spell54-description maxlength="600" placeholder="Optional narrative description" value="${esc(session.description)}"></label></div>
         <div class="genesys-magic-composer-selects">
           <label>Magic Skill<select data-magic-skill></select></label>
           <label>Magic Action<select data-magic-action></select></label>
           <label>Implement<select data-magic-implement></select></label>
         </div>
         <div class="genesys-magic-action-summary" data-magic-action-summary></div>
-        <div class="genesys-magic-effects-heading"><div><strong>Additional Effects</strong><span>Select effects before rolling. Range may be added more than once.</span></div><button type="button" data-magic-clear-effects>Clear Effects</button></div>
-        <div class="genesys-magic-effects-grid" data-magic-effects></div>
+        <details class="spell54-effects" ${session.quick?'':'open'}><summary>Additional Effects <span data-spell54-count></span></summary>
+        <div class="genesys-magic-effects-heading"><button type="button" data-magic-clear-effects>Clear effects</button></div>
+        <div class="genesys-magic-effects-grid" data-magic-effects></div></details>
       </section>
       <aside class="genesys-magic-composer-sidebar">
         <div class="genesys-magic-difficulty-card">
           <span>Final Difficulty</span><strong data-magic-difficulty>—</strong><small data-magic-difficulty-breakdown>Choose a spell.</small>
         </div>
-        <div class="genesys-magic-roll-preview" data-magic-roll-preview></div>
+        ${field32()}<div class="genesys-magic-roll-preview" data-magic-roll-preview></div>
         <div class="genesys-magic-validation" data-magic-validation></div>
       </aside>
     </div>
     <footer class="genesys-magic-composer-footer">
       <div><strong>Magic Cost</strong><span data-magic-cost>2 strain</span></div>
-      <div><button type="button" data-magic-close>Cancel</button><button type="button" class="genesys-primary-action" data-magic-roll><i class="fa-solid fa-dice"></i> Roll Spell</button></div>
+      <div><button type="button" data-magic-close>Cancel</button><button type="button" data-spell54-save>${session.editId?'Save changes':session.quick&&session.name?'Save as copy':'Save spell'}</button><button type="button" class="genesys-primary-action" data-magic-roll><i class="fa-solid fa-dice"></i> Cast spell</button></div>
     </footer>
   </div>`;
 }
@@ -128,12 +140,11 @@ function populateActionSelect(session) {
 
 function populateImplementSelect(session) {
   const select = session.dialog.querySelector("[data-magic-implement]");
-  const rows = session.state.implements ?? [];
+  const rows = (session.state.implements ?? []).filter(entry=>session.skillId==="runes"?entry.tags?.includes("runebound-shard"):!entry.tags?.includes("runebound-shard"));
   select.innerHTML = `<option value="">No implement</option>${rows.map((item) => `<option value="${esc(item.id)}">${esc(item.name)}${item.equipped ? " · Equipped" : ""}</option>`).join("")}`;
-  if (session.skillId === "runes" && !rows.some((entry) => entry.id === session.implementId && entry.tags?.includes("runebound-shard"))) {
-    session.implementId = defaultImplementId(session.state, session.skillId);
+  if (session.implementId && !rows.some(entry=>entry.id===session.implementId)) {
+    const option=document.createElement("option");option.value=session.implementId;option.textContent="Unavailable implement - choose again";select.append(option);
   }
-  if (!rows.some((entry) => entry.id === session.implementId)) session.implementId = defaultImplementId(session.state, session.skillId);
   select.value = session.implementId;
 }
 
@@ -148,6 +159,7 @@ function renderEffects(session) {
   const container = session.dialog.querySelector("[data-magic-effects]");
   const actionDef = selectedAction(session);
   const effects = compatibleEffects(actionDef, session.skillId);
+  session.dialog.querySelector('[data-spell54-count]').textContent=Object.values(session.effects).filter(n=>n>0).length?'· '+Object.values(session.effects).filter(n=>n>0).length+' selected':'';
   if (!effects.length) {
     container.innerHTML = '<p class="genesys-empty-row">This action has no structured additional-effect list.</p>';
     return;
@@ -155,9 +167,9 @@ function renderEffects(session) {
   container.innerHTML = effects.map((entry) => {
     const count = Number(session.effects[entry.id] ?? 0);
     if (entry.repeatable) {
-      return `<article class="genesys-magic-effect-card ${count ? "selected" : ""}" data-magic-effect-card="${esc(entry.id)}"><div><strong>${esc(entry.label)}</strong><span>+${entry.difficulty} difficulty each</span></div><p>${esc(entry.summary)}</p><div class="genesys-magic-effect-stepper"><button type="button" data-magic-effect-minus="${esc(entry.id)}" ${count <= 0 ? "disabled" : ""}>−</button><b>${count}</b><button type="button" data-magic-effect-plus="${esc(entry.id)}" ${count >= entry.maxCount ? "disabled" : ""}>+</button></div></article>`;
+      return `<article class="genesys-magic-effect-card ${count ? "selected" : ""}" data-magic-effect-card="${esc(entry.id)}" title="${esc(entry.summary)}"><div><strong>${esc(entry.label)}</strong><span>+${entry.difficulty} each</span></div><div class="genesys-magic-effect-stepper"><button type="button" aria-label="Remove ${esc(entry.label)}" data-magic-effect-minus="${esc(entry.id)}" ${count <= 0 ? "disabled" : ""}>-</button><b>${count}</b><button type="button" aria-label="Add ${esc(entry.label)}" data-magic-effect-plus="${esc(entry.id)}" ${count >= entry.maxCount ? "disabled" : ""}>+</button></div></article>`;
     }
-    return `<button type="button" class="genesys-magic-effect-card genesys-magic-effect-toggle ${count ? "selected" : ""}" data-magic-effect-toggle="${esc(entry.id)}"><div><strong>${esc(entry.label)}</strong><span>+${entry.difficulty} difficulty</span></div><p>${esc(entry.summary)}</p><i class="fa-solid ${count ? "fa-circle-check" : "fa-circle"}"></i></button>`;
+    return `<button type="button" class="genesys-magic-effect-card genesys-magic-effect-toggle ${count ? "selected" : ""}" data-magic-effect-toggle="${esc(entry.id)}" aria-pressed="${!!count}" title="${esc(entry.summary)}"><div><strong>${esc(entry.label)}</strong><span>+${entry.difficulty} difficulty</span></div><i class="fa-solid ${count ? "fa-circle-check" : "fa-circle"}"></i></button>`;
   }).join("");
   if(session.state.npcMagic?.elemental&&session.skillId==='arcana'){
     const selected=effects.filter(e=>Number(session.effects[e.id])>0);
@@ -177,6 +189,7 @@ function specification(session) {
 }
 
 function renderPrepared(session) {
+  const save=session.dialog.querySelector('[data-spell54-save]');
   const diff = session.dialog.querySelector("[data-magic-difficulty]");
   const breakdown = session.dialog.querySelector("[data-magic-difficulty-breakdown]");
   const preview = session.dialog.querySelector("[data-magic-roll-preview]");
@@ -185,27 +198,45 @@ function renderPrepared(session) {
   try {
     const prepared = game.genesysMagic.prepare(session.actor, specification(session));
     session.prepared = prepared;
+    session.dialog.querySelector("[data-magic-cost]").textContent=prepared.magicCostStrain+" strain";
     diff.textContent = String(prepared.totalDifficulty);
     const reduction = prepared.implementMods?.difficultyReduction ?? 0;
     const innate=(prepared.npcMods?.effectReduction??0)+(prepared.npcMods?.difficultyReduction??0);
     breakdown.textContent = `Base ${prepared.action.baseDifficulty} + Effects ${prepared.rawEffectDifficulty}${reduction ? ` − Implement ${reduction}` : ""}${innate?` − Innate ${innate}`:""}`;
     const effects = prepared.selected.length ? prepared.selected.map((entry) => `${entry.effect.label}${entry.count > 1 ? ` ×${entry.count}` : ""}`).join(" · ") : "No additional effects";
-    preview.innerHTML = `<div><strong>${esc(prepared.skill.label)} · ${esc(prepared.action.label)}</strong><span>${esc(effects)}</span></div><div><strong>Pool</strong><span>${prepared.pool.proficiency ?? 0} Proficiency · ${prepared.pool.ability ?? 0} Ability · ${prepared.pool.difficulty ?? 0} Difficulty · ${prepared.pool.challenge ?? 0} Challenge${prepared.pool.boost ? ` · ${prepared.pool.boost} Boost` : ""}</span></div>${prepared.attackBaseDamage !== null ? `<div><strong>Attack Base Damage</strong><span>${prepared.attackBaseDamage} + uncancelled Success</span></div>` : ""}${prepared.implement ? `<div><strong>Implement</strong><span>${esc(prepared.implement.name)}</span></div>` : ""}`;
+    preview.innerHTML = `<div><strong>${esc(prepared.skill.label)} · ${esc(prepared.action.label)}</strong><span>${esc(effects)}</span></div><div><strong>Pool</strong><span>${prepared.pool.proficiency ?? 0} Proficiency · ${prepared.pool.ability ?? 0} Ability · ${prepared.pool.difficulty ?? 0} Difficulty · ${prepared.pool.challenge ?? 0} Challenge${prepared.pool.boost ? ` · ${prepared.pool.boost} Boost` : ""}${prepared.pool.setback ? ` / ${prepared.pool.setback} Setback` : ""}</span></div>${prepared.attackBaseDamage !== null ? `<div><strong>Attack Base Damage</strong><span>${prepared.attackBaseDamage} + uncancelled Success</span></div>` : ""}${prepared.implement ? `<div><strong>Implement</strong><span>${esc(prepared.implement.name)}</span></div>` : ""}`;
     validation.innerHTML = prepared.implementMods?.notes?.length ? prepared.implementMods.notes.map((note) => `<span class="genesys-magic-valid"><i class="fa-solid fa-circle-check"></i>${esc(note)}</span>`).join("") : '<span class="genesys-magic-valid"><i class="fa-solid fa-circle-check"></i>Spell is legal and ready to roll.</span>';
     if(prepared.npcMods?.notes?.length)validation.insertAdjacentHTML('beforeend',prepared.npcMods.notes.map(note=>`<span class="genesys-magic-valid">${esc(note)}</span>`).join(''));
-    roll.disabled = false;
+    if(prepared.manualNotes?.length)validation.insertAdjacentHTML('beforeend',prepared.manualNotes.map(note=>'<span class="genesys-magic-valid">'+esc(note)+'</span>').join(''));
+    const eligibility=getSceneTurnActionEligibility(session.actor,'action');
+    roll.disabled=!eligibility.allowed||!game.genesysMagicResolution;
+    save.disabled=false;
+    const range=session.dialog.querySelector('[data-magic-range]');
+    if(prepared.action.id==='attack'&&range){
+      try{validateAttackRange(prepared,range.value);}
+      catch(error){roll.disabled=true;validation.insertAdjacentHTML('beforeend','<span class="genesys-magic-invalid">'+esc(error.message)+'</span>');}
+    }
+    const extra=eligibility.outsideEncounter?0:(game.genesysCriticalLifecycle?.actionStrain?.(session.actor)??0);
+    const costCheck=evaluateActorVoluntaryStrainCost(session.actor,prepared.magicCostStrain+extra);
+    if(!costCheck.allowed){roll.disabled=true;validation.insertAdjacentHTML('beforeend','<span class="genesys-magic-invalid">'+esc(costCheck.reason||'Insufficient Strain capacity')+'</span>');}
+    if(!eligibility.allowed)validation.insertAdjacentHTML('beforeend','<span class="genesys-magic-invalid">'+esc(eligibility.reason)+'</span>');
+    const dice=Object.entries({proficiency:'yellow',ability:'green',boost:'blue',difficulty:'purple',challenge:'red',setback:'black'}).flatMap(([kind,color])=>Array.from({length:Math.max(0,Number(prepared.pool[kind])||0)},()=>'<i class="spell54-die '+color+'" title="'+kind+'"></i>')).join('');
+    preview.insertAdjacentHTML('afterbegin','<div class="spell54-pool" aria-label="Current base dice pool">'+dice+'</div>');
   }
   catch (error) {
     session.prepared = null;
+    session.dialog.querySelector("[data-magic-cost]").textContent="-";
     diff.textContent = "—";
     breakdown.textContent = "Spell is not ready.";
     preview.innerHTML = "";
     validation.innerHTML = `<span class="genesys-magic-invalid"><i class="fa-solid fa-triangle-exclamation"></i>${esc(error?.message ?? error)}</span>`;
     roll.disabled = true;
+    save.disabled=true;
   }
 }
 
 function refreshComposer(session, { resetEffects = false, resetAction = false } = {}) {
+  session.state=game.genesysMagic.getActorState(session.actor);
   if (resetAction) session.actionId = "";
   if (resetEffects) session.effects = {};
   populateSkillSelect(session);
@@ -271,38 +302,16 @@ function wireComposer(session) {
       return;
     }
     const roll = event.target.closest?.("[data-magic-roll]");
-    if (roll) {
-      event.preventDefault();
-      roll.disabled = true;
-      const original = roll.innerHTML;
-      roll.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Rolling…';
-      try {
-        await game.genesysMagic.roll(session.actor, specification(session));
-        session.state = game.genesysMagic.getActorState(session.actor);
-        ui?.notifications?.info?.(`${session.actor.name}: ${selectedAction(session)?.label ?? "Magic"} rolled; magic cost applied.`);
-        renderPrepared(session);
-      }
-      catch (error) {
-        console.error(`${SYSTEM_ID} | Magic Composer roll failed`, error);
-        ui?.notifications?.error?.(String(error?.message ?? error));
-        renderPrepared(session);
-      }
-      finally {
-        roll.innerHTML = original;
-        if (session.prepared) roll.disabled = false;
-      }
-    }
+    if (roll) {event.preventDefault();ui.notifications.warn('Magic resolution unavailable. Reopen this window.');}
   });
-
   dialog.addEventListener("close", () => {
     if (activeComposer === session) activeComposer = null;
     dialog.remove();
   });
 }
 
-export function openMagicComposer(actor) {
-  if (!actor || !game?.genesysMagic) return null;
-  if (activeComposer?.dialog?.open) activeComposer.dialog.close();
+export function openMagicComposer(actor,{target,check,preset,editId,quick=!!preset}={}) {
+  if (!mayUseSpellbook(actor) || !game?.genesysMagic) return null;
   const state = game.genesysMagic.getActorState(actor);
   const firstSkill = state.skills.find((entry) => entry.canCast && entry.actions.length);
   if (!firstSkill) {
@@ -315,13 +324,33 @@ export function openMagicComposer(actor) {
     actor,
     state,
     dialog,
+    quick,editId,name:preset?.name??'',description:preset?.description??'',source:preset?.source??'Custom',
     skillId: firstSkill.id,
     actionId: firstSkill.actions[0] ?? "",
     implementId: defaultImplementId(state, firstSkill.id),
     effects: {},
     prepared: null
   };
+  if(preset){
+   if(!state.skills.some(s=>s.id===preset.skillId&&s.canCast&&s.actions.includes(preset.actionId)))throw Error('Spell is no longer available.');
+   Object.assign(session,{skillId:preset.skillId,actionId:preset.actionId,effects:{...preset.effects},implementId:preset.implementId??defaultImplementId(state,preset.skillId),firstEffectId:preset.firstEffectId});
+  }
+  closeBook54();
+  if(activeComposer?.dialog?.open)activeComposer.dialog.close();
+  dialog.caster26=actor;dialog.target26=target;dialog.check26=check;dialog.refresh54=()=>renderPrepared(session);
   dialog.innerHTML = composerMarkup(session);
+  const save=dialog.querySelector('[data-spell54-save]');
+  save.onclick=async()=>{
+    if(save.disabled)return;
+    save.disabled=true;
+    try{
+     if(!session.prepared)throw Error('Choose a valid spell.');
+     const name=dialog.querySelector('[data-spell54-name]').value;
+     await saveSpell(actor,{name,description:dialog.querySelector('[data-spell54-description]').value,source:session.source,...specification(session)},{editId});
+     ui.notifications.info('Saved '+name);
+     dialog.close();openSpellbook(actor,{target,check});
+    }catch(err){ui.notifications.warn(err.message);renderPrepared(session);}
+  };
   document.body.append(dialog);
   wireComposer(session);
   refreshComposer(session);
@@ -330,6 +359,10 @@ export function openMagicComposer(actor) {
   return session;
 }
 
+export function openSpellbook(actor,options={}){
+  if(activeComposer?.dialog?.open)activeComposer.dialog.close();
+  return openBook54(actor,openMagicComposer,options);
+}
 document.addEventListener("click", (event) => {
   const button = event.target.closest?.("[data-open-magic-composer]");
   if (!button) return;
@@ -337,14 +370,20 @@ document.addEventListener("click", (event) => {
   event.stopPropagation();
   const root = button.closest("[data-genesys-sheet-tabs]");
   const actor = actorForRoot(root);
-  if (actor) openMagicComposer(actor);
+  if (actor) openSpellbook(actor);
 });
 
 Hooks.once("ready", () => {
-  Object.defineProperty(game, "genesysMagicComposer", { configurable: true, value: Object.freeze({ open: openMagicComposer }) });
+  Object.defineProperty(game, "genesysMagicComposer", { configurable: true, value: Object.freeze({ open: openMagicComposer, book:openSpellbook }) });
   ensureMagicSections();
+  const refreshActor=(actor)=>{
+    if(activeComposer?.dialog?.open&&actor?.uuid===activeComposer.actor.uuid)refreshComposer(activeComposer);
+  };
+  Hooks.on('updateActor',refreshActor);
+  for(const name of ['createItem','updateItem','deleteItem'])Hooks.on(name,item=>refreshActor(item.parent));
   const observer = new MutationObserver(() => ensureMagicSections());
   observer.observe(document.body, { childList: true, subtree: true });
   console.log(`${SYSTEM_ID} | ${VERSION} Magic Action Composer ready`);
 });
 import { GenesysUiObserver as MutationObserver } from "./ui-mount-coordinator-v1812.js";
+

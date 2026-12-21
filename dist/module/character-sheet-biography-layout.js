@@ -37,10 +37,10 @@ function makeMotivationRow(label, name, value, editable) {
     const title = document.createElement("span");
     title.textContent = label;
     const input = document.createElement("textarea");
-    input.rows = 2;
+    input.rows = 1;
     input.name = name;
     input.value = String(value ?? "");
-    input.placeholder = label;
+    input.placeholder = {"strength": "What personal quality helps you overcome a challenge?", "flaw": "What habit or weakness gets you into trouble?", "desire": "What do you want more than anything, and why?", "fear": "What are you most afraid of losing or facing?", "notes": "Where did you come from? Describe a turning point or someone who matters to you."}[label.toLowerCase()] ?? label;
     input.disabled = !editable;
     row.append(title, input);
     return row;
@@ -95,7 +95,7 @@ function buildHeroicMotivation(actor) {
 
     const motivationPanel = document.createElement("section");
     motivationPanel.className = "genesys-fantasy-panel genesys-ornate-panel genesys-v1752-motivation-panel";
-    motivationPanel.append(createPanelBanner("Motivation", "Strength / Flaw / Desire / Fear"));
+    motivationPanel.append(createPanelBanner("Motivation"));
     const list = document.createElement("div");
     list.className = "genesys-v1752-motivation-list";
     const motivation = actor?.system?.motivations ?? {};
@@ -155,8 +155,14 @@ function buildConditionsDropdown(conditionsPanel) {
         heading.className = "genesys-biography-dropdown-heading";
         heading.textContent = "Active Conditions";
         body.append(heading);
-        for (const row of activeRows)
-            body.append(row);
+        for (const row of activeRows){
+            const entry=document.createElement('div');
+            entry.className='condition43';
+            const remove=document.createElement('button');
+            remove.type='button';remove.dataset.action='removeCondition';remove.dataset.conditionStateId=row.dataset.state43;
+            remove.textContent='Remove';
+            entry.append(row,remove);body.append(entry);
+        }
     }
     else {
         const empty = document.createElement("p");
@@ -171,12 +177,11 @@ function buildConditionsDropdown(conditionsPanel) {
         addHeading.textContent = "Add Condition";
         body.append(addHeading, quickGrid);
     }
-    const manage = document.createElement("button");
-    manage.type = "button";
-    manage.className = "genesys-biography-manage-button";
-    manage.dataset.openTab = "effects";
-    manage.textContent = "Manage Effects";
-    body.append(manage);
+    const hints={prone:'Stand up with a maneuver.',immobilized:'No maneuvers.',staggered:'No actions.',disoriented:'Add a Setback to checks.',fear:'Check the fear effect with your GM.'};
+    for(const el of body.querySelectorAll('[data-condition-id],.genesys-condition-active')){
+        const key=el.dataset.conditionId||el.textContent.split('·')[0].replace('●','').trim().toLowerCase();
+        if(hints[key])el.title=hints[key];
+    }
     return { body, count: activeRows.length };
 }
 
@@ -188,12 +193,22 @@ function buildCriticalDropdown(conditionsPanel) {
     summary.className = "genesys-biography-critical-summary";
     summary.textContent = count > 0 ? `${count} unresolved Critical ${count === 1 ? "Injury" : "Injuries"}.` : "No unresolved Critical Injuries.";
     body.append(summary);
-    const manage = document.createElement("button");
-    manage.type = "button";
-    manage.className = "genesys-biography-manage-button";
-    manage.dataset.openTab = "effects";
-    manage.textContent = count > 0 ? "View Critical Injuries" : "Open Effects";
-    body.append(manage);
+    const sheet=conditionsPanel?.closest('[data-genesys-sheet-tabs]');
+    for(const entry of sheet?.querySelectorAll('.genesys-critical-list [data-critical-id]')??[]){
+        const detail=document.createElement('details'),head=document.createElement('summary');
+        detail.className='injury43';
+        detail.dataset.criticalId=entry.dataset.criticalId;
+        head.textContent=entry.querySelector('strong')?.textContent+' '+(entry.querySelector('span')?.textContent??'');
+        detail.append(head);
+        for(const row of entry.querySelectorAll('small,button[data-action]'))detail.append(row.cloneNode(true));
+        body.append(detail);
+    }
+    const panel=sheet?.querySelector('.genesys-critical-panel');
+    const burn=panel?.querySelector('.burn47');if(burn)body.prepend(burn.cloneNode(true));
+    const mod=panel?.querySelector('.genesys-sheet-chip');
+    if(mod)body.prepend(mod.cloneNode(true));
+    const controls=panel?.querySelector('.genesys-v15-advanced');
+    if(game.user.isGM&&controls){const copy=controls.cloneNode(true);copy.className='manual44';body.append(copy)}
     return { body, count };
 }
 
@@ -224,6 +239,19 @@ function buildInitiativeStatus(initiativePanel) {
     if (rollButton)
         controls.append(rollButton);
     status.append(icon, label, controls);
+    if(!game.user?.isGM){
+        skillSelect?.remove();
+        if (rollButton) {
+            rollButton.textContent = "Join";
+            rollButton.dataset.action = "joinPopcorn";
+            rollButton.style.gridColumn = "1 / -1";
+        } else {
+            const info = document.createElement("small");
+            info.style.gridColumn = "1 / -1";
+            info.textContent = initiativePanel?.querySelector("p strong")?.textContent || "No active encounter";
+            controls.append(info);
+        }
+    }
     if (game?.user?.isGM) {
         const gmDetails = document.createElement("details");
         gmDetails.className = "genesys-biography-gm-initiative";
@@ -258,6 +286,11 @@ function buildBiographyStatusBar(conditionsPanel, initiativePanel) {
 }
 
 function buildBiographyLayout(root) {
+    // Tome can mount after the first render. Reparent its controls, preserving all listeners.
+    const host = root?.closest(".window-content");
+    const storage = host?.querySelector(":scope > [data-at-sheet-storage]");
+    const equipment = root?.querySelector("[data-genesys-tab-panel='equipment']");
+    if (storage && equipment && !equipment.querySelector("[data-at-sheet-storage]")) equipment.prepend(storage);
     if (!root || root.dataset.genesysBiographyLayout === "true")
         return;
     const summaryPanel = root.querySelector("[data-genesys-tab-panel='summary']");
@@ -281,7 +314,7 @@ function buildBiographyLayout(root) {
 
     const storyPanel = document.createElement("section");
     storyPanel.className = "genesys-fantasy-panel genesys-ornate-panel genesys-biography-story";
-    storyPanel.append(createPanelBanner("Biography & Backstory", "Who this character is beyond the numbers."));
+    storyPanel.append(createPanelBanner("Biography & Backstory"));
     const storyFields = document.createElement("div");
     storyFields.className = "genesys-biography-fields";
     if (backgroundField) {
@@ -302,7 +335,7 @@ function buildBiographyLayout(root) {
 
     const layout = document.createElement("div");
     layout.className = "genesys-biography-layout genesys-biography-layout-wide";
-    layout.append(statusBar);
+    root.prepend(statusBar);
     if (actor)
         layout.append(buildHeroicMotivation(actor));
     layout.append(storyPanel);

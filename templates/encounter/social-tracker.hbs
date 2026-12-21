@@ -1,0 +1,24 @@
+<div class="gv-encounter">
+<section class="gv-pop">
+ <div class="title43"><i class="fa-solid fa-scale-balanced"></i> Social Encounter</div>
+ <div class="gv-strip">
+ {{#each participants}}
+ <div class="tile26"><button type="button" class="gv-token {{#if isActive}}current{{/if}} {{#if done}}spent{{/if}}" data-gv-turn="{{actorRef}}" title="{{label}} · {{status}}" {{#unless enabled}}disabled{{/unless}}>
+ {{{bars26}}}<img src="{{portrait}}" alt=""><strong>{{label}}</strong><small>{{status}}</small>{{{icons}}}
+ </button>{{#if ../isGM}}{{#if ../preparing}}<button type="button" class="remove26" data-op="remove" data-remove26="{{actorRef}}" title="Remove {{label}}">×</button>{{/if}}{{/if}}</div>
+ {{else}}<p>{{#if isGM}}Add participants with Search or Selected.{{else}}Join the social encounter.{{/if}}</p>{{/each}}
+ </div>
+ <div class="gv-turnline">
+ <strong>{{heading}}</strong>
+ {{#if isGM}}
+ <button type="button" data-op="request" data-effect22="social" title="{{effect22.title}}" {{#unless effect22.available}}disabled{{/unless}}><i class="fa-solid fa-dice"></i> Request</button>
+ <button type="button" data-op="search">＋ Search</button><button type="button" data-op="selected">Selected</button>
+ {{#if preparing}}<button type="button" data-op="start">Start</button>
+ {{else}}<button type="button" data-op="undo" {{#unless undo}}disabled{{/unless}}>↶ Undo</button>
+ {{#if finished}}<button type="button" data-op="next">Next round</button>{{/if}}{{/if}}
+ <button type="button" data-op="end">{{#if preparing}}Cancel{{else}}End Encounter{{/if}}</button>
+ {{else}}<button type="button" data-op="join">Join</button>{{/if}}
+ </div>
+ <div class="gv-turnline"><small>{{hint}}</small>{{#if canSpeak}}<button type="button" data-op="check">Social check</button>{{/if}}</div>
+</section>
+</div>

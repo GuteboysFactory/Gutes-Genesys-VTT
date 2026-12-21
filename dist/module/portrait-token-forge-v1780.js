@@ -25,7 +25,13 @@ function slug(value, fallback = "actor") {
   return out || fallback;
 }
 
+function tomeBuilder() {
+  const mod = globalThis.game?.modules?.get?.("adventurers-tome");
+  return mod?.active && typeof mod.api?.tokenBuilder?.open === "function" ? mod.api.tokenBuilder : null;
+}
+
 function actorForRoot(root) {
+  if (root?.genesysPortraitActor) return root.genesysPortraitActor;
   const actorId = String(root?.dataset?.actorId ?? "");
   if (actorId && game?.actors?.get?.(actorId)) return game.actors.get(actorId);
   const name = String(root?.dataset?.actorName ?? "").trim();
@@ -395,16 +401,24 @@ export function openPortraitTokenForge({ actor = null, wizardInput = null, wizar
 function ensureActorForgeButtons() {
   for (const root of document.querySelectorAll("[data-genesys-sheet-tabs]")) {
     const frame = root.querySelector(".genesys-portrait-frame");
-    if (!frame || frame.querySelector("[data-open-actor-art-forge]")) continue;
+    if (!frame) continue;
+    const existing = frame.querySelector("[data-open-actor-art-forge]");
     const actor = actorForRoot(root);
-    if (!canEditActor(actor)) continue;
-    const button = document.createElement("button");
+    if (!canEditActor(actor)) { existing?.remove(); continue; }
+    const tome = Boolean(tomeBuilder());
+    const label = tome ? "Token Builder" : "Portrait & Token Forge";
+    if (existing?.title === label) continue;
+    const button = existing ?? document.createElement("button");
     button.type = "button";
     button.className = "genesys-portrait-forge-button";
     button.dataset.openActorArtForge = "true";
-    button.title = "Portrait & Token Forge";
-    button.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>Forge</span>';
-    frame.append(button);
+    button.dataset.portraitTool = tome ? "tome" : "genesys";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.innerHTML = tome
+      ? '<i class="fa-solid fa-crop-simple" aria-hidden="true"></i>'
+      : '<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Forge</span>';
+    if (!existing) frame.append(button);
   }
 }
 
@@ -413,7 +427,7 @@ function ensureWizardForge() {
     const portraitInput = dialog.querySelector("input[data-creator-field='identity.portrait']");
     if (!portraitInput) continue;
     const panel = portraitInput.closest(".genesys-creator-panel");
-    if (!panel || panel.querySelector("[data-wizard-art-forge]")) continue;
+    if (!panel || panel.querySelector("[data-wizard-art-forge], [data-creator-art]")) continue;
     const block = document.createElement("div");
     block.className = "genesys-wizard-art-forge";
     block.dataset.wizardArtForge = "true";
@@ -429,7 +443,7 @@ function initializeEntrypoints() {
 }
 
 async function syncPrototypeFromForgePortrait(actor) {
-  if (!actor || syncingActors.has(actor.id)) return;
+  if (!actor || syncingActors.has(actor.id) || tomeBuilder()) return;
   const tokenPath = tokenPathFromPortrait(actor.img);
   if (!tokenPath || String(actor.prototypeToken?.texture?.src ?? "") === tokenPath) return;
   syncingActors.add(actor.id);
@@ -445,7 +459,11 @@ document.addEventListener("click", (event) => {
     event.stopPropagation();
     const root = actorButton.closest("[data-genesys-sheet-tabs]");
     const actor = actorForRoot(root);
-    if (actor) openPortraitTokenForge({ actor });
+    if (!canEditActor(actor)) return;
+    const builder = tomeBuilder();
+    if (builder) {
+      Promise.resolve().then(() => builder.open(actor)).catch(error => ui.notifications.error(error.message));
+    } else openPortraitTokenForge({ actor });
     return;
   }
   const wizardButton = event.target?.closest?.("[data-open-wizard-art-forge]");

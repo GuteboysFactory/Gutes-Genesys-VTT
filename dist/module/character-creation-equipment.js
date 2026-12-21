@@ -1,3 +1,4 @@
+import {equip} from './weapons26.js';
 function clone(value) {
     if (value === undefined) return undefined;
     return foundry?.utils?.deepClone ? foundry.utils.deepClone(value) : JSON.parse(JSON.stringify(value));
@@ -28,6 +29,7 @@ function refreshEquipmentState(draftInput) {
     draft.startingGearResolution = pack
         ? game.genesysEquipment.resolveStartingGearPackage(pack, draft.startingGearSelections, catalogFor(draft))
         : { items: [], unresolvedChoices: [], unresolvedItems: [], funds: null, valid: true };
+    draft.startingGearResolution= equip(draft.startingGearResolution,draft.weapons26);
     draft.equipment = (draft.startingGearResolution.items ?? []).map((row) => ({ id: row.id, quantity: row.quantity }));
     return draft;
 }

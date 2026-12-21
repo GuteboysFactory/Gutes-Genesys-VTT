@@ -1,3 +1,4 @@
+import { documentClass } from "./m1-platform.js";
 const SYSTEM = 'genesys-vtt';
 const ROOT = `systems/${SYSTEM}/data/journals-v1889.json`;
 const KEY = 'ruleJournal';
@@ -18,11 +19,11 @@ async function install() {
   if (!response.ok) throw Error(`Journal installation failed (${response.status}). Reload or retry from Rules & Equipment.`);
   const books = await response.json();
   let folder = contents(game.folders).find(f => f.type === 'JournalEntry' && identity(f) === 'folder');
-  if (!folder) folder = await Folder.create({name: 'Genesys · Rules & Manual', type: 'JournalEntry', flags: {[SYSTEM]: {[KEY]: 'folder'}}});
+  if (!folder) folder = await documentClass("Folder").create({name: 'Genesys · Rules & Manual', type: 'JournalEntry', flags: {[SYSTEM]: {[KEY]: 'folder'}}});
   for (const book of books) {
     if (!writer()) return false;
     let journal = contents(game.journal).find(j => identity(j) === book.id);
-    if (!journal) journal = await JournalEntry.create({name: book.name, folder: folder.id, ownership: {default: 2}, flags: {[SYSTEM]: {[KEY]: book.id, installedVersion: '0.0.1889'}}});
+    if (!journal) journal = await documentClass("JournalEntry").create({name: book.name, folder: folder.id, ownership: {default: 2}, flags: {[SYSTEM]: {[KEY]: book.id, installedVersion: '0.1.2044'}}});
     for (const [index, page] of book.pages.entries()) {
       if (!writer()) return false;
       if (contents(journal.pages).some(p => identity(p) === page.id)) continue;

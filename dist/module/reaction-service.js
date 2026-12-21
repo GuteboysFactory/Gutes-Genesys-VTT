@@ -1,3 +1,5 @@
+import {privateActor} from './privacy27.js';
+import {ready as isReadyWeapon} from './equipment-state.js';
 import {isWinded} from '../domain/criticals/strain-restriction.js';
 import { resolveAttackMode } from "../domain/combat/index.js";
 import { createCoreParryReaction, formatReactionCost, getEligibleReactions } from "../domain/reactions/index.js";
@@ -47,7 +49,7 @@ export function actorWieldsMeleeWeapon(actor) {
         if (item?.type !== "weapon")
             return false;
         const weapon = normalizeWeaponRuleData(item.system ?? {});
-        return weapon.equipped && resolveAttackMode(weapon) === "melee";
+        return isReadyWeapon(item,actor) && resolveAttackMode(weapon) === "melee";
     });
 }
 export function buildActorReactionTags(actor, extra = []) {
@@ -101,18 +103,17 @@ export async function promptReactionChoice(actor, context, reactions, summary = 
     const mandatory = eligible.find((reaction) => reaction?.optional === false);
     if (mandatory)
         return String(mandatory.id);
-    const damageLine = summary.incomingDamage === undefined
-        ? ""
-        : `<p><strong>Incoming Damage:</strong> ${integer(summary.incomingDamage)}</p>`;
-    const cards = eligible.map((reaction) => {
-        const effect = reaction.effect.type === "reduce-damage" || reaction.effect.type === "reduce-post-soak-damage"
-            ? `Reduce Damage by <strong>${integer(reaction.effect.amount)}</strong>`
-            : escapeHtml(reaction.description ?? reaction.effect.type);
-        return `<div class="genesys-reaction-option"><strong>${escapeHtml(reaction.label)}</strong><br />${effect}<br /><span>Cost: ${escapeHtml(formatReactionCost(reaction.cost))}</span></div>`;
-    }).join("");
-    const config = {
-        window: { title: `${actor?.name ?? "Actor"} — Available Reaction` },
-        content: `<section class="genesys-reaction-dialog"><p><strong>${escapeHtml(actor?.name ?? "Actor")}</strong> has a legal option before resolution continues.</p>${damageLine}${cards}<p class="genesys-reaction-note">Choose a reaction, or continue without using one.</p></section>`,
+    const incoming=integer(summary.incomingDamage??0);
+    const portrait=a=>a?.img?'<img alt="" src="'+escapeHtml(a.img)+'">':'';
+    const cards=eligible.map(r=>{
+        const reduction=['reduce-damage','reduce-post-soak-damage'].includes(r.effect.type);
+        const amount=integer(r.effect.amount);
+        return `<div class="gr-reaction"><div><b>${escapeHtml(r.label)}</b><small>${escapeHtml(formatReactionCost(r.cost))}</small></div>
+        ${reduction&&summary.attacker?.protected27?`<div>Reduction<b>−${amount}</b></div>`:reduction?`<div>Incoming<b style="color:#ff998b">${incoming}</b></div><div>Reduction<b>−${amount}</b></div><div>Remaining<b style="color:#9fe0a8">${Math.max(0,incoming-amount)}</b></div>`:escapeHtml(r.description??r.effect.type)}</div>`;
+    }).join('');
+    const config={
+        window:{title:'Available Reaction'},position:{width:495},
+        content:`<section class="gr-window"><div class="gr-heading">${portrait(summary.attacker)}<div><b>${summary.attacker?escapeHtml(summary.attacker.name)+' → ':''}${escapeHtml(actor.name)}</b><small>${context.timing==='pre-soak'?'Before soak':'Reaction'}</small></div>${portrait(actor)}</div>${cards}</section>`,
         buttons: [
             ...eligible.map((reaction) => ({ action: reaction.id, label: `Use ${reaction.label}` })),
             { action: "skip", label: "Take Damage", default: true }
@@ -123,7 +124,7 @@ export async function promptReactionChoice(actor, context, reactions, summary = 
     const DialogV2 = foundry?.applications?.api?.DialogV2;
     if (!DialogV2?.wait)
         return null;
-    const decisionUser = chooseDecisionUser(actor);
+    const decisionUser = summary.gmReaction44||privateActor(actor)?game.user:chooseDecisionUser(actor);
     const currentUserId = game?.user?.id;
     const result = decisionUser?.id && decisionUser.id !== currentUserId && typeof DialogV2.query === "function"
         ? await DialogV2.query(decisionUser, "wait", config)

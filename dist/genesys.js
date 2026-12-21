@@ -1,3 +1,15 @@
+import {actorTypes,isGenesysActor} from './domain/adversaries/actor-types.js';
+import {installTypes,guardRole,markDirectory} from './module/actor-types41.js';
+Hooks.on('preUpdateActor',guardRole);
+Hooks.on('renderActorDirectory',markDirectory);
+import {privateClient,connectPilot29} from './module/private29.js';
+import {install27,register27} from './module/privacy27.js';
+import {fire26,shapeChange} from './module/talents26.js';
+import {guardWrites} from './module/talents26.js';
+Hooks.on('preUpdateActor',guardWrites);
+Hooks.on('preUpdateActor',shapeChange);
+Hooks.on('genesysStoryPointsChanged',fire26);
+Hooks.on('updateWorldTime',()=>{if(game.users.activeGM?.id===game.user.id)for(const a of game.actors.contents){const until=a.getFlag('genesys-vtt','formUntil26');if(until&&until<=game.time.worldTime)void a.unsetFlag('genesys-vtt','formUntil26')}});
 import { DIE_FACES, DIE_TYPES, emptyDicePool, normalizeDicePool, resolveRolledDice, rollDie, rollNarrativePool } from "./domain/dice/index.js";
 import { predicateMatches, prepareAssistedCheck, prepareCompetitiveCheck, prepareOpposedCheck, prepareStandardCheck, resolveCompetitiveResults } from "./domain/checks/index.js";
 import { normalizeStoryPointState, prepareStoryPointTransaction } from "./domain/story-points/index.js";
@@ -34,16 +46,21 @@ import { narrativeHealthState } from "./domain/encounter/index.js";
 import { activationEligibility, actorRoleLabel, applyMinionCritical, minionGroupSkillRank, minionGroupWoundThreshold, minionSkillRank, normalizeActorRole, normalizeAdversaryProfile, normalizeMinionGroup, resolveMinionAreaHit, routeDamageForActorRole, silhouetteDifficultyModifier, suffersAutomaticThresholdCritical, tracksStrainNormally } from "./domain/adversaries/index.js";
 import { actorAdversaryContext, actorEffectiveSkillRank, applyActorRoleDamage, updateActorMinionGroupSkill } from "./module/adversary-service.js";
 Hooks.once("init", () => {
+    register27();
+    if(globalThis.location?.origin==='http://localhost:30000'&&game.settings.registerMenu){
+        class PrivatePilot extends foundry.applications.api.ApplicationV2 {render(){void import('./module/live30.js').then(m=>m.connect30()).catch(e=>ui.notifications.warn(e.message));return this}}
+        game.settings.registerMenu('genesys-vtt','privatePilot29',{name:'Private NPC · Live PC test',label:'Allow melee',icon:'fa-solid fa-lock',type:PrivatePilot,restricted:true});
+    }
     const runtime = assertCompatibleRuntime();
     registerRulesProfileSetting();
     registerBuiltInReactionProviders();
-    CONFIG.Actor.dataModels.character = GenesysCharacterData;
+    installTypes(GenesysCharacterData);
     CONFIG.Item.dataModels.weapon = GenesysWeaponData;
     CONFIG.Item.dataModels.armor = GenesysArmorData;
     CONFIG.Item.dataModels.gear = GenesysGearData;
     CONFIG.Item.dataModels.attachment = GenesysAttachmentData;
     foundry.applications.apps.DocumentSheetConfig.registerSheet(foundry.documents.Actor, SYSTEM_ID, GenesysCharacterSheet, {
-        types: ["character"],
+        types: [...actorTypes],
         makeDefault: true,
         label: "GENESYS.Sheet.Character"
     });
@@ -58,10 +75,11 @@ Hooks.once("init", () => {
             value: ["soak", "defense.melee", "defense.ranged"]
         }
     };
+    for(const type of actorTypes.slice(1))CONFIG.Actor.trackableAttributes[type]=structuredClone(CONFIG.Actor.trackableAttributes.character);
     console.log(`${SYSTEM_ID} | ${SYSTEM_VERSION} initialized on Foundry ${runtime.foundryVersion}`);
 });
 Hooks.on("createActor", async (actor) => {
-    if (actor?.type !== "character" || !actor?.isOwner)
+    if (!isGenesysActor(actor) || !actor?.isOwner)
         return;
     await synchronizeActorSkills(actor);
 });
@@ -70,12 +88,19 @@ Hooks.on("updateActor", () => {
     if (tracker?.rendered)
         void tracker.render({ force: true });
 });
+Hooks.on("genesysPresentationChanged", () => {
+    const tracker = getEncounterTracker();
+    if (tracker?.rendered) void tracker.render({force:true});
+});
 Hooks.on("updateToken", () => {
     const tracker = getEncounterTracker();
     if (tracker?.rendered)
         void tracker.render({ force: true });
 });
 Hooks.once("ready", async () => {
+    install27();
+    game.genesysLocalTest=()=>connectPilot29().catch(e=>ui.notifications.warn(e.message));
+    game.genesysConnectPrivateAttack = transport => {game.genesysPrivateAttack=transport?privateClient(transport):null;const tracker=getEncounterTracker();if(tracker?.rendered)void tracker.render({force:true})};
     const runtime = inspectRuntime();
     const migratedActors = await synchronizeWorldCharacterSkills();
     Object.defineProperty(game, "genesysVtt", {
@@ -315,9 +340,6 @@ Hooks.once("ready", async () => {
             })
         })
     });
-    if (game?.user?.isGM && readSceneInitiativeState().status === "active") {
-        globalThis.setTimeout(() => openEncounterTracker(), 0);
-    }
     console.log(`${SYSTEM_ID} | ready`, { ...runtime, activeProfile: getActiveProfileId(), migratedActors });
 });
 //# sourceMappingURL=genesys.js.map

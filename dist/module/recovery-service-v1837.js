@@ -1,3 +1,4 @@
+import {isGenesysActor} from '../domain/adversaries/actor-types.js';
 import {apothecaryCare, talentRank} from './recovery-talents-v1881.js';
 const SYSTEM_ID = 'genesys-vtt';
 let pending = false;
@@ -11,11 +12,11 @@ function requireGm() {
   if (game.users?.activeGM?.id !== game.user.id) throw new Error('Use the active GM account to apply recovery.');
 }
 export function listApothecaries() {
-  return Array.from(game.actors?.contents ?? game.actors?.values?.() ?? []).filter(a=>a.type==='character' && talentRank(a,'terrinoth-talent:apothecary')>0).map(a=>({id:a.id,name:String(a.name),bonus:apothecaryCare(a).bonus}));
+  return Array.from(game.actors?.contents ?? game.actors?.values?.() ?? []).filter(a=>isGenesysActor(a) && talentRank(a,'terrinoth-talent:apothecary')>0).map(a=>({id:a.id,name:String(a.name),bonus:apothecaryCare(a).bonus}));
 }
 export function carePreview(id) { const actor=game.actors.get(id); if(!actor)throw Error('Caregiver unavailable.'); return apothecaryCare(actor); }
 export function nightRestPreview(actor, care = null) {
-  if (actor?.type !== 'character' || !['pc','rival','nemesis'].includes(actor?.system?.role)) throw new Error('Select an individual PC, Rival or Nemesis for natural rest.');
+  if (!isGenesysActor(actor) || !['pc','rival','nemesis'].includes(actor?.system?.role)) throw new Error('Select an individual PC, Rival or Nemesis for natural rest.');
   const dead = (actor.system.criticalInjuries ?? []).some(row => row.active !== false && row.healed !== true && (Number(row.total) >= 151 || String(row.name).toLowerCase() === 'dead'));
   if (dead) throw new Error('Natural rest cannot revive a dead character.');
   const before = { wounds: amount(actor.system.wounds?.value), strain: amount(actor.system.strain?.value) };

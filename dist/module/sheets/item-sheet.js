@@ -1,3 +1,7 @@
+import {labels47} from '../rules47.js';
+import {isGenesysActor} from '../../domain/adversaries/actor-types.js';
+import {sheet32,guard32} from '../access32.js';
+import {support} from '../talents26.js';
 import { CORE_QUALITY_DEFINITIONS, formatQualityText, parseQualityText } from "../../domain/items/index.js";
 import { getActiveSkillDefinitions } from "../skills-service.js";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -27,6 +31,7 @@ function talentSourceLabel(reference, system = {}) {
 }
 
 function talentAutomationLabel(reference, system = {}) {
+    if(support(system.sourceId))return support(system.sourceId);
     const ruleCount = Array.isArray(system.rules) ? system.rules.length : 0;
     const status = String(reference?.metadata?.automationStatus ?? (ruleCount > 0 ? "implemented" : "manual"));
     if (status === "implemented")
@@ -35,11 +40,18 @@ function talentAutomationLabel(reference, system = {}) {
 }
 
 export class GenesysItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
+    async render(...args){
+        const actor=(this.item??this.document)?.actor;
+        const result=await sheet32(this,actor,(...opts)=>super.render(...opts),args);
+        if(actor&&this.rendered)guard32(this.element,actor);
+        return result;
+    }
+    
     static DEFAULT_OPTIONS = {
         classes: ["genesys-vtt", "genesys-item-sheet"],
         position: { width: 620, height: 640 },
         form: { closeOnSubmit: false, submitOnChange: true },
-        actions: { applyQualities: this.#applyQualities },
+        actions: {tools20:async function(_e,b){try{await game.desk20.send(this.item.parent,b.dataset.op,{item:this.item.id})}catch(e){ui.notifications.warn(e.message)}}, applyQualities: this.#applyQualities },
         window: { resizable: true }
     };
     static PARTS = { main: { template: "systems/genesys-vtt/templates/item/item-sheet.hbs" } };
@@ -52,12 +64,14 @@ export class GenesysItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         const rulesSummary = String(reference?.rulesSummary ?? reference?.description ?? "").trim();
         return {
             ...context,
+            owned20:isGenesysActor(this.item.parent)&&this.item.parent?.isOwner&&['weapon','armor','gear'].includes(this.item.type),
+            modify20:['weapon','armor'].includes(this.item.type),
             isActionTemplate: this.item.type === "actionTemplate",
             actionBindingOptions: {"skill-check":"Skill check (live values)",assist:"Assist maneuver",maneuver:"Maneuver","custom-check":"Open Dice Tools",heroic:"Selected Heroic ability"},
             item: this.item,
             system,
             editable: this.isEditable,
-            isWeapon: this.item.type === "weapon",
+            labels47,gm47:game.user.isGM,isWeapon: this.item.type === "weapon",
             isArmor: this.item.type === "armor",
             isGear: this.item.type === "gear",
             isAttachment: this.item.type === "attachment",
@@ -73,7 +87,7 @@ export class GenesysItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
             skills: getActiveSkillDefinitions().map((skill) => ({ id: skill.id, label: skill.label, selected: skill.id === system.skillId })),
             qualitiesText: formatQualityText(system.qualities ?? []),
             qualityCatalog: CORE_QUALITY_DEFINITIONS,
-            rangeOptions: { engaged: "Engaged", short: "Short", medium: "Medium", long: "Long", extreme: "Extreme" },
+            rangeOptions: { engaged: "Engaged", short: "Short", medium: "Medium", long: "Long", extreme: "Extreme", strategic: "Strategic" },
             attackModeOptions: { auto: "Auto from skill/range", melee: "Melee", ranged: "Ranged" },
             engagedProfileOptions: { auto: "Auto", none: "No modifier", "one-handed": "One-handed (+1 difficulty)", "two-handed": "Two-handed (+2 difficulty)", heavy: "Heavy (cannot attack engaged)" },
             damageCharacteristicOptions: { auto: "Auto", none: "None / fixed damage", brawn: "Brawn", agility: "Agility", intellect: "Intellect", cunning: "Cunning", willpower: "Willpower", presence: "Presence" },

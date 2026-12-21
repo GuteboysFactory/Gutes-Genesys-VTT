@@ -1,0 +1,32 @@
+dialog.gv26,dialog.genesys-talent-library[data-talent-library-dialog] {color-scheme:dark;background:linear-gradient(130deg,#37251c,#191311 70%);border:1px solid #b38a53;box-shadow:0 12px 44px #000b;color:#f7e7cb;font:14px/1.45 Georgia,serif}
+dialog.gv26{width:min(510px,94vw);max-height:88vh;overflow:auto;padding:20px;margin:auto}
+.gv26::backdrop{background:#100b0877}
+.gv26 :is(h2,h3,summary),dialog.genesys-talent-library[data-talent-library-dialog] :is(strong,h2,h3,dt){font-family:Georgia,serif;color:#f4d293!important;text-shadow:none}
+.gv26 section:not([hidden]),.gv26 footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.gv26 label{display:flex;align-items:center;gap:7px;padding:4px;overflow-wrap:anywhere}
+.gv26 [type=number]{width:56px;margin-left:auto}
+.gv26 [type=checkbox]{flex:0 0 18px}
+.gv26 select[size]{height:auto;width:100%;margin:8px 0}
+.gv26 :is(button,input:not([type=checkbox]),select),dialog.genesys-talent-library[data-talent-library-dialog] :is(button,input,select,option){background:#241914!important;border:1px solid #99734c!important;color:#ffe9ba!important;padding:5px;border-radius:3px}
+.gv26 button:hover,dialog.genesys-talent-library[data-talent-library-dialog] button:hover{background:#59371e!important}
+.gv26 [type=submit],dialog.genesys-talent-library[data-talent-library-dialog] .genesys-primary-action{background:linear-gradient(#805523,#533014)!important}
+.gv26 [role=alert]{color:#ffb29c}
+.gv26 .pool26{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0 4px}
+.gv26 .pool26 button{display:grid;justify-items:center;gap:5px;height:auto;min-width:0;font:15px Arial}
+.pool26 small{font-size:11px}
+.pool26 i{width:20px;height:20px;display:block;box-shadow:inset 0 0 0 1px #ffffff50;border-radius:3px}
+.pool26 :is([data-die=ability],[data-die=difficulty]) i{transform:rotate(45deg) scale(.8)}
+.pool26 :is([data-die=proficiency],[data-die=challenge]) i{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.linked26:after{content:' ✦';color:#ecbf69}
+dialog.genesys-talent-library[data-talent-library-dialog] :is(.genesys-talent-library-shell,.genesys-talent-library-list,.genesys-talent-library-detail,.genesys-talent-library-controls,.genesys-talent-library-header,.genesys-library-talent-card,.genesys-library-talent-card header,.genesys-library-talent-meta span,section,dl div,b){background:#231a15!important;color:#f2e5d1!important;border-color:#805f3c!important}
+dialog.genesys-talent-library[data-talent-library-dialog] :is(p,small,span,dd){color:#e4d1b3!important}
+dialog.genesys-talent-library[data-talent-library-dialog] .genesys-library-talent-card{background:linear-gradient(125deg,#3b2b20,#251c17)!important}
+dialog.genesys-talent-library[data-talent-library-dialog] button:disabled{opacity:.52}
+.gv-pop .tile26{position:relative;flex:0 0 90px}
+.gv-pop .tile26 button.remove26{position:absolute;right:-2px;top:-2px;border-radius:50%;background:#49211a;color:#fff4d2;width:20px;height:20px;min-height:20px;padding:0;z-index:3;line-height:1}
+.gv-pop .tile26 .gv-token.spent{filter:none;opacity:.82}
+.gv-pop .bars26{display:flex;width:74px;gap:4px;margin:2px auto}
+.bars26 span{flex:1;background:#100e0c;height:5px;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px #746046}
+.bars26 span i{display:block;height:100%;transition:width .25s,background .25s}
+.gv-pop .tile26:has(.remove26) .bars26{width:60px;margin-right:13px}
+.gv26 [hidden]{display:none!important}

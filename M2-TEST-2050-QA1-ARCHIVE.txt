@@ -1,0 +1,38 @@
+GENESYS VTT - 0.1.2050-qa.1 / M2 LOCAL TEST BUILD
+Base: 0.1.2049-qa.4 | 2026-12-20
+
+This is a full local QA system. No GAP import or world migration has been performed.
+Install only on a backed-up test world, with Foundry closed. ZIP root is genesys-vtt/.
+Tome QA.22 supports V1 but does not publish privateAttackV2 or privateArtifactV1.
+The V2 and artifact integrations are intentionally dormant until Tome supplies the
+new provider and the joint tests succeed. No dummy/placeholder stats are used.
+
+1. Regression: existing protected V1 attack with an ordinary active PC target.
+   Check one action, one damage commit, GM/player chat, public/details/secret,
+   critical and narrative result resolution, duplicate clicks, interrupted roll.
+2. Repeat a normal encounter, natural weapons, potions, ongoing Burn, prone,
+   spell library and Custom spell. Ordinary skill/magic profiles are unchanged.
+3. Artifact: not listed as a generic equipment template. Existing items remain
+   physically usable, but without an authentic current binding all divine effects
+   are unavailable. Do not copy or migrate existing inventory automatically.
+   Given an approved provider: a genuine one-handed weapon uses Brawn +6 once,
+   Crit 2, engaged, no ordinary Burn. Test copied item, wrong bearer, dropped
+   item, Vault lock, exception scope, expiry and revocation. Test both 1 Triumph
+   choices and 2 Advantage manual radiance. Repeat after reconnect (old divine
+   strikes are not reactivated automatically).
+4. Protected neutral actors: no Unarmed or regular skill/magic fallback.
+   Once provider V2 exists, only a reviewed, currently ready private attack may
+   use a GM-local snapshot. An ordinary target may receive the actual damage.
+   Incoming attacks or magic targeting a protected placeholder remain manual.
+   Private targets, resource state, initiative/role lifecycle, talents, and
+   other private skill checks are not yet integrated. Do not treat neutral
+   Actor data as real stats. This does not claim production security approval.
+5. New protected quality spend receipts expose only opaque markers on target.
+   GM-local receipt data is memory-only. After reload or eviction, review already
+   applied effects manually, never repeat them to recover data.
+   Older shared receipts are not migrated or scrubbed by this installation.
+
+Offline verification: node QA-2050.mjs (61 tests, 46 baseline with the obsolete
+name-based artifact expectation replaced by the deliberate owner-bound rule).
+Run both Foundry 13.351 and 14.371 with GM and two player clients before signoff.
+Do not enable the QA attack toggle in a live world. No change to installed Tome.

@@ -1,3 +1,15 @@
+# Genesys VTT — 0.1.2050-qa.2 (M2 QA)
+
+**Current QA build:** 0.1.2050-qa.2. Manifest compatibility: minimum Foundry 13.351, verified 14.371 (release-owner approved). This is a QA pre-release, NOT a completed M2 or production security sign-off. Independent live QA of this exact build on both Foundry versions remains outstanding.
+
+Install/update manifest: https://raw.githubusercontent.com/GuteboysFactory/Gutes-Genesys-VTT/qa/system.json
+
+Test protocol: [M2-TEST.txt](M2-TEST.txt). Run the standalone automated regression tests with `node QA-2050.mjs` (67 tests; 68 with installed Tome QA.23 exports and a simulated private store). The build adds protected initiative support and preserves earlier equipment, conditions, talent, magic and encounter work. The separate protected runtime remains limited; normal Standard NPC automation does not require the private attack QA adapter. No GAP campaign, live world, or private Vault data is included.
+
+The main branch and earlier documentation remain historical; the following section describes the previous 0.0.1889 baseline.
+
+---
+
 # Genesys VTT — QA v0.0.1889
 
 v1889 fixes Rules & Equipment navigation and adds three native English Journals: Core Rules overview, Realms of Terrinoth overview and a detailed user manual. Connect your full rulebook PDFs using the two Journal PDF settings in Configure Settings. The PDFs are not bundled in the public system package. See [v1889 delivery and checks](docs/V1889_JOURNALS.md).

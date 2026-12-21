@@ -1,0 +1,93 @@
+/* Each message owns its parchment ends. Keep the existing chat DOM and roll stages intact. */
+:root{
+ --paper-end44:linear-gradient(90deg,#4c2209aa 0%,#d09341aa 2%,transparent 5%,#fff4c35c 52%,transparent 93%,#703509ad 100%),linear-gradient(#71411a,#efbf77 16%,#ffdfa0 32%,#edbb6a 55%,#bd7e39 78%,#73411b 94%,#432210);
+}
+:is(#chat-log,.chat-log,.chat-scroll,.chat-popout,#chat-notifications,#chat,.chat-sidebar) .chat-message:not(.gv30-internal){
+ position:relative;isolation:isolate;border:0;border-radius:4px;
+ background:linear-gradient(90deg,#84431399,#d8923540 3%,transparent 12%,transparent 91%,#ab611b55 97%,#773a1099),var(--paper43);
+ box-shadow:inset 0 0 0 1px #6d3d15,inset 0 0 11px #91500c91,0 3px 4px #0009;
+ padding:13px 10px 14px;margin:6px 3px 9px;color:#351c0f;text-shadow:none;
+ &::before,&::after{content:"";position:absolute;left:-2px;right:-2px;height:10px;pointer-events:none;background:var(--paper-end44);box-shadow:0 2px 3px #3014058f;border-radius:5px 3px 4px 5px}
+ &::before{top:-1px}
+ &::after{bottom:-1px;transform:scaleY(-1)}
+ & .message-header,& .message-header :is(.message-sender,.message-metadata,.message-timestamp,.message-delete,.message-control,a){font-family:Georgia,serif;color:#3c220e;text-shadow:none}
+ & .message-header{border-bottom:1px solid #95662e77;padding:1px 2px 4px;margin-bottom:5px;align-items:center}
+ & .message-sender{font-weight:bold}
+ & .message-metadata{font-size:11px}
+ & .message-content{color:#38200f}
+ &.whisper{border-inline:3px solid #5b3b74}
+ &.blind{border-inline:3px solid #8a261b}
+ & .whisper-to{font:italic 12px Georgia;color:#563065}
+ & .message-content>:is(.gv-roll,.genesys-chat-roll,.desk20,.gr-window){box-shadow:0 2px 4px #45210d66}
+}
+aside.genesys-story-point-counter-v1833{
+ width:242px;padding:12px 16px 13px;
+ & .sp-side strong{font:700 29px/1.05 Georgia}
+ & .sp-arrows{gap:2px}
+ & .sp-arrows button{width:32px;min-height:22px;height:22px;font:700 20px/1 Georgia}
+ & .sp-arrows button:disabled{opacity:.42}
+ & .sp-pips{margin:6px 0}
+ & .sp-pips i{width:9px;height:9px}
+}
+.genesys-vtt [data-npc42] .stats42 input[data-stat44]{width:46px;height:26px;background:#ffedc415;border:1px solid #a68a5e88;border-radius:3px;font:700 18px Georgia;color:inherit;text-align:center;appearance:textfield;cursor:text}
+[data-stat44]::-webkit-inner-spin-button{appearance:none}
+.genesys-vtt [data-npc42] .stats42 input[data-stat44]:is(:focus,:hover){outline:1px solid #cc9744;color:#411e10;background:#ffeac1}
+.genesys-vtt.genesys-character-sheet .genesys-sheet-body .genesys-biography-status-popover{
+ background:var(--paper43);color:#392315;border:3px double #936537;box-shadow:0 5px 14px #23100688;padding:12px;line-height:1.4;
+ & :is(p,summary,small,strong,span,label,.genesys-empty-row){color:#482513;text-shadow:none}
+ & .genesys-condition-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ & button[data-action]{font:700 13px Georgia;background:var(--gold43);color:#40200c;border:1px solid #946230;border-radius:3px;white-space:normal;text-shadow:none;height:auto;padding:5px}
+ & button[data-action]:hover{color:#fff3ce;background:#215139}
+ & .condition43{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ & .condition43 span{background:none;white-space:normal}
+ & .manual44{display:block;border-top:1px solid #a26d37;padding:6px 0}
+ & .manual44 label{display:flex;justify-content:space-between;align-items:center;gap:5px}
+ & .manual44 .genesys-v15-advanced-grid{display:grid;grid-template-columns:1fr}
+ & .manual44 input{background:#ffefcd;color:#3e2410;max-width:65px}
+ & .manual44 summary{cursor:pointer;font:bold 14px Georgia}
+ & .injury43>summary{font:700 14px Georgia;display:list-item;white-space:normal}
+}
+.application .socialForm43{
+ & .portrait44,& .pool44{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #ac8451;padding:7px 0}
+ & .portrait44 img{width:44px;height:44px;border:2px solid #ad7b3b;object-fit:cover;object-position:top}
+ & .pool44{justify-content:center;flex-wrap:wrap;font-weight:bold}
+ & .pool44 i{width:18px;height:18px;background:linear-gradient(145deg,#fff8,transparent 35%,#0007),var(--gem);box-shadow:inset 0 0 0 1px #0006}
+ & .pool44 .boost{--gem:#53bdea}
+ & .pool44 .setback{--gem:#18171b}
+ & .pool44 .ability{--gem:#46ac2e}
+ & .pool44 .difficulty{--gem:#8736ac}
+ & .pool44 .proficiency{--gem:#ffbc18}
+ & .pool44 .challenge{--gem:#e0301d}
+ & .pool44 :is(.ability,.difficulty){transform:rotate(45deg) scale(.8)}
+ & .pool44 :is(.challenge,.proficiency){clip-path:polygon(50% 0,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%)}
+ & [data-pool44] details{color:#421d0c;background:#fff2ce66;font:13px/1.5 Georgia}
+ & summary{cursor:pointer}
+}
+.badges18 .gift44{display:inline-flex;align-items:center;gap:2px;color:white;background:#17171e;border:1px solid #e8ca85;padding:2px 4px;border-radius:4px;font:bold 11px Arial}
+.badges18 .gift44.boost{background:#1b78aa}
+.map18 .gift44{pointer-events:auto;cursor:help}
+.gifts44{padding:10px;display:grid;gap:6px}
+.gifts44 label{display:flex;align-items:center;gap:6px}
+.gifts44 :is(select,input[type=number]){margin-left:auto;max-width:60%}
+:is(.gv26,.application .gv-attack,.application .desk20) details.offer44{border:1px solid #ac8048;border-radius:4px;padding:5px 10px;margin:6px 0;background:#edd09824;display:block}
+:is(.gv26,.application .gv-attack,.application .desk20) details.offer44 summary{cursor:pointer;display:list-item;font:bold 14px Georgia;list-style-position:inside}
+:is(.gv26,.application .gv-attack,.application .desk20) .offer44 label.choice44{display:flex;align-items:center;gap:6px;justify-content:start;padding:5px 0;font:700 14px Georgia;border-top:1px solid #ab79444d}
+.offer44 .choice44 small{margin-left:auto;font:12px Georgia}
+.offer44 i.boost{color:#47b9ee;text-shadow:0 1px 2px #1a3745}
+.offer44 i.setback{color:#161721;text-shadow:0 0 2px #ffe2b6}
+.offer44 input[type=checkbox]{flex:none;width:17px;height:17px;accent-color:#1d6b49}
+.offer44 [data-total44]{white-space:pre-line;font-size:13px;margin:6px 0}
+.offer44>b{display:block;font-size:13px;margin:6px 0}
+.offer44 small.empty44,.gifts44 small.empty44{display:block;color:inherit;filter:grayscale(1);opacity:.73;font-style:italic;line-height:1.35}
+.application.genesys-character-sheet .window-header.herald45,.directory .herald45.folder-header,header.herald45[data-tint45]{background:linear-gradient(90deg,#0004,transparent 45%,#0003),var(--tone45)!important;color:#ffefc6!important;text-shadow:0 1px 3px #190e08}
+.genesys-header-characteristics strong input.stat45{width:3em;height:1.15em;text-align:center;padding:0;appearance:textfield;font:inherit;color:inherit;background:#f4c27820;border:1px solid #ad894666}
+.stat45::-webkit-inner-spin-button,.stat45::-webkit-outer-spin-button{appearance:none}
+[data-npc42] .attack45{border-top:1px solid #a87c4450;padding:5px 0}
+[data-npc42] .attack45 summary{cursor:pointer;flex:1}
+[data-npc42] .attack45 details{flex:1;min-width:0;overflow-wrap:anywhere}
+[data-npc42] .attack45 small{display:block;opacity:.86}
+[data-equipment485] .attack45{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-top:1px solid #a87c4450}
+[data-equipment485] .attack45 details{flex:1;min-width:0;overflow-wrap:anywhere}
+[data-equipment485] .attack45 summary{cursor:pointer;font-weight:bold}
+[data-equipment485] .attack45 button{flex:0 0 auto;width:auto}
+[data-equipment485] [data-vault42]{font-size:11px;text-transform:uppercase;letter-spacing:.06em}

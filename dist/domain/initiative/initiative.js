@@ -154,6 +154,7 @@ export function emptyInitiativeState(mode = "side-slots") {
 function normalizeEntries(source) {
     return Array.isArray(source?.entries) ? source.entries.map((entry, index) => ({
         actorRef: String(entry?.actorRef ?? ""),
+        pendingRoll: String(entry?.pendingRoll ?? ""),
         label: String(entry?.label ?? entry?.actorRef ?? "Actor"),
         side: entry?.side === "npc" ? "npc" : "pc",
         skill: entry?.skill === "cool" ? "cool" : "vigilance",
@@ -212,6 +213,7 @@ export function normalizeInitiativeState(raw) {
     const activeSlotIndex = Math.min(Math.max(0, nonNegativeInteger(source.activeSlotIndex)), Math.max(0, slots.length - 1));
     const round = status === "active" ? Math.max(1, nonNegativeInteger(source.round)) : nonNegativeInteger(source.round);
     const baseState = {
+        playedTurns: Array.isArray(source.playedTurns) ? source.playedTurns.filter(t=>activationEntitlements.some(a=>a.id===t?.id&&a.used)).map(t=>({id:t.id,actionUsed:!!t.actionUsed,maneuversUsed:Math.min(3,nonNegativeInteger(t.maneuversUsed))})) : [],
         version: 4,
         revision: nonNegativeInteger(source.revision),
         renewalSlots,
@@ -339,7 +341,7 @@ export function startInitiativeEncounter(state) {
         roundPhase: "turns",
         activationEntitlements,
         round: 1,
-        turnNumber: 1,
+        turnNumber: 1, playedTurns: [],
         activeSlotIndex: 0,
         actedActorRefs: [],
         activeActorRef: "",
@@ -374,6 +376,7 @@ export function canClaimCurrentSlot(state, actorRef, side) {
         return { allowed: false, reason: "Actor is not an encounter participant." };
     if (entry.encounterStatus !== "active")
         return { allowed: false, reason: `Actor is ${entry.encounterStatus.replaceAll("-", " ")} and is out of normal encounter activations.` };
+    if(entry.pendingRoll)return {allowed:false,reason:"Roll initiative first."};
     const activation = activationForActor(state, actorRef);
     if (!activation)
         return { allowed: false, reason: "This actor has no available activation this round." };
@@ -515,6 +518,7 @@ function toEndRound(state) {
 export function completeCurrentInitiativeSlot(state, actorRef) {
     requireActiveActor(state, actorRef);
     let next = markActiveActivationUsed(state);
+    if(state.mode==='popcorn')next.playedTurns=[...(state.playedTurns??[]),{id:state.activeActivationId,...state.turn}];
     next = { ...next, activeActorRef: "", activeActorLabel: "", activeActivationId: "", turn: blankTurn() };
     if (next.roundPhase === "end-round")
         return next;
@@ -549,7 +553,7 @@ export function startNextInitiativeRound(state, allowUnresolvedSpecials = false)
         ...state,
         round: state.round + 1,
         roundPhase: "turns",
-        turnNumber: 1,
+        turnNumber: 1, playedTurns: [],
         activeSlotIndex: 0,
         activationEntitlements,
         actedActorRefs: [],
@@ -621,6 +625,18 @@ export function rewindInitiativeTurn(state) {
     if (state.activeActorRef)
         return unclaimInitiativeTurn(state);
     if (state.mode === "popcorn") {
+        const history=(state.playedTurns??[]).filter(t=>state.activationEntitlements.some(a=>a.id===t.id&&a.used));
+        const last=history.at(-1);
+        if(last){
+            const row=state.activationEntitlements.find(a=>a.id===last.id);
+            const entry=initiativeEntryForActor(state,row.actorRef);
+            if(!entry||entry.encounterStatus!=="active")throw Error("Reactivate the last participant before undoing their turn.");
+            const restored={...row,used:false,waived:false};
+            const next={...state,playedTurns:history.slice(0,-1),activationEntitlements:state.activationEntitlements.map(a=>a.id===last.id?restored:a),
+              roundPhase:row.kind==="extra"?"end-round":"turns",turnNumber:Math.max(1,usedActivationCount(state))};
+            return {...claimActivation(next,row.actorRef,entry.label,restored),actedActorRefs:actedRefsFromEntitlements(next),
+              turn:{actionUsed:last.actionUsed,maneuversUsed:last.maneuversUsed}};
+        }
         const previousRef = state.actedActorRefs.at(-1);
         if (!previousRef)
             return state;

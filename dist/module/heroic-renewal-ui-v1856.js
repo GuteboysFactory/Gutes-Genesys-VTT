@@ -1,3 +1,4 @@
+import {createGenesysChat} from './chat21.js';
 import {resolveSceneRenewal} from './initiative-service.js';
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export async function promptRenewal(actor) {
@@ -10,7 +11,7 @@ export async function promptRenewal(actor) {
  const result=await resolveSceneRenewal(actor,skill,activationId,scene);
  if(!result)return false;
  ui.notifications.info(`Renewal: ${result.success} Success, ${result.advantage} Advantage. PC slot added.`);
- try {await foundry.documents.ChatMessage.create({speaker:{alias:actor.name},content:`<p><strong>Renewal</strong> · ${esc(actor.name)} · ${esc(result.skill)}</p><p>${result.success} Success · ${result.advantage} Advantage</p><p>PC initiative slot added for this encounter. No extra turn granted.</p>`});}
+ try {await createGenesysChat({speaker:{alias:actor.name},content:`<p><strong>Renewal</strong> · ${esc(actor.name)} · ${esc(result.skill)}</p><p>${result.success} Success · ${result.advantage} Advantage</p><p>PC initiative slot added for this encounter. No extra turn granted.</p>`});}
  catch {ui.notifications.warn('Renewal slot saved; chat announcement failed. Do not roll again.');}
  return result;
 }

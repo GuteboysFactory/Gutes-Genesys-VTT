@@ -2,7 +2,7 @@
   {
     "_id": "1876582c18d02033",
     "name": "Beast Of Burden",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -126,7 +126,7 @@
   {
     "_id": "7c33c1df9537b2c0",
     "name": "Flying Mount",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -295,7 +295,7 @@
   {
     "_id": "284fff3df18e3dfc",
     "name": "Riding Beast",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -419,7 +419,7 @@
   {
     "_id": "81b6c26539671245",
     "name": "War Mount",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -588,7 +588,7 @@
   {
     "_id": "13c967feaa0ec077",
     "name": "Baronial Knight",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -820,7 +820,7 @@
   {
     "_id": "195a31fce29fc3e9",
     "name": "Dragon Hybrid",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -1096,7 +1096,7 @@
   {
     "_id": "c73a0abeef814806",
     "name": "Feral Dragon",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -1340,7 +1340,7 @@
   {
     "_id": "1fe1212ca286e23c",
     "name": "Goblin",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -1611,7 +1611,7 @@
   {
     "_id": "f3b9296a6cee6554",
     "name": "Goblin Witcher",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -1824,7 +1824,7 @@
   {
     "_id": "a048988813400474",
     "name": "Greyhaven Wizard",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -1984,7 +1984,7 @@
   {
     "_id": "43354f731a400117",
     "name": "Ironbound",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -2199,7 +2199,7 @@
   {
     "_id": "bc45cc59144eb6f0",
     "name": "Priest Of Kellos",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -2390,7 +2390,7 @@
   {
     "_id": "d8f3fa4aa7d787c8",
     "name": "Rune Golem",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -2622,7 +2622,7 @@
   {
     "_id": "1f000036e485a8c3",
     "name": "Splig, King Of All Goblins",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -2820,7 +2820,7 @@
   {
     "_id": "2d05e138cffaf20b",
     "name": "Tamalir Guildmaster",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -2984,7 +2984,7 @@
   {
     "_id": "cada7261b81a3bee",
     "name": "Barghest",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -3178,7 +3178,7 @@
   {
     "_id": "75faf5844af3703c",
     "name": "Death Knight",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -3467,7 +3467,7 @@
   {
     "_id": "65d1c995a1222282",
     "name": "Ferrox",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -3660,7 +3660,7 @@
   {
     "_id": "91b44386ba854d9c",
     "name": "Lord Of Bilehall",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -3899,7 +3899,7 @@
   {
     "_id": "1107ffd82cb6af5c",
     "name": "Necromancer",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -4099,7 +4099,7 @@
   {
     "_id": "b45657013abd3fb9",
     "name": "Reanimate",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -4294,7 +4294,7 @@
   {
     "_id": "abc507258056d9b2",
     "name": "Wraith",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -4495,7 +4495,7 @@
   {
     "_id": "47c5b6d68114f852",
     "name": "Aymhelin Scion",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -4679,7 +4679,7 @@
   {
     "_id": "a8eaf3671e917d04",
     "name": "Deepwood Archer",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -4859,7 +4859,7 @@
   {
     "_id": "67069fbaf8e68618",
     "name": "Forest Guardian",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -5047,7 +5047,7 @@
   {
     "_id": "16ee8eecb408956e",
     "name": "Leonx Rider",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -5220,7 +5220,7 @@
   {
     "_id": "92a2848ef7e59664",
     "name": "Leonx",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -5406,7 +5406,7 @@
   {
     "_id": "6c16e7f1b9b0d182",
     "name": "Storm Sorceress",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -5581,7 +5581,7 @@
   {
     "_id": "957aacc9938df302",
     "name": "True Fae",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -5832,7 +5832,7 @@
   {
     "_id": "ccf3dc8006e4f0eb",
     "name": "Deep Elf",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -6026,7 +6026,7 @@
   {
     "_id": "d5eb405963a657f0",
     "name": "Dimora",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -6277,7 +6277,7 @@
   {
     "_id": "2a1066e51ffc0a01",
     "name": "Dwarf Guilder",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -6404,7 +6404,7 @@
   {
     "_id": "1c0dd03373d3de8e",
     "name": "Dwarven Dragon Hunter",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -6670,7 +6670,7 @@
   {
     "_id": "20cb8d3c4a1d03a6",
     "name": "Kennsir Dwarf",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -6839,7 +6839,7 @@
   {
     "_id": "e0a8909f306bb73e",
     "name": "Kobold",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -7025,7 +7025,7 @@
   {
     "_id": "3b42a6802dbcb626",
     "name": "Ancient Dragon",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -7312,7 +7312,7 @@
   {
     "_id": "ff95944c62d947a8",
     "name": "Dwarf Ancestral Specter",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -7463,7 +7463,7 @@
   {
     "_id": "df2cb62a1ab5226b",
     "name": "Lava Elemental",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -7624,7 +7624,7 @@
   {
     "_id": "f6bf5c639b2cab30",
     "name": "Salamander",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -7816,7 +7816,7 @@
   {
     "_id": "25204ca6c714e6ea",
     "name": "Young Dragon",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -8077,7 +8077,7 @@
   {
     "_id": "c579c3f941633bf5",
     "name": "Beastman",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -8233,7 +8233,7 @@
   {
     "_id": "e314c37570f22a58",
     "name": "Gurak Tol",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -8445,7 +8445,7 @@
   {
     "_id": "5661acf566260ea1",
     "name": "Ogre",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -8646,7 +8646,7 @@
   {
     "_id": "2f45140d328b4a81",
     "name": "Orc Spiritspeaker",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -8815,7 +8815,7 @@
   {
     "_id": "7b9f62c697e71fa8",
     "name": "Orc Outrider",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -8995,7 +8995,7 @@
   {
     "_id": "85f89f34a2cd35b9",
     "name": "Berserker",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -9158,7 +9158,7 @@
   {
     "_id": "1f5b26fbb682f240",
     "name": "Bloodsister And Nightseer",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -9339,7 +9339,7 @@
   {
     "_id": "46c3251eb6767d0e",
     "name": "Flesh Ripper",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -9558,7 +9558,7 @@
   {
     "_id": "60a0469b3cc80574",
     "name": "Grotesque",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -9761,7 +9761,7 @@
   {
     "_id": "6e26e68297ec3106",
     "name": "Spined Thresher",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -10011,7 +10011,7 @@
   {
     "_id": "6105045a716384ac",
     "name": "Viper Legion Archer",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -10168,7 +10168,7 @@
   {
     "_id": "88c673d04c15b2b7",
     "name": "Witch And Warlock",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -10373,7 +10373,7 @@
   {
     "_id": "4dad8f159ec76c81",
     "name": "Giant",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -10555,7 +10555,7 @@
   {
     "_id": "4c157f42fb8a432e",
     "name": "Gnome Minstrel",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -10739,7 +10739,7 @@
   {
     "_id": "d7f1ec3dce2b82a4",
     "name": "Lorimor Marine",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -10900,7 +10900,7 @@
   {
     "_id": "736196e397e582eb",
     "name": "Lost Knight",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -11069,7 +11069,7 @@
   {
     "_id": "b421151d498d8a7e",
     "name": "Manticore",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -11255,7 +11255,7 @@
   {
     "_id": "9333407cbc9a9ea1",
     "name": "Merriod",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -11507,7 +11507,7 @@
   {
     "_id": "4b43cdadd3ce4430",
     "name": "Pirate",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -11675,7 +11675,7 @@
   {
     "_id": "54d5b21095944730",
     "name": "Shade",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -11840,7 +11840,7 @@
   {
     "_id": "0843d666bdcb9e65",
     "name": "Siren",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -12003,7 +12003,7 @@
   {
     "_id": "5033f6e0f86432a2",
     "name": "Sword Poet",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -12246,7 +12246,7 @@
   {
     "_id": "95dc12d86a50b76d",
     "name": "Wyrm Of The Deep",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -12464,7 +12464,7 @@
   {
     "_id": "bccd8283d1f3e367",
     "name": "Ice Wyrm",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -12714,7 +12714,7 @@
   {
     "_id": "fc0ba57ebb940b50",
     "name": "Ice-Blood Warrior",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -12912,7 +12912,7 @@
   {
     "_id": "e99cf75561bb6577",
     "name": "Wendigo",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -13138,7 +13138,7 @@
   {
     "_id": "2f29870615617ced",
     "name": "Onoit Shaman",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -13357,7 +13357,7 @@
   {
     "_id": "473cd1dc8e184d69",
     "name": "Weik Warrior",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -13585,7 +13585,7 @@
   {
     "_id": "8f3c6adc4bb3effd",
     "name": "Assassin",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -13899,7 +13899,7 @@
   {
     "_id": "1a41f6de2cc05d4f",
     "name": "Djinn",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",
@@ -14165,7 +14165,7 @@
   {
     "_id": "1638853223ad45dc",
     "name": "Minor Elemental",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -14345,7 +14345,7 @@
   {
     "_id": "94ebd1c9a4756c35",
     "name": "Scorpion Swarm",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -14496,7 +14496,7 @@
   {
     "_id": "e983248ee4dce92a",
     "name": "Thieves’ Guild Cutpurse",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -14705,7 +14705,7 @@
   {
     "_id": "09346960c23f5700",
     "name": "Carnivorous Flora",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -14896,7 +14896,7 @@
   {
     "_id": "249a4a9ae1fdddd7",
     "name": "Giant Snake",
-    "type": "character",
+    "type": "monster",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -15087,7 +15087,7 @@
   {
     "_id": "c5799a3132b37c33",
     "name": "Makhim",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -15334,7 +15334,7 @@
   {
     "_id": "40dd717a021e59e6",
     "name": "Naga Priestess",
-    "type": "character",
+    "type": "rival",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "rival",
@@ -15528,7 +15528,7 @@
   {
     "_id": "6b1b3d2a40a9bb9c",
     "name": "Singhara Hunter",
-    "type": "character",
+    "type": "minion",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "minion",
@@ -15795,7 +15795,7 @@
   {
     "_id": "d6367eeca3198b99",
     "name": "Singhara Pridelord",
-    "type": "character",
+    "type": "nemesis",
     "img": "icons/svg/mystery-man.svg",
     "system": {
       "role": "nemesis",

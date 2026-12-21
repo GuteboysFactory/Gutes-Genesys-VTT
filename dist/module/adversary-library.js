@@ -1,3 +1,5 @@
+import {isGenesysActor} from '../domain/adversaries/actor-types.js';
+import {creationData} from '../domain/adversaries/actor-types.js';
 import {parseAdversaryPackage,exportAdversaries,offerAdversaryPlacement} from './adversary-transfer.js';
 import {copyAdversaryTemplate} from '../domain/adversaries/templates.js';
 import {getActorProfileId} from './skills-service.js';
@@ -26,7 +28,7 @@ export async function ensureAdversaryLibrary(){
    const index=await pack.getIndex();
    const missing=rows.filter(row=>!index.has(row._id));
    requireAdversaryGM();
-   if(missing.length)await foundry.documents.Actor.createDocuments(missing,{pack:pack.collection,keepId:true});
+   if(missing.length)await foundry.documents.Actor.createDocuments(missing.map(creationData),{pack:pack.collection,keepId:true});
    await game.settings.set(SID,'adversaryLibrarySeeded',true);
   }
   return pack;
@@ -73,7 +75,7 @@ export async function openAdversaryLibrary({file=null,onSelect=null,onClose=null
   try{
    const packs=[game.packs.get(PACK),game.packs.get(CUSTOM)].filter(Boolean);
    const docs=(await Promise.all(packs.map(p=>p.getDocuments()))).flat();
-   const worlds=Array.from(game.actors?.contents??[]).filter(a=>a.type==='character'&&['minion','rival','nemesis'].includes(a.system.role));
+   const worlds=Array.from(game.actors?.contents??[]).filter(a=>isGenesysActor(a)&&['minion','rival','nemesis'].includes(a.system.role));
    rows=[...docs,...worlds].map((actor,n)=>{const meta=actor.flags?.[SID]?.adversaryTemplate??{};return {key:String(n),actor,origin:worlds.includes(actor)?'World Actors':meta.origin||'Custom Genesys',category:meta.category||'My templates',page:meta.page,aliases:meta.aliases||''};});
    if(closed)return;
    const category=query('[data-category]').value;

@@ -18,17 +18,23 @@ function settingValue(key, fallback = "") {
 }
 
 export function registerCurrencySettings() {
+    for (const [key, name] of [["goldPerPlatinum","Gold per Platinum"],["silverPerGold","Silver per Gold"],["copperPerSilver","Copper per Silver"]]) {
+        game.settings.register(SYSTEM_ID,key,{name:"Exchange · "+name, type:Number, scope:"world",config:true,
+            default:10,range:{min:1,max:100,step:1},requiresReload:true,
+            hint:"Used for totals and Exchange. Stored coin counts stay unchanged."});
+    }
     game.settings.register(SYSTEM_ID, CURRENCY_SOURCE_SETTING, {
         name: "Currency Source",
-        hint: "Use the active setting's default currency or override it for this world.",
+        hint: "Four coins use Silver for starting funds and listed prices. Single currency modes keep other coins in reserve.",
         scope: "world",
         config: true,
         type: String,
         choices: {
-            "setting-default": "Setting Default",
+            coins: "Platinum / Gold / Silver / Copper",
+            "setting-default": "Setting default (single)",
             custom: "Custom"
         },
-        default: "setting-default"
+        default: "coins", requiresReload:true
     });
     game.settings.register(SYSTEM_ID, CURRENCY_NAME_SETTING, {
         name: "Custom Currency Name",
@@ -36,7 +42,7 @@ export function registerCurrencySettings() {
         scope: "world",
         config: true,
         type: String,
-        default: "Funds"
+        default: "Funds", requiresReload:true
     });
     game.settings.register(SYSTEM_ID, CURRENCY_SHORT_SETTING, {
         name: "Custom Currency Short",
@@ -44,12 +50,13 @@ export function registerCurrencySettings() {
         scope: "world",
         config: true,
         type: String,
-        default: ""
+        default: "", requiresReload:true
     });
 }
 
 export function resolveCurrencyDisplay(settingId = "") {
-    const source = text(settingValue(CURRENCY_SOURCE_SETTING, "setting-default"), "setting-default");
+    const source = text(settingValue(CURRENCY_SOURCE_SETTING, "coins"), "coins");
+    if (source === "coins") return Object.freeze({source,label:"Silver",short:"S"});
     if (source === "custom") {
         return Object.freeze({
             source,

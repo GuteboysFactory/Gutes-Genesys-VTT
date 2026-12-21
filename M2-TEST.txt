@@ -1,0 +1,38 @@
+GENESYS VTT - 0.1.2050-qa.2 / M2 LOCAL TEST BUILD
+Base: 0.1.2050-qa.1 | 2026-12-21
+
+Install on a backed-up test world, with Foundry closed. ZIP root genesys-vtt/.
+Tome 2.1.34-qa.23 + RC11 required for the new private-initiative adapter.
+Do not reimport just for this patch if RC11 is already imported and approved.
+No Foundry world, installed module, or campaign was changed by the build.
+
+1. Unlock the GM Private Vault and enable the existing QA capability settings.
+   In Campaign Tools -> Adventures, approve the current protected starting
+   profile, the selected attack and the equipped state as usual.
+2. Add the protected NPC as a participant (or click the pending participant
+   if already waiting). The normal Cool/Vigilance dialog displays a one-time
+   review of the private initiative ratings. Select the desired skill. The
+   review is stored only in the GM Vault; no manual dice entry is required.
+   Subsequent unchanged initiative rolls use the normal skill-choice dialog.
+   A changed initiative rating or revoked/revised stats review needs review.
+3. Start the encounter. The NPC must be eligible for a real normal turn. Use
+   Gutes Family Sword against an ordinary (non-protected) actor while active.
+   Confirm fixed base damage 6 (Brawn contributes to the pool, not damage),
+   actual wounds applied once, one Action used, approved public card, no
+   private actor profile, and no duplicate on double-click or reload.
+   The Family Sword is NOT the future native bound Trueblood Sword artifact.
+4. Check GM and player: no initiative ranks, characteristics, source notes or
+   approval metadata in shared Actor, Scene or Chat data. Public initiative
+   outcomes remain visible per existing chat visibility policy. Check locked
+   Vault, missing approval and changed profile: reject, never use dummy stats.
+5. Regression: V1 Aldern attack, ordinary initiative, natural weapons, Burn,
+   prone, potions, talent/skill rolls and magic library/custom spells. Use the
+   prior QA.1 test plan archive for remaining protected attack and artifact QA.
+
+Verification: 67 standalone Node tests; 68 with installed QA.23 exports and
+in-memory private store. Separate read-only RC11 source check: 4/4 profiles.
+Both Foundry 13.351 and 14.371 still require live GM/player QA. No automatic
+private target/resource state or other protected skill/magic checks added.
+GM controls protected participant defeat/activation until private state exists.
+The adapter is intentionally pinned to Tome QA.23; do not assume future schema
+compatibility. Stable Tome protected-check provider is the proposed follow-up.

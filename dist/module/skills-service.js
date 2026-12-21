@@ -1,3 +1,4 @@
+import {isGenesysActor} from '../domain/adversaries/actor-types.js';
 import { settingProfiles } from "../domain/profiles/index.js";
 import { coerceSkillStateSnapshot, synchronizeSkillStates } from "../domain/skills/index.js";
 import { SYSTEM_ID } from "./constants.js";
@@ -8,7 +9,7 @@ export function registerRulesProfileSetting() {
         name: "Genesys Rules Profile",
         hint: "Primary Genesys rules profile. Character Actors created from a setting pack retain that setting profile independently.",
         scope: "world",
-        config: false,
+        config: true, requiresReload:true, choices:Object.fromEntries(settingProfiles.list().map(p=>[p.id,p.label])),
         type: String,
         default: "core-only"
     });
@@ -58,7 +59,7 @@ export async function updateActorSkillState(actor, skillId, patch) {
     return next;
 }
 export async function synchronizeActorSkills(actor) {
-    if (!actor || actor.type !== "character")
+    if (!actor || !isGenesysActor(actor))
         return false;
     const current = skillStateSnapshot(actor);
     const next = synchronizeSkillStates(current, getActorSkillDefinitions(actor));

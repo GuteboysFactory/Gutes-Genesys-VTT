@@ -1,0 +1,94 @@
+GENESYS VTT — 0.1.2049-qa.1 / M2 LOKALT TESTBYGGE
+2026-12-20 — bas: 0.1.2048-qa.6
+SHA256 (bas): 9F7452E68714E6BFC79877B6DCD5602714F695472DF2CC047F78B59F5E7C3AC0
+
+INSTALLATION
+Komplett system, ingen mellanpatch. Tome och GAP installeras separat.
+Avsluta pågående slag/Resolve. Stäng Foundry, säkerhetskopiera testvärlden
+och gamla genesys-vtt (flytta gamla systemmappen utanför Data/systems).
+Packa upp ZIP i Data/systems; kontrollera Data/systems/genesys-vtt/system.json.
+Starta Foundry och ladda om alla klienter (Ctrl+F5).
+Använd befintlig Tome 2.1.34-qa.21 och RC10-import om detta redan fungerar.
+Ingen omimport krävs. Testa först v13.351, sedan v14.371.
+M2-TEST-2048-ARCHIVE.txt innehåller historiska instruktioner;
+Review/Confirm protected attack-stegen där är inte längre aktuella.
+
+2049 — MAGIC ACTIONS / IMPLEMENTS
+1. Öppna en PC med Arcana, Divine, Primal, Runes eller Verse (RoT).
+   Kontrollera att tillåtna action-val följer respektive skill och rank.
+   Testa skill rank noll och avstängd career. Minions ska inte kunna kasta.
+2. Välj Attack, Augment, Barrier, Conjure, Curse, Dispel, Heal och Utility
+   med passande skill. Prova olika extraeffekter och difficulty > 5.
+   Felaktigt antal eller otillåten effekt blockeras. Extraeffekter som
+   kräver GM-beslut märks i kompositorn och i fullständigt cast-resultat.
+   En effektpost är inte samma sak som att hela sekundärregeln är automatiserad.
+3. Prova No implement, staff, scepter, wand, tome, holy icon och instrument.
+   Utrustat, buret och inte trasigt krävs. Stäng/öppna eller välj annat om
+   utrustningen ändras. En sparad spell med otillgänglig implement ska inte
+   tyst välja annan. Staff: första Range fri; andra kostar 1.
+   Wand/tome: bundna effekter; scepter: Boost och fri Close Combat.
+4. Runes: inga vanliga implements; shard krävs. Rune of Collection visar
+   faktisk kostnad 1 Strain; vanlig magi 2. Sunburst ska välja Holy/Unholy
+   automatiskt och inkludera Breach 1 i skadeberäkningen.
+   Holy-bonus mot religionens motpol och andra narrativa shard-effekter
+   bedöms manuellt. Separat Rune activation finns kvar oförändrad.
+5. Attack: välj avståndsband manuellt. Engaged kräver Close Combat,
+   Medium/Long/Extreme kräver 1/2/3 Range. Ingen automatisk kartmätning.
+   Valt manuellt mål ska inte ersättas av Foundry target utan ny
+   selektion. Dispel: markera en specifik effekt; om den försvinner
+   ska en annan effekt inte tas bort av misstag.
+6. Roll utom encounter: ingen Action spenderas. I aktivt combat encounter:
+   rätt aktiv tur och ledig Action krävs. Fel tur eller redan spenderad
+   Action ska stoppas innan slag. Kontrollera strainbudget, även
+   critical action-kostnad. Dubbelklick ska inte ge dubbla kast.
+   Vanlig magikostnad betalas en gång efter slag, även vid Failure.
+   Rune Fate och Critical next-check hooks körs i båda cast-vägarna.
+7. Attack: kontrollera characteristic + Success, Soak, Barrier och total.
+   Primal Non-Lethal ger Strain till PC/Nemesis och Wounds till Rival/
+   Minion. Mål utan skrivrätt ska inte uppdateras av spelaren.
+   Heal, Augment, Barrier, Curse, Dispel, Conjure har befintlig
+   grundresolution/eventpost; testa Concentrate och duration.
+   GM hanterar ytterligare mål, summon, crit/quality-spending,
+   villkor, avancerade talanger, magiska recept och övriga manuella regler.
+   Målspecifik Defense/Adversary för Magic Attack behöver vidare granskning.
+   Testa att kostnad/tur inte dubblas vid känt fel. Om ett slag avbryts
+   efter att Action spenderats, kontrollera tur/Strain innan nytt försök.
+
+2049 — SKYDDADE ATTACKER OCH CHATT
+Behåll QA-flaggorna på endast under skyddad attack-test:
+   Genesys Private attacks QA only, Tome Test private Genesys attacks.
+A. Aktiva GM, Alderns tur, Skinsaw Claws mot Gute, Engaged.
+   Encounter: Attack -> Roll attack i det vanliga attackfönstret.
+   Ingen extra Preview/Review/Confirm protected attack-dialog.
+   NPC-bladets Attack har en synlighetsdialog med Roll attack/Cancel;
+   inget ytterligare confirmation-steg.
+B. Cancel i huvudfönstret: ingen debitering. Lås Vault med öppet
+   fönster, kontrollera att gammal attack stoppas. Testa ändrad tur,
+   target, upprepade klick och utgången auktorisation.
+C. Public: jämför GM och Player samtidigt. Samma rollkort, pool,
+   faktiska tärningssidor, success/failure, nettoutfall och skadeinfo.
+   Melee/Ranged Attack (generisk titel), Damage, Soak, Total Damage,
+   Wounds/Strain applied. 0 damage ska fortfarande visas.
+   Private attack-namn, crit, egenskaper, definitioner och Vault-data
+   förblir GM-lokala. GM:s detaljerade rollhistorik finns kvar lokalt.
+   Rollkortets privata Modifier/Effects-detaljer publiceras ej.
+   Resolve- och Critical-knappar kan skilja sig efter behörighet.
+D. Kontrollera Public med vanligt vapen, Secret och Hide Details.
+   Secret och Hide Details ska fortfarande ha begränsad visning.
+   Testa Tome dice animation, Resolve Threat/Advantage, Critical,
+   återladdning av GM och Player. Stäng av QA-flaggorna efter test.
+   Kvitton: console.table(game.genesysAttackReceipts45().slice(-10))
+   Diagnos: game.genesysLastAttackQA
+   Om attacken stoppas efter action/skada: kontrollera faktiskt
+   encounter och målets resurser före försök; upprepa inte blint.
+
+AUTOMATISK VERIFIERING
+Kör 'node QA-2049.mjs' från mappen genesys-vtt med Node 26.
+19 testgrupper PASS vid leveransen. De importerar faktisk systemkod
+med mockade Foundry-dokument, behörigheter och data.
+Syntaxkontroll av dist JS samt manifest/resurskontroll gjord före packning.
+Inte en faktisk live-session: visuell DOM, sockets, Tome/RC10-integration
+och Foundry 13/14 kräver fortsatt speltest. 2050 omfattar komplett
+säkerhetsgranskning och idempotens över klienter/omladdning; lokal
+cast-lock är inte en distribuerad transaktion. 2051 avslutar M2 med
+prestanda/regression och slutgranskning. 2049 är kandidat, inte godkänd M2.

@@ -1,0 +1,35 @@
+dialog.gv33[open]{color-scheme:dark;display:flex;flex-direction:column;box-sizing:border-box;width:min(562px,95vw);max-width:95vw;height:fit-content;max-height:92vh;overflow:hidden;position:fixed;inset:0;margin:auto;padding:0;pointer-events:auto;z-index:100005;color:#f5e5c4;background:radial-gradient(ellipse at 30% 0%,#4a3526,transparent 74%),linear-gradient(112deg,#30251d,#1f1815);border:1px solid #d5ab69;border-radius:4px;box-shadow:0 12px 40px #000b,inset 0 0 0 3px #1a110c,inset 0 0 0 4px #a481495e;font:16px/1.45 Georgia,'Times New Roman',serif;text-shadow:none}
+.gv33 *{box-sizing:border-box}
+.gv33::backdrop{background:#0b0a0975}
+.gv33 .gv33-top{display:flex;align-items:center;gap:12px;padding:8px 13px 8px 20px;cursor:move;touch-action:none;user-select:none;background:linear-gradient(90deg,#231815,#130e0c);border-bottom:1px solid #a87b45;color:#e5c181}
+.gv33 .gv33-label{font:700 12px/1.4 Georgia,serif;text-transform:uppercase;letter-spacing:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gv33 .gv33-line{height:1px;flex:1;background:linear-gradient(to right,#b08852a8,#c5a96c24)}
+.gv33 .gv33-diamond{font-size:11px;color:#edc77f}
+.gv33 button.gv33-close{display:block;width:27px;height:27px;min-height:0;flex:none;margin:0;padding:0;font:22px/25px Georgia,serif;color:#efdcbb;background:none;border:0;box-shadow:none;cursor:pointer}
+.gv33 button.gv33-close:hover{color:white;background:#7b4935}
+.gv33 .gv33-body{padding:21px 24px 23px;overflow:auto;scrollbar-color:#916844 #211914}
+.gv33 .gv33-hero{display:flex;gap:23px;align-items:center}
+.gv33 .gv33-frame{flex:none;width:36%;padding:4px;border:1px solid #c1985a;background:#201812;box-shadow:0 3px 9px #0e090681}
+.gv33 .gv33-frame img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;object-position:50% 24%;border:1px solid #8e6e47;border-radius:0}
+.gv33 .gv33-bio{flex:1;min-width:0}
+.gv33 .gv33-bio h2{color:#ffe0a2;font:bold 29px/1.14 Georgia,serif;border:0;margin:0;padding:0;text-shadow:0 2px 3px #120e0c;overflow-wrap:anywhere}
+.gv33 .gv33-bio dl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:9px 16px;padding:15px 0 0;border-top:1px solid #ae854f99;margin:13px 0 0}
+.gv33 .gv33-bio dt{font:bold 12px/1.3 Georgia,serif;letter-spacing:.5px;text-transform:uppercase;color:#cfad77}
+.gv33 .gv33-bio dd{margin:0;font:16px/1.35 Georgia,serif;color:#fff0d9;overflow-wrap:anywhere}
+.gv33 .gv33-section{margin-top:19px}
+.gv33 .gv33-section h3{display:flex;align-items:center;gap:11px;color:#e8c284;font:bold 14px/1.4 Georgia,serif;letter-spacing:1.35px;text-transform:uppercase;border:0;padding:0;margin:0 0 6px}
+.gv33 .gv33-section p{color:#f3e5ce;font:16px/1.46 Georgia,serif;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.gv33 .gv33-form{display:grid;overflow:auto;gap:10px;padding:16px 21px 21px}
+.gv33 .gv33-help{font:14px/1.4 Georgia,serif;margin:0 0 5px;color:#dfc59c}
+.gv33 .gv33-row{display:grid;grid-template-columns:175px 1fr;gap:6px;align-items:start}
+.gv33 .gv33-row label{display:flex;align-items:center;gap:8px;font:bold 14px/1.3 Georgia,serif;color:#f5d399;padding-top:6px}
+.gv33 .gv33-row input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#c8964e}
+.gv33 .gv33-row input:not([type=checkbox]),.gv33 .gv33-row textarea{width:100%;min-width:0;font:15px/1.3 Georgia,serif;border:1px solid #8e714c;background:#1f1916;color:#ffedce;padding:6px 9px;border-radius:3px}
+.gv33 .gv33-row textarea{min-height:66px;resize:vertical}
+.gv33 .gv33-row ::placeholder{color:#b4a594}
+.gv33 .gv33-form footer{display:flex;gap:10px;margin-top:3px}
+.gv33 .gv33-form button,.genesys-vtt button.gv33-trigger{height:auto;min-width:0;width:auto;padding:6px 14px;background:linear-gradient(#553823,#2a1b13);border:1px solid #be9259;color:#ffe4ae;cursor:pointer;font:bold 14px Georgia,serif}
+.gv33 .gv33-form button{flex:1;padding:9px}
+.gv33 .gv33-form button[type=submit]{background:linear-gradient(#956328,#603c18)}
+.genesys-vtt button.gv33-trigger{flex:0 0 auto;padding:3px 8px;font-size:12px;line-height:1.4}
+@media(max-width:500px){.gv33 .gv33-body{padding:16px}.gv33 .gv33-hero{gap:12px;align-items:start}.gv33 .gv33-bio dl,.gv33 .gv33-row{grid-template-columns:1fr;gap:3px}.gv33 .gv33-bio h2{font-size:21px}}

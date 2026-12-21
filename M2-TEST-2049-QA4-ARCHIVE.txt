@@ -1,0 +1,56 @@
+GENESYS VTT - 0.1.2049-qa.4 / M2 LOKALT TESTBYGGE
+2026-12-20 - bas: 0.1.2049-qa.3
+
+INSTALLATION
+Komplett system, ingen mellanpatch. Stang Foundry och sakerhetskopiera
+testvarlden och gamla systemmappen. Packa upp ZIP sa att
+Data/systems/genesys-vtt/system.json visar 0.1.2049-qa.4.
+Starta Foundry, ladda om bada klienterna. Ingen GAP-omimport.
+QA.1-QA.3 tidigare manuella testpunkter kvarstar.
+
+SPELBOK / LIBRARY / CUSTOM SPELL BUILDER
+1. Ge PC Arcana, Divine och/eller Primal som career skill rank 1+.
+   Actions -> Spellbook -> Spell Library. Bibliotekets 34 mallar ar
+   egna recept sammansatta av befintliga core-baserade Magic Actions.
+   Inte officiella namngivna spells eller kopior av tredjepartsbocker.
+   Listan filtreras mot actor-/settingaccess. Prova rank 0/minion.
+2. Sok Ember Burst, lagg till via Add. My Spells ska visa aktuell
+   difficulty, Strain och effekter. Inget slag, ingen Action eller
+   Strain ska debiteras nar man sparar. Prova dubbelt namn, Edit och
+   Remove (bekrafta i samma rad). Ladda om: sparade spells ska finnas kvar.
+3. Custom Spell: namn, skill, action, implement, beskrivning, effect-val
+   och live-preview i samma fonster. Testa +/-, otillaten skill/action,
+   repeatable Range, difficulty over 5, saknad rune shard, trasigt/
+   avutrustat implement. Save spell kraver giltig mekanik och namn.
+   Save as copy far inte skriva over en tidigare spell. Edit ar uttryckligt.
+4. En tidigare sparad spell fran QA.3 ska visas och fungera utan migrering
+   vid import. Spara/andra skriver endast actor-flaggan spells26.
+   Observera att detta ar native actor-data, inte ett skyddat GAP Vault:
+   lagra inte GM-hemliga mekanikdefinitioner har. Separat 2050-granskning.
+5. Oppna Cast: effekter ar falla ihop som standard, kan andras tillfalligt.
+   Rollar aktuell skill, moddar och implement, inte fryst dice pool.
+   Valj mal, range och eventuell Dispel-effekt. Prova att retargeting
+   inte overskriver manuellt mal. Fel range ska stoppa roll.
+   Namn visas endast i normal offentlig PC-roll nar ingen privat actor
+   ar inblandad; skyddade rollkort behaller generisk titel.
+6. Encounter: nar aktiv GM/NPC eller owning player/PC kan kasta visas
+   Magic mellan Maneuver och Action. Spellbook -> Cast -> valj mal -> Cast.
+   Magic ska vara avaktiverad efter Action/fel tillstand. Cancel ska inte
+   kosta nagot. Prova byta scen/tur med fonstret oppet.
+   GM via attackerens hogerklick kan anvanda Spellbook ocksa.
+7. Testa GM och Player samtidigt, Royal/Parchment/Dusk, liten/stor skarm,
+   responsiv layout och tab focus. Sarskilt andra Maneuver / Concentrate,
+   Strainbudget, misslyckat slag, buff/duration och target damage.
+8. Testa tidigare Burn/Heat, Potion+5, Resume Potion, End Encounter och
+   End Session utan regression. Dagens dosraknare overlever nytt encounter.
+9. Fullt magiregelspeltest: QA.1 archive. Tredjepartsregler, Eberron
+   Drain-system, och privata magiska GAP-effekter ar EJ importerade.
+   Skyddade attacker, fakta om malets Defense/Adversary, Fire/Ensnare,
+   Trueblood Sword och 2050-sakerhetsarbete utgors inte av denna QA.
+
+AUTOMATISK QA
+46 kodtester passerar: 36 QA.3 + 10 nya spellbook-tester. Verklig motor,
+mockade Foundry-dokument. Node QA-2049.mjs.
+Headless Edge DOM-test blockerades av Windows sandbox permissions.
+Ingen faktisk Foundry v13/v14 live-sessionsverifiering eller godkand
+visuell granskning. QA.4 kandidat for speltest - ej M2 release.

@@ -1,0 +1,40 @@
+.genesys-vtt [data-talent-pyramid] [data-tier-cards] {display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(204px,100%),1fr))!important;align-items:start;gap:6px;padding:6px}
+.genesys-vtt [data-talent-pyramid] .genesys-talent-card {display:block!important;position:relative;min-height:0!important;height:auto!important;padding:6px 9px!important;line-height:17px}
+.genesys-vtt [data-talent-pyramid] .genesys-talent-card-title{padding-right:21px;height:20px;gap:4px}
+.genesys-vtt [data-talent-pyramid] .genesys-talent-card .genesys-item-name{height:20px!important;min-height:0!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0!important;text-align:left}
+.genesys-vtt [data-talent-pyramid] .genesys-talent-card p{margin:0!important;line-height:17px;overflow-wrap:anywhere}
+.genesys-vtt [data-talent-pyramid] .genesys-talent-card>p{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.genesys-vtt [data-talent-pyramid] .genesys-talent-rank-pips{margin:2px 0!important;height:14px;align-items:center}
+.genesys-vtt [data-talent-pyramid] .genesys-talent-rank-pip{width:11px;height:11px}
+.genesys-vtt .more28>summary{position:absolute;top:6px;right:5px;width:20px;cursor:pointer;color:#f1ca83;list-style:none;text-align:center}
+.genesys-vtt .more28[open]{margin-top:5px;border-top:1px solid #73532c;padding-top:5px}
+.genesys-vtt .more28[open] p{white-space:pre-line}
+.genesys-vtt .more28:not([open])~:is(.choices28,.complete28),.genesys-vtt [data-talent-pyramid] [hidden],.genesys-vtt .layout28 [hidden]{display:none!important}
+.genesys-vtt .layout28 :is(.bar28,.pins28,.heroRow28,.genesys-actions-general-grid,.genesys-general-action-card,.genesys-panel-banner){display:flex!important;align-items:center;gap:6px;flex-wrap:wrap}
+.genesys-vtt .layout28 .bar28[hidden]{display:none!important}
+.genesys-vtt .layout28 :is(.bar28,.pins28,.genesys-actions-general-grid,.heroRow28,.genesys-custom-action-card){padding:6px 8px}
+.genesys-vtt .layout28 :is(.heroRow28,.hero28,.genesys-actions-section){margin:0 0 7px!important}
+.genesys-vtt .layout28 .heroRow28{background:#33281f;border:1px solid #856239}
+.genesys-vtt .layout28 .hero28{flex:1;margin:0!important}
+.genesys-vtt .layout28 .hero28 summary{cursor:pointer;color:#edce9b}
+.genesys-vtt .layout28 :is(.bar28,.pins28,.heroRow28,.genesys-actions-general-grid,.genesys-custom-action-card,.genesys-panel-banner,.genesys-item-actions) button{width:auto!important;min-width:0!important;flex:0 0 auto!important;padding:3px 8px!important;height:28px!important;background:linear-gradient(#553a27,#2b1c15)!important;border:1px solid #967144!important;color:#ffe7bd!important;font:600 12px Georgia!important}
+.genesys-vtt .layout28 button:hover{filter:brightness(1.3)}
+.genesys-vtt .layout28 button.star28{color:#ffd16a!important;font:19px/18px Georgia!important;padding:0 4px!important;border:none!important;background:transparent!important}
+.genesys-vtt .layout28 .genesys-panel-banner p,.genesys-vtt .layout28 .magic28:empty{display:none!important}
+.genesys-vtt .layout28 .genesys-general-action-card:not(.genesys-custom-action-card){background:none!important;border:0!important;padding:0!important;gap:0;min-height:0}
+.genesys-vtt .layout28 .genesys-actions-section .genesys-item-actions{display:flex;gap:2px;justify-content:end}
+.genesys-vtt .layout28 .genesys-custom-action-copy{flex:1}
+.genesys-vtt .layout28 .genesys-custom-action-copy p{margin:0}
+.genesys-vtt .layout28 .genesys-custom-action-buttons{display:flex;gap:4px}
+.genesys-vtt dialog.tools28{position:fixed;inset:10vh auto auto 50%;transform:translateX(-50%);z-index:9999;background:#241912;color:#ffeacc;border:1px solid #967144;width:min(620px,95vw);max-height:75vh;overflow:auto;box-shadow:0 10px 40px #000b}
+.genesys-vtt dialog.tools28:not([open]){display:none!important}
+.genesys-vtt dialog.tools28 .genesys-actions-dice-tools-body{display:block!important}
+.genesys-vtt .layout28 .genesys-inventory-panel>label{display:inline-flex!important;align-items:center;gap:4px;padding:4px 9px;font-size:12px}
+.genesys-vtt .layout28 .genesys-inventory-panel>label input[type=checkbox]{width:15px!important;height:15px!important}
+.genesys-vtt .layout28 .hero28[open]{flex-basis:100%}
+.genesys-vtt .layout28 .hero28 .genesys-panel-banner{display:none!important}
+.genesys-vtt .layout28 .hero28 .genesys-heroic-title-row-v1842[hidden]{display:none!important}
+.genesys-vtt .more28>summary:after,.genesys-vtt .more28[open]>summary:after{content:'';display:inline-block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}
+.genesys-vtt .more28[open]>summary:after{transform:rotate(45deg)}
+.genesys-vtt .layout28 .genesys-actions-section>.genesys-actions-card-grid{display:block!important}
+.genesys-vtt .layout28 .genesys-actions-section .genesys-item-row,.genesys-vtt .layout28 .genesys-actions-section .genesys-item-head{grid-template-columns:1.35fr 1fr .65fr .5fr .85fr 1.15fr 88px!important}

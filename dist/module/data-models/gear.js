@@ -6,7 +6,7 @@ export class GenesysGearData extends foundry.abstract.TypeDataModel {
             quantity: nonNegativeIntegerField(1),
             encumbrance: nonNegativeIntegerField(0),
             price: nonNegativeIntegerField(0),
-            rarity: nonNegativeIntegerField(0, 10),
+            rarity: nonNegativeIntegerField(0, 15),
             category: new StringField({ required: true, nullable: false, initial: "gear" }),
             consumable: new BooleanField({ required: true, nullable: false, initial: false }),
             activation: new StringField({ required: true, nullable: false, initial: "" }),

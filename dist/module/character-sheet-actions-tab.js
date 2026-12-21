@@ -1,3 +1,5 @@
+import {review as review28} from './review26.js';
+import {ready as weaponReady2014} from './equipment-state.js';
 import {ACTION_BINDINGS,installDefaultActions} from './action-defaults.js';
 import {prepareActorSkillEngineCheck,promptActorCheckCharacteristicChoice,rollPreparedActorCheckToChat} from './check-ui.js';
 import {useSceneTurnManeuver} from './initiative-service.js';
@@ -19,7 +21,7 @@ function actionId() {
 }
 
 function actorForRoot(root) {
-    const actorId = String(root?.dataset?.actorId ?? "");
+    const actorId = String(root?.dataset?.walletId ?? root?.dataset?.actorId ?? "");
     if (actorId) {
         const direct = game?.actors?.get?.(actorId);
         if (direct)
@@ -190,19 +192,19 @@ function buildCombatActions(root) {
     const combatControls = inventory.querySelector(".genesys-combat-controls")?.cloneNode(true);
     if (combatControls)
         section.append(combatControls);
-    const weaponDifficulty = inventory.querySelector(".genesys-weapon-difficulty")?.cloneNode(true);
-    if (weaponDifficulty) {
-        const advanced = document.createElement("details");
-        advanced.className = "genesys-actions-advanced";
-        const summary = document.createElement("summary");
-        summary.textContent = "Raw Roll Options";
-        advanced.append(summary, weaponDifficulty);
-        section.append(advanced);
-    }
     const weaponGroup = Array.from(inventory.querySelectorAll(".genesys-item-group"))
         .find((group) => group.querySelector("summary")?.textContent?.trim()?.toLowerCase()?.startsWith("weapons"));
     if (weaponGroup) {
         const clone = weaponGroup.cloneNode(true);
+        const actor=actorForRoot(root);
+        for(const row of clone.querySelectorAll(".genesys-item-row[data-item-id]")){
+            const item=actor?.items?.get?.(row.dataset.itemId);
+            if(item&&!weaponReady2014(item,actor))row.remove();
+            row.querySelector("[data-ready-item]")?.remove();
+        }
+        clone.querySelector("summary").textContent="Weapons ("+clone.querySelectorAll(".genesys-item-row").length+")";
+        clone.querySelector('.genesys-item-head span')?.remove();
+        clone.querySelector('.eq15')?.classList.remove('eq15');
         clone.open = true;
         section.append(clone);
         addExplicitWeaponEditButtons(section);
@@ -298,7 +300,7 @@ function buildActionEditor(root) {
     const dialog = document.createElement("dialog");
     dialog.className = "genesys-custom-action-editor";
     dialog.dataset.customActionEditor = "true";
-    dialog.innerHTML = `<form method="dialog" class="genesys-custom-action-form"><header><div><strong data-custom-action-editor-title>Custom Action</strong><small>Actor-bound Action</small></div><button type="button" data-custom-action-cancel aria-label="Close">×</button></header><input type="hidden" name="actionId" value="" /><div class="genesys-custom-action-form-grid"><label>Name<input type="text" name="actionName" value="" required /></label><label>Activation<select name="activation"><option value="action">Action</option><option value="maneuver">Maneuver</option><option value="incidental">Incidental</option><option value="out-of-turn-incidental">Out-of-Turn Incidental</option></select></label><label>Behavior<select name="binding"><option value="skill-check">Skill check (live character values)</option><option value="assist">Assist maneuver</option><option value="maneuver">Maneuver</option><option value="custom-check">Open Dice Tools</option><option value="heroic">Selected Heroic ability</option></select></label><label>Skill<input type="text" name="skillId" value="" placeholder="e.g. athletics, melee-heavy" /></label><label>Difficulty<input type="number" name="difficulty" value="2" min="0" max="5" /></label></div><label class="genesys-custom-action-notes">Description<textarea name="notes" rows="5" placeholder="What does this Action do?"></textarea></label><footer><button type="button" data-custom-action-cancel>Cancel</button><button type="submit" class="genesys-primary-action">Save Action</button></footer></form>`;
+    dialog.innerHTML = `<form method="dialog" class="genesys-custom-action-form"><header><div><strong data-custom-action-editor-title>Custom Action</strong><small>Actor-bound Action</small></div><button type="button" data-custom-action-cancel aria-label="Close">×</button></header><input type="hidden" name="actionId" value="" /><div class="genesys-custom-action-form-grid"><label>Name<input placeholder="Name the action" type="text" name="actionName" value="" required /></label><label>Activation<select name="activation"><option value="action">Action</option><option value="maneuver">Maneuver</option><option value="incidental">Incidental</option><option value="out-of-turn-incidental">Out-of-Turn Incidental</option></select></label><label>Behavior<select name="binding"><option value="skill-check">Skill check (live character values)</option><option value="assist">Assist maneuver</option><option value="maneuver">Maneuver</option><option value="custom-check">Open Dice Tools</option><option value="heroic">Selected Heroic ability</option></select></label><label>Skill<input type="text" name="skillId" value="" placeholder="e.g. athletics, melee-heavy" /></label><label>Difficulty<input type="number" name="difficulty" value="2" min="0" max="5" /></label></div><label class="genesys-custom-action-notes">Description<textarea name="notes" rows="5" placeholder="What does this Action do?"></textarea></label><footer><button type="button" data-custom-action-cancel>Cancel</button><button type="submit" class="genesys-primary-action">Save Action</button></footer></form>`;
     root.append(dialog);
     return dialog;
 }
@@ -319,6 +321,8 @@ function openActionEditor(root, action = null) {
 
 function rebuildActionsPanel(root) {
     root.querySelector("[data-genesys-tab='actions']")?.remove();
+    const hero=root.querySelector('[data-heroic-actions-panel]');
+    if(hero){const row=hero.closest('.heroRow28');const b=row?.querySelector('[data-action=activateHeroic]');if(b)hero.querySelector('.genesys-heroic-title-row-v1842').append(b);root.prepend(hero)}
     root.querySelector("[data-genesys-tab-panel='actions']")?.remove();
     root.querySelector("[data-custom-action-editor]")?.remove();
     delete root.dataset.genesysActionsTab;
@@ -345,25 +349,102 @@ function buildActionsPanel(root) {
     panel.dataset.genesysTabPanel = "actions";
     panel.hidden = true;
 
-    const diceTools = buildRollTools(root);
-    const topRow = document.createElement("div");
-    topRow.className = "genesys-actions-top-row-v1819";
-    topRow.append(buildActionsToolbar(), diceTools);
-
-    const content = document.createElement("div");
-    content.className = "genesys-actions-content-v1819 genesys-actions-content-v1820";
-    const generalColumn = document.createElement("div");
-    generalColumn.className = "genesys-actions-column genesys-actions-general-column-v1819";
-    generalColumn.dataset.genesysMagicColumn = "true";
-    generalColumn.append(buildGeneralActions());
-    const mainColumn = document.createElement("div");
-    mainColumn.className = "genesys-actions-column genesys-actions-main-column-v1820";
-    mainColumn.append(buildCombatActions(root), buildCustomActions(root), buildTalentActions(root));
-    content.append(generalColumn, mainColumn);
-
-    const heroicPanel = root.querySelector("[data-heroic-actions-panel]");
-    if (heroicPanel) { heroicPanel.hidden = false; panel.append(heroicPanel); }
-    panel.append(topRow, content);
+    const a=actorForRoot(root);
+    panel.classList.add('layout28');
+    const bar=buildActionsToolbar();bar.className='bar28';bar.firstElementChild.remove();
+    const tools=buildRollTools(root),popup=document.createElement('dialog');
+    popup.className='tools28 genesys-vtt';tools.open=true;tools.querySelector('summary').hidden=true;
+    function button28(parent,label,fn){
+        const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b;
+    }
+    button28(bar,'Dice Tools',()=>popup.show()).dataset.tools28='';
+    const close=button28(popup,'Close',()=>popup.close());close.style.float='right';popup.append(tools);
+    const recovery=document.createElement('div');recovery.className='bar28';recovery.hidden=true;
+    button28(bar,'Recovery ▾',()=>{recovery.hidden=!recovery.hidden});
+    for(const [op,label] of [['rest','Night’s Rest'],['treat','Medical Treatment'],...(game.user.isGM?[['fear','Request Fear']]:[])]){
+        const b=button28(op==='fear'?bar:recovery,label);b.dataset.action='desk20';b.dataset.op=op;
+    }
+    panel.append(bar,recovery,popup);
+    const catalog=[], favorites=makeSection('★ Favorites');
+    function register(key,name,host,trigger){
+        if(!trigger||!host)return;
+        const star=button28(host,'☆',async()=>{
+            if(!(a?.isOwner||game.user.isGM)||star.disabled)return;
+            star.disabled=true;
+            try{
+                const f=new Set(a.getFlag(SYSTEM_ID,'favorites28')??[]);
+                if(!f.delete(key))f.add(key);
+                await a.setFlag(SYSTEM_ID,'favorites28',[...f]);refresh();
+            }catch(err){ui.notifications.warn(err.message)}finally{star.disabled=false}
+        });
+        star.className='star28';star.title='Favorite · '+name;star.setAttribute('aria-label',star.title);
+        catalog.push({key,name,star,trigger});
+    }
+    const pins=document.createElement('div');pins.className='pins28';favorites.append(pins);
+    function refresh(){
+        const saved=new Set(a?.getFlag?.(SYSTEM_ID,'favorites28')??[]);
+        pins.replaceChildren();
+        for(const {key,name,star,trigger} of catalog){
+            const yes=saved.has(key);star.textContent=yes?'★':'☆';star.setAttribute('aria-pressed',String(yes));
+            if(yes)button28(pins,name,()=>trigger.click()).disabled=trigger.disabled;
+        }
+        favorites.hidden=!pins.childElementCount;
+    }
+    const hero=root.querySelector('[data-heroic-actions-panel]');
+    if(hero){
+        const title=hero.querySelector('.genesys-heroic-title-row-v1842');
+        const details=document.createElement('details');details.className='hero28';
+        const summary=document.createElement('summary');summary.textContent='Heroic Ability';
+        if(title){
+            const name=title.querySelector('strong').textContent;
+            summary.textContent+=' · '+name+' · '+hero.querySelector('.genesys-v1752-heroic-stats div:last-child strong').textContent+' uses';
+            const activate=title.querySelector('button');title.hidden=true;
+            const row=document.createElement('div');row.className='heroRow28';row.append(details,activate);panel.append(row);
+            register('hero:'+a?.system?.heroicAbility?.primaryEffectId,name,row,activate);
+        }else panel.append(details);
+        hero.hidden=false;details.append(summary,hero);
+    }
+    panel.append(favorites);
+    const combat=buildCombatActions(root),general=buildGeneralActions(),talents=buildTalentActions(root);
+    for(const row of combat.querySelectorAll('.genesys-item-row')){
+        const host=row.querySelector('.genesys-item-actions');
+        host.querySelector('[data-action=deleteItem]')?.remove();
+        host.querySelector('[data-actions-explicit-edit]')?.remove();
+        register('weapon:'+row.dataset.itemId,row.querySelector('.genesys-item-name').textContent,host,host.querySelector('[data-action=rollCombatWeapon]'));
+    }
+    if(!combat.querySelector('.genesys-item-row'))combat.querySelector('.genesys-item-group')?.remove();
+    const unarmed=equipmentPanel.querySelector('[data-unarmed]');
+    if(unarmed){
+        const b=unarmed.cloneNode(true);b.textContent='Unarmed';combat.querySelector('.genesys-panel-banner').append(b);
+        for(const toggle of equipmentPanel.querySelectorAll('[data-unarmed-strain],[data-two-weapons]'))combat.append(toggle.closest('label').cloneNode(true));
+    }
+    const magic=document.createElement('div');magic.dataset.genesysMagicColumn='true';magic.className='magic28';
+    if(a&&game.genesysMagic?.getActorState?.(a)?.canCastAny){
+        for(const spell of a.getFlag?.(SYSTEM_ID,'spells26')??[]){
+            const row=document.createElement('div');row.className='bar28';magic.append(row);
+            const cast=button28(row,spell.name,()=>game.genesysMagicComposer.open(a,{preset:spell}));
+            register('spell:'+spell.name,spell.name,row,cast);
+        }
+    }
+    for(const card of talents.querySelectorAll('article')){
+        const use=card.querySelector('[data-action=useTalent]'),name=card.querySelector('.genesys-item-name').textContent;
+        const row=document.createElement('div');row.className='bar28';row.append(name,use);card.replaceWith(row);
+        register('talent:'+use.dataset.sourceId+':'+use.dataset.ruleId,name,row,use);
+    }
+    for(const b of general.querySelectorAll('[data-general-action]')){
+        const row=b.closest('.genesys-general-action-card'),name=b.dataset.generalAction;
+        b.title=row.querySelector('p').textContent;b.textContent=name;row.replaceChildren(b);
+        register('general:'+name,name,row,b);
+    }
+    const actions=customActions(a);
+    for(const card of buildCustomActions(root).querySelectorAll('[data-custom-action-id]')){
+        const action=actions.find(x=>x.id===card.dataset.customActionId);
+        const section=action.binding==='heroic'?talents:/^(melee|brawl|ranged|gunnery)/i.test(action.skillId)?combat:/^(arcana|primal|divine|verse|runes)$/i.test(action.skillId)?magic:general;
+        section.append(card);register('action:'+action.id,action.name,card.querySelector('.genesys-custom-action-buttons'),card.querySelector('[data-custom-action-use]'));
+    }
+    panel.append(combat,magic);
+    if(talents.querySelector('button')){talents.querySelector('.genesys-empty-row')?.remove();panel.append(talents)}
+    panel.append(general);refresh();
     equipmentPanel.before(panel);
     root.dataset.genesysActionsTab = "true";
 }
@@ -442,7 +523,7 @@ document.addEventListener("click", async (event) => {
                 const yes=await foundry.applications.api.DialogV2.confirm({window:{title:action.name},content:`<p>Roll ${esc(action.skillId)} at difficulty ${action.difficulty} using current character values? Resolve activation costs and narrative effects manually.</p>`,rejectClose:false});
                 if(!yes)return;
                 const choice=await promptActorCheckCharacteristicChoice(actor,action.skillId,{tags:['skill-check']});
-                const prepared=prepareActorSkillEngineCheck(actor,action.skillId,{mode:'standard',difficulty:action.difficulty,characteristicOverrideId:choice?.characteristicId,appliedRuleLabel:choice?.talentLabel});
+                const prepared=await review28(actor,action.skillId,{mode:'standard',difficulty:action.difficulty,characteristicOverrideId:choice?.characteristicId,appliedRuleLabel:choice?.talentLabel},prepareActorSkillEngineCheck);if(!prepared)return;
                 await rollPreparedActorCheckToChat(prepared,actor.name,actor.id,actor);
             }
         }catch(error){ui.notifications.warn(error.message);}finally{use.disabled=false;}
@@ -452,7 +533,7 @@ document.addEventListener("click", async (event) => {
     if(general){
         event.preventDefault();const root=general.closest('[data-genesys-sheet-tabs]');
         if(general.dataset.generalAction==='Custom Check'){
-            const tools=root?.querySelector('.genesys-actions-dice-tools');if(tools){tools.open=true;tools.scrollIntoView({block:'nearest'});}return;
+            root?.querySelector('[data-tools28]')?.click();return;
         }
         if(general.disabled)return;general.disabled=true;
         try{
@@ -560,3 +641,5 @@ Hooks.once('ready',async()=>{
  try{if(!game.settings.get(SYSTEM_ID,'defaultActionsWithHeroicInstalled')){await installDefaultActions({heroicOnly:game.settings.get(SYSTEM_ID,'defaultActionsInstalled')});await game.settings.set(SYSTEM_ID,'defaultActionsInstalled',true);await game.settings.set(SYSTEM_ID,'defaultActionsWithHeroicInstalled',true);}}catch(error){ui.notifications.warn(`Default Actions: ${error.message}. Retry from Action Library.`);}
 });
 Hooks.once('init',()=>{for(const key of ['defaultActionsInstalled','defaultActionsWithHeroicInstalled'])game.settings.register(SYSTEM_ID,key,{scope:'world',config:false,type:Boolean,default:false});});
+
+export {customActions};

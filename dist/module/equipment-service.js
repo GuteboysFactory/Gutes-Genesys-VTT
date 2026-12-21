@@ -1,3 +1,4 @@
+import {append46} from './library46.js';
 import { depositWallet, normalizeEquipmentDefinition, normalizeWallet, replaceCraftsmanship, resolveStartingGearPackage, rollFundsFormula, spendWallet, validateHardPointCapacity } from "../domain/equipment/index.js";
 import { equipmentArtFor } from "./equipment-art-paths-v1775.js";
 
@@ -71,6 +72,8 @@ export function listEquipmentDefinitions(settingId) {
         .map(enforceTerrinothWeaponProfile);
 }
 
+export function listLibraryDefinitions(settingId){return append46(listEquipmentDefinitions(settingId),settingId);}
+
 export function listAttachmentDefinitions(settingId, compatibleType = "") {
     const type = String(compatibleType ?? "").trim().toLowerCase();
     return listEquipmentDefinitions(settingId)
@@ -141,7 +144,7 @@ export function embeddedItemData(definitionInput, quantity = 1, { characterCreat
             metadata: clone(definition.metadata ?? {})
         }
     };
-    return { name: definition.label, type: definition.itemType, img: equipmentArtFor(definition), system, flags };
+    return { name: definition.label, type: definition.itemType, img: definition.metadata?.book46 && definition.img || equipmentArtFor(definition), system, flags };
 }
 
 function contentIdForItem(item) {
@@ -214,7 +217,7 @@ Hooks.once("ready", async () => {
         configurable: true,
         value: Object.freeze({
             itemTypes: EQUIPMENT_ITEM_TYPES,
-            listDefinitions: listEquipmentDefinitions,
+            listDefinitions: listEquipmentDefinitions, listLibraryDefinitions,
             listAttachments: listAttachmentDefinitions,
             getDefinition: getEquipmentDefinition,
             getRuleEntries: equipmentRuleEntries,

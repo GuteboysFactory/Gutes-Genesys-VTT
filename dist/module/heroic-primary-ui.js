@@ -1,3 +1,6 @@
+import {labels47,namedTrueblood49,TRUEBLOOD_BURN} from './rules47.js';
+import {createGenesysChat} from './chat21.js';
+import { postRollChat } from "./tome-roll.js";
 import { PRIMARY_IDS, primaryRank, paragonResult } from '../domain/heroic/primary-effects.js';
 const SID='genesys-vtt';
 const locks=new Set();
@@ -26,25 +29,47 @@ function requireGM(actor) {
  if(!actor?.system?.heroicAbility?.active)throw Error('Heroic Ability is not active.');
 }
 async function form(title,content,fields,label='Save') {
- return foundry.applications.api.DialogV2.wait({window:{title},content,buttons:[{action:'save',label,callback:(_e,_b,d)=>Object.fromEntries(fields.map(name=>[name,d.element.querySelector(`[name="${name}"]`)?.value??'']))},{action:'cancel',label:'Cancel',default:true,callback:()=>null}],rejectClose:false});
+ return foundry.applications.api.DialogV2.wait({window:{title},position:{width:520},content,buttons:[{action:'save',label,callback:(_e,_b,d)=>Object.fromEntries(fields.map(name=>[name,d.element.querySelector(`[name="${name}"]`)?.value??'']))},{action:'cancel',label:'Cancel',default:true,callback:()=>null}],rejectClose:false});
 }
 export async function configurePrimary(actor) {
  if(!game.user?.isGM||game.users?.activeGM?.id!==game.user.id)throw Error('The active GM configures Heroic effects.');
  if(actor.system?.heroicAbility?.active)throw Error('End the ability before changing its configuration.');
  const before=JSON.stringify(actor.system.heroicAbility);
  const old=actor.getFlag(SID,'heroicPrimaryConfig')??{};
- const data=await form('Heroic · Configuration',`<label>Paragon skill ID<input name="skillId" value="${esc(old.skillId)}"></label><label>Sixth Sense entity type<input name="entity" value="${esc(old.entity)}"></label><label>Signature Weapon Item ID<input name="weaponId" value="${esc(old.weaponId)}"></label><label>Temporary attachment Item ID<input name="attachmentId" value="${esc(old.attachmentId)}"></label><label>Signature attachment / craftsmanship choices<textarea name="weaponNotes">${esc(old.weaponNotes)}</textarea></label><p>Weapon choices are recorded here. Apply the agreed profile, craftsmanship and permanent upgrades on the weapon Item. While active, the chosen temporary attachment’s quality entries are applied automatically to standard weapon attacks. Other attachment rules require GM resolution.</p>`,['skillId','entity','weaponId','attachmentId','weaponNotes']);
+ const items=Array.from(actor.items?.contents??actor.items?.values?.()??actor.items??[]);
+ const choices=(name,title,entries,selected=old[name])=>{
+  const list=[...entries];
+  if(selected&&!list.some(([key])=>key===selected))list.push([selected,'Unavailable · choose again']);
+  return '<label>'+title+'<select name="'+name+'">'+list.map(([key,text])=>'<option value="'+esc(key)+'" '+(key===selected?'selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>';
+ };
+ const owned=t=>[['','None'],...items.filter(i=>i.type===t).map(i=>[i.id,i.name])];
+ const skills=(await import('./skills-service.js')).getActorSkillDefinitions(actor);
+ const data=await form('Heroic · Configuration',`<section class="hero47">
+ <h3>Signature weapon</h3><div>${choices('weaponId','Weapon',owned('weapon'))}${choices('attachmentId','Temporary attachment',owned('attachment'))}</div>
+ <small>Temporary qualities apply while the ability is active.</small>
+ <h3>Homebrew · GM</h3>
+ <button type="button" data-flame47>🔥 Flaming weapon · Heat, Burn 3 &amp; fire immunity</button><small>Trueblood Sword has built-in Resolve choices (Burn 1 cap). No preset needed.</small>
+ <div>${choices('table47','On Critical',[['core','Use weapon table'],...Object.entries(labels47).slice(1)])}
+ <label>Burn on Critical<select name="burn47">${Array.from({length:11},(_,n)=>'<option value="'+n+'" '+(n===Math.min(namedTrueblood49(items.find(i=>i.id===old.weaponId))?TRUEBLOOD_BURN:10,Number(old.burn47||0))?'selected':'')+'>'+(n||'Off')+'</option>').join('')}</select></label></div>
+ ${choices('fire47','Fire immunity',[['off','Off'],['carried','While carried'],['equipped','While equipped']])}
+ <small>Applies independently of Heroic activation. One injury per Critical. Burn uses base damage minus soak at turn start. Dropping the weapon ends protection.</small>
+ <label>Craftsmanship &amp; GM notes<textarea name="weaponNotes" rows="2">${esc(old.weaponNotes)}</textarea></label>
+ <h3>Other abilities</h3><div>${choices('skillId','Paragon skill',[['','None'],...skills.map(s=>[s.id,s.label||s.name||s.id])])}
+ <label>Sixth Sense entity<input name="entity" value="${esc(old.entity)}" placeholder="Creature type"></label></div></section>`,['skillId','entity','weaponId','attachmentId','weaponNotes','table47','burn47','fire47']);
+ if(data&&!data.weaponId&&(data.fire47!=='off'||data.table47!=='core'||Number(data.burn47)))throw Error('Choose a signature weapon or disable its homebrew effects.');
+
  if(!data)return false;
  if(!game.user?.isGM||game.users?.activeGM?.id!==game.user.id||JSON.stringify(actor.system.heroicAbility)!==before||JSON.stringify(actor.getFlag(SID,'heroicPrimaryConfig')??{})!==JSON.stringify(old))throw Error('Heroic state changed; reopen configuration.');
  if(data.attachmentId && actor.items?.get(data.attachmentId)?.type!=='attachment')throw Error('Choose an attachment owned by this character.');
  if(data.skillId && !(await import('./skills-service.js')).getActorSkillDefinitions(actor).some(row=>row.id===data.skillId))throw Error('Choose a valid skill ID for this character.');
  if(data.weaponId && actor.items?.get(data.weaponId)?.type!=='weapon')throw Error('Choose a weapon owned by this character.');
+ if(namedTrueblood49(actor.items?.get(data.weaponId)))data.burn47=String(Math.min(TRUEBLOOD_BURN,Math.max(0,Number(data.burn47)||0)));
  await actor.update({[`flags.${SID}.heroicPrimaryConfig`]:{...old,...data}});
  return true;
 }
 /** Connected is decided BEFORE the transaction: cancellation cannot charge SP/uses. */
 export async function approveConnection(actor) {
- return form('Connected · Agree the favor','<label>NPC and existing relationship<textarea name="relationship" required></textarea></label><label>Favor<textarea name="favor" required></textarea></label><p>Reject an impossible connection by cancelling. No Story Points or use will be spent.</p>',['relationship','favor'],'Approve Connection');
+ return form('Connected · Agree the favor','<label>NPC and existing relationship<textarea placeholder="Who do you know, and how do you know them?" name="relationship" required></textarea></label><label>Favor<textarea placeholder="What are you asking them to do?" name="favor" required></textarea></label><p>Reject an impossible connection by cancelling. No Story Points or use will be spent.</p>',['relationship','favor'],'Approve Connection');
 }
 export async function resolvePrimary(actor) {
  requireGM(actor);
@@ -69,7 +94,7 @@ export async function resolvePrimary(actor) {
   let extra='', label='Record GM Resolution';
   if(id==='unbowed' && rank===1)extra=`<label>Ignore injury<select name="criticalId">${(actor.system.criticalInjuries??[]).filter(r=>(timing.activationCriticalIds??[]).includes(r.id)&&r.active!==false&&!r.healed&&Number(r.total)<151&&r.name!=='Dead').map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select></label>`;
   if(id==='miraculous-recovery'&&rank===3){extra=`<label>Heal injury<select name="criticalId">${(actor.system.criticalInjuries??[]).filter(r=>(timing.activationCriticalIds??[]).includes(r.id)&&r.active!==false&&!r.healed).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select></label>`;label='Heal Selected Injury';}
-  const data=await form(`Heroic · ${ability.primaryEffectLabel||id}`,`${instructions}${history}${extra}<label>GM resolution / information<textarea name="note" required maxlength="2000"></textarea></label>`,['note','criticalId'],label);
+  const data=await form(`Heroic · ${ability.primaryEffectLabel||id}`,`${instructions}${history}${extra}<label>GM resolution / information<textarea placeholder="Describe what happens when you use this ability." name="note" required maxlength="2000"></textarea></label>`,['note','criticalId'],label);
   if(!data)return false;
   requireGM(actor);
   if(JSON.stringify(actor.getFlag(SID,'heroicTiming')??{})!==JSON.stringify(timing)||JSON.stringify(actor.getFlag(SID,'heroicPrimaryJournal')??{})!==JSON.stringify(saved))throw Error('Heroic state changed; reopen resolution.');
@@ -96,7 +121,7 @@ export async function resolvePrimary(actor) {
   }
   update[`flags.${SID}.heroicPrimaryJournal`]={...journal,entries:[...entries,{key,note:data.note.trim(),at:Date.now(),userId:game.user.id}]};
   await actor.update(update);
-  try {await foundry.documents.ChatMessage.create({speaker:{alias:actor.name},content:`<p><strong>${esc(ability.primaryEffectLabel||id)}</strong></p><p>${esc(data.note)}</p>`});}catch{ui.notifications.warn('Resolution saved. Chat announcement failed.');}
+  try {await createGenesysChat({speaker:{alias:actor.name},content:`<p><strong>${esc(ability.primaryEffectLabel||id)}</strong></p><p>${esc(data.note)}</p>`});}catch{ui.notifications.warn('Resolution saved. Chat announcement failed.');}
   return true;
  }finally{locks.delete(actor.uuid);}
 }
@@ -118,7 +143,7 @@ export async function spendTemporaryPoint(actor){
  const ledger=actor.getFlag(SID,'heroicTemporaryPoints')??[];
  const available=ledger.find(row=>!row.spent);
  if(!available)throw Error('No temporary Story Points remain.');
- const data=await form('Spend temporary Story Point','<p>Any player may benefit. Explain how the learned information helps. Resolve the chosen Story Point benefit with the GM; the point will be removed without adding a GM point.</p><label>Player and benefit<textarea name="benefit" required></textarea></label>',['benefit'],'Spend Point');
+ const data=await form('Spend temporary Story Point','<p>Any player may benefit. Explain how the learned information helps. Resolve the chosen Story Point benefit with the GM; the point will be removed without adding a GM point.</p><label>Player and benefit<textarea placeholder="Who benefits, and how does this information help?" name="benefit" required></textarea></label>',['benefit'],'Spend Point');
  if(!data)return false;
  if(!data.benefit.trim())throw Error('Describe the benefit.');
  if(!game.user?.isGM||game.users?.activeGM?.id!==game.user.id||JSON.stringify(actor.getFlag(SID,'heroicTemporaryPoints')??[])!==JSON.stringify(ledger))throw Error('State changed; reopen the spend.');
@@ -174,7 +199,7 @@ export async function foretellingCopy(actor){
  let saved=actor.getFlag(SID,'heroicForetellingCopy');
  if(saved?.activation===activation&&saved.resolved)throw Error('NPC substitution already resolved for this activation.');
  if(saved?.activation!==activation){
-  const data=await form('Foretelling · Copy NPC pool','<label>NPC and check<input name="npc"></label><label>Exact NPC dice pool (JSON)<textarea name="pool">{"ability":0,"proficiency":0,"boost":0,"difficulty":0,"challenge":0,"setback":0}</textarea></label><p>Enter the same pool as the NPC check before its result is applied.</p>',['npc','pool'],'Roll Copy');
+  const data=await form('Foretelling · Copy NPC pool','<label>NPC and check<input placeholder="Which NPC made which check?" name="npc"></label><label>Exact NPC dice pool (JSON)<textarea placeholder="Enter the dice counts for the original check." name="pool">{"ability":0,"proficiency":0,"boost":0,"difficulty":0,"challenge":0,"setback":0}</textarea></label><p>Enter the same pool as the NPC check before its result is applied.</p>',['npc','pool'],'Roll Copy');
   if(!data)return false;
   requireGM(actor);
   if(actor.getFlag(SID,'heroicTiming')?.activationId!==activation)throw Error('Activation changed.');
@@ -190,7 +215,18 @@ export async function foretellingCopy(actor){
  requireGM(actor);
  if(actor.getFlag(SID,'heroicTiming')?.activationId!==activation)throw Error('Activation changed.');
  await actor.update({[`flags.${SID}.heroicForetellingCopy`]:{...saved,resolved:true,choice:data.choice}});
- try{await foundry.documents.ChatMessage.create({content:`<p>Foretelling · ${esc(saved.npc)} · ${data.choice==='copy'?'Use copied result':'Keep original result'}</p>${resultToChatHtml(saved.result)}`});}catch{ui.notifications.warn('Choice saved; chat failed.');}
+ try{await postRollChat({content:`<p>Foretelling · ${esc(saved.npc)} · ${data.choice==='copy'?'Use copied result':'Keep original result'}</p>${resultToChatHtml(saved.result)}`}, saved.result,false,{protected27:true});}catch{ui.notifications.warn('Choice saved; chat failed.');}
  return true;
  }finally{locks.delete(actor.uuid);}
 }
+document.addEventListener('click',e=>{
+ const root=e.target?.closest?.('[data-flame47]')?.closest('.hero47');
+ if(!root||!game.user.isGM)return;
+ for(const [name,value] of Object.entries({table47:'heat',burn47:'3',fire47:'carried'}))root.querySelector('[name="'+name+'"]').value=value;
+ const weapon=root.querySelector('[name="weaponId"]');
+ if(!weapon.value){
+  const options=Array.from(weapon.options).filter(o=>/^great ?sword$/i.test(o.textContent));
+  if(options.length===1)weapon.value=options[0].value;
+ }
+ if(!weapon.value)weapon.focus();
+});

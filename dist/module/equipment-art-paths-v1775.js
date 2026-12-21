@@ -16,6 +16,18 @@ export const GENESYS_DEFAULT_ACTOR_ART = `${ROOT}/actor-npc.svg`;
 export const GENESYS_DEFAULT_PC_ART = `${ROOT}/actor-human.svg`;
 export const GENESYS_DEFAULT_NPC_ART = `${ROOT}/actor-npc.svg`;
 export const GENESYS_DEFAULT_CREATURE_ART = `${ROOT}/actor-creature.svg`;
-export function equipmentArtFor(definition={}) { const id=String(definition?.id??definition?.definitionId??definition?.flags?.["genesys-vtt"]?.contentId??""); const type=String(definition?.itemType??definition?.type??"gear"); return `${ROOT}/${MAP[id]??TYPE_DEFAULT[type]??"backpack"}.svg`; }
-export function equipmentArtForType(type="gear") { return `${ROOT}/${TYPE_DEFAULT[String(type)]??"backpack"}.svg`; }
+
+const ART = "systems/genesys-vtt/assets/items/v2004";
+const fallback = {weapon:"sword",armor:"leather-armor",gear:"backpack",attachment:"balanced-hilt",implement:"holy-icon"};
+export function equipmentArtForType(type="gear") {
+  return ART + "/" + (Object.hasOwn(fallback,type) ? fallback[type] : "backpack") + ".webp";
+}
+export function equipmentArtFor(definition={}) {
+  const id = definition?.flags?.["genesys-vtt"]?.contentId ?? definition?.definitionId ?? definition?.id;
+  return Object.hasOwn(MAP,id) ? ART + "/" + id + ".webp" : equipmentArtForType(definition?.itemType ?? definition?.type);
+}
+export function isCatalogDefault(path,id,type) {
+  const name = Object.hasOwn(MAP,id) ? MAP[id] : TYPE_DEFAULT[type];
+  return isFoundryDefaultArt(path) || path === ROOT + "/" + name + ".svg";
+}
 export function isFoundryDefaultArt(path="") { const value=String(path??""); return !value||value==="icons/svg/item-bag.svg"||value==="icons/svg/mystery-man.svg"||value.endsWith("/mystery-man.svg")||value.includes("genesys-equipment-icons.svg#")||value.includes("genesys-default-actors.svg#"); }

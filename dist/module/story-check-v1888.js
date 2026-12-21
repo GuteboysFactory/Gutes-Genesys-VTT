@@ -1,3 +1,4 @@
+import {isGenesysActor} from '../domain/adversaries/actor-types.js';
 import {applyPoolModifiers} from '../domain/pool/index.js';
 const SID='genesys-vtt';let queue=Promise.resolve();
 export function storyCheck(actor,options){
@@ -39,7 +40,7 @@ export function cancelUnrolledStoryCheck(actor){
 }
 export async function openStoryCheck(){
  const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
- const actors=[...game.actors].filter(a=>a.type==='character');
+ const actors=[...game.actors].filter(a=>isGenesysActor(a));
  const actor=await foundry.applications.api.DialogV2.wait({window:{title:'Story Point check'},content:`<select name="actor">${actors.map((a,i)=>`<option value="${i}">${esc(a.name)}</option>`).join('')}</select>`,buttons:[{action:'open',label:'Continue',callback:(_e,_b,d)=>actors[Number(d.element.querySelector('[name=actor]').value)]},{action:'cancel',label:'Cancel',callback:()=>null}],rejectClose:false});if(!actor)return;
  let job=actor.getFlag(SID,'storyCheck');
  if(job?.stage==='reserve'){
