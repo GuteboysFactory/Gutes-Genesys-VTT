@@ -1,0 +1,37 @@
+name: Publish Genesys QA 0.1.2050-qa.2 (one-time)
+on:
+  push:
+    branches:
+      - publish-0.1.2050-qa.2
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'GuteboysFactory/Gutes-Genesys-VTT' && github.ref == 'refs/heads/publish-0.1.2050-qa.2'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c2a01eaf036d8d5030a9edc54bb6678f3f6b64e0
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Validate and package exact QA runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c2a01eaf036d8d5030a9edc54bb6678f3f6b64e0"
+          python -c 'import json; m=json.load(open("system.json")); assert m["version"]=="0.1.2050-qa.2" and m["compatibility"]=={"minimum":"13.351","verified":"14.371"}'
+          node QA-2050.mjs
+          git archive --format=zip --prefix=genesys-vtt/ -o Genesys-VTT-0.1.2050-qa.2-M2.zip HEAD -- assets data dist lang styles templates M2-Expanded-review.csv M2-Talents-113.csv M2-TEST-2048-ARCHIVE.txt M2-TEST-2049-QA1-ARCHIVE.txt M2-TEST-2049-QA2-ARCHIVE.txt M2-TEST-2049-QA3-ARCHIVE.txt M2-TEST-2049-QA4-ARCHIVE.txt M2-TEST-2050-QA1-ARCHIVE.txt M2-TEST.txt QA-2050.mjs system.json
+          python -c 'import zipfile; z=zipfile.ZipFile("Genesys-VTT-0.1.2050-qa.2-M2.zip"); assert len([x for x in z.namelist() if not x.endswith("/")])==544; assert "genesys-vtt/system.json" in z.namelist(); assert z.testzip() is None'
+      - name: Publish one QA prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view 0.1.2050-qa.2 --repo GuteboysFactory/Gutes-Genesys-VTT >/dev/null 2>&1; then
+            echo "Release already exists; no overwrite"
+            exit 0
+          fi
+          gh release create 0.1.2050-qa.2 system.json Genesys-VTT-0.1.2050-qa.2-M2.zip --repo GuteboysFactory/Gutes-Genesys-VTT --target c2a01eaf036d8d5030a9edc54bb6678f3f6b64e0 --prerelease --title "Genesys VTT 0.1.2050-qa.2 (M2 QA)" --notes "QA snapshot: protected initiative and existing M2 rule engine. Manifest compatibility minimum Foundry 13.351, verified 14.371 as approved by release owner. Automated tests passed; live cross-version QA of this exact build remains outstanding. Not a production M2 sign-off."
