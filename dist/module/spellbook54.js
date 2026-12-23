@@ -1,5 +1,6 @@
 // Original reusable recipes for the existing Genesys action engine, not new rules.
 import {CORE_MAGIC_ACTIONS, getActorMagicState, prepareMagicAction} from './magic-action-service-v1790.js';
+import {normalizeMagicEnergy} from './magic-mechanics-v2051.js';
 const SID='genesys-vtt', FLAG='spells26';
 const recipe=(id,name,skillId,actionId,effects={},description='')=>Object.freeze({id:'core-template:'+id,name,skillId,actionId,effects:Object.freeze(effects),description,source:'Core-based recipe'});
 export const SPELL_LIBRARY=Object.freeze([
@@ -54,7 +55,7 @@ export function spellSpec(row){
  const def=CORE_MAGIC_ACTIONS[row?.actionId];
  if(!def||typeof row.skillId!=='string')throw Error('Unknown spell action or skill.');
  const effects={};
- for(const [id,count] of Object.entries(row.effects??{})){
+ for(const [id,count] of Object.entries(normalizeMagicEnergy(row))){
   if(count===0)continue;
   const e=def.effects.find(x=>x.id===id&&(!x.skillIds.length||x.skillIds.includes(row.skillId)));
   if(!e||!Number.isInteger(count)||count<1||count>(e.repeatable?e.maxCount:1))throw Error('Invalid spell effect: '+id);

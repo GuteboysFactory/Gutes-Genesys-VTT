@@ -66,6 +66,13 @@ export function getMagicBarrierDamageReduction(actor) {
   return getMagicBarrierState(actor).reduction;
 }
 
+// Barrier grants a defense provider, not a second copy of armor or another Barrier.
+export function getMagicBarrierDefense(actor) {
+  return Math.min(4,Math.max(0,...getActorMagicEffects(actor)
+    .filter(e=>e.actionId==='barrier'&&n(e.success)>0&&hasSelectedEffect(e,'add-defense'))
+    .map(e=>n(e.knowledgeRank))));
+}
+
 export function getMagicBarrierReaction(actor) {
   const state = getMagicBarrierState(actor);
   if (state.reduction <= 0) return null;

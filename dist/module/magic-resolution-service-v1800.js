@@ -1,6 +1,6 @@
 import {validateAttackRange} from '../domain/magic/range49.js';
 import {withMagicCast,spendMagicAction} from './magic49-cast.js';
-import {getMagicBarrierDamageReduction} from './magic-effect-rules-v1810.js';
+import {getMagicBarrierDamageReduction,getMagicBarrierReaction} from './magic-effect-rules-v1810.js';
 import {immune47} from './rules47.js';
 import {privateActor} from './privacy27.js';
 import {recordDivine} from './talents26.js';
@@ -8,7 +8,11 @@ import { postRollChat } from "./tome-roll.js";
 import { damageImmune } from '../domain/heroic/primary-effects.js';
 import { heroicWeaponDamageBonus } from '../domain/heroic/combat-effects.js';
 import { normalizeMinionGroup } from "../domain/adversaries/index.js";
-import { actorCombatSnapshot, listCombatTargets, resolveCombatTargetReference } from "./combat-service.js";
+import { actorCombatSnapshot, listCombatTargets, resolveCombatTargetReference,resolveCombatReactionWindow,commitPendingCombatResolutionToActor } from "./combat-service.js";
+import {createPendingCombatResolution,applyReactionToPendingCombat,finalizePendingCombatResolution,setPendingGrossDamage} from '../domain/combat/index.js';
+import {createCombatNarrativeSpendState} from './narrative-spend-service.js';
+import {magicAttackProfile,magicTargetPool,typedDamageAdjustment,adjustTypedGross} from './magic-mechanics-v2051.js';
+import {regular32} from './access32.js';
 import { actorAdversaryContext, applyActorRoleDamage } from "./adversary-service.js";
 import { rollNarrativeWithPresentation } from "./dice-renderer-bridge.js";
 import { resultToChatHtml } from "./dice-ui.js";
@@ -69,6 +73,18 @@ export function resolveMagicTarget(caster, reference) {
   return resolveCombatTargetReference(ref);
 }
 
+// Used by both the Composer preview and actual casting. Recompute from the live target.
+export function prepareTargetedMagicAction(caster,input={}){
+ const base=game?.genesysMagic;
+ if(!base?.prepare)throw Error('Magic Action service is not ready.');
+ const prepared=base.prepare(caster,input);
+ const target=actionNeedsMagicTarget(prepared.action.id)?resolveMagicTarget(caster,input.targetRef):null;
+ if(protectedActor50(caster)||protectedActor50(target))throw Error('Protected NPC magic requires private resource integration.');
+ if(prepared.action.id!=='attack'||!target)return {prepared,target};
+ const mods=magicTargetPool(prepared.pool,actorCombatSnapshot(target),{prone:(target.system?.conditions??[]).some(c=>c.active!==false&&c.conditionId==='prone')});
+ return {prepared:{...prepared,pool:Object.freeze(mods.pool),targetModifiers:mods},target};
+}
+
 export function getActiveMagicEffects(actor) {
   const raw = actor?.getFlag?.(SYSTEM_ID, EFFECT_FLAG) ?? actor?.flags?.[SYSTEM_ID]?.[EFFECT_FLAG] ?? [];
   return Array.isArray(raw) ? raw.filter((entry) => entry?.active !== false).map((entry) => ({ ...entry })) : [];
@@ -126,43 +142,50 @@ async function addPersistentEffect(caster, target, prepared, result, options = {
   return { record, applied };
 }
 
-async function resolveAttack(caster, target, prepared, result) {
-  if (!result?.succeeded) return { kind: "attack", applied: false, summary: "Attack missed; no damage applied." };
-  const grossDamage = n(prepared.attackBaseDamage) + n(result?.net?.success) + heroicWeaponDamageBonus(caster?.system?.heroicAbility);
-  const snapshot = actorCombatSnapshot(target);
-  const breach=prepared.implement?.contentId==="sunburst-rune"&&prepared.skill.id==="runes"?10:0;
-  const soak = Math.max(0,n(snapshot.soak)-breach);
-  const barrier=getMagicBarrierDamageReduction(target);
-  const damageAfterSoak = damageImmune(target?.system?.heroicAbility) || prepared.selected.some(e=>e.effect.id==="fire")&&immune47(target) ? 0 : Math.max(0, grossDamage - soak - barrier);
-  const nonLethal = prepared.selected.some((entry) => entry.effect.id === "non-lethal");
-  const track=nonLethal&&actorAdversaryContext(target).tracksStrain?"strain":"wounds";
-  if (!mayUpdate(target)) {
-    return {
-      kind: "attack",
-      applied: false,
-      pending: true,
-      grossDamage,
-      soak,
-      barrier,
-      damageAfterSoak,
-      track,
-      summary: `${target.name}: ${damageAfterSoak} ${track==="strain"?"strain":"wound"} damage remains after Soak ${soak}; GM application required.`
-    };
-  }
-  const key27=track,before27=n(target.system?.[key27]?.value);
-  if (damageAfterSoak > 0) {
-    await applyActorRoleDamage(target, nonLethal ? { strain: damageAfterSoak, damage:true } : { wounds: damageAfterSoak, damage:true });
-  }
-  return {
-    kind: "attack",
-    applied: true, actual27:Math.max(0,n(target.system?.[key27]?.value)-before27),
-    grossDamage,
-    soak,
-    barrier,
-    damageAfterSoak,
-    track,
-    summary: `${target.name}: ${grossDamage} gross damage - Soak ${soak} - Barrier ${barrier} = ${damageAfterSoak} ${track==="strain"?"strain":"wound"} damage.`
-  };
+function attackAdjustment(target,profile,input){
+ const situational=input.damageAdjustment??0,immune=input.damageImmune??false;
+ if((situational!==0||immune)&&!game.user?.isGM)throw Error('Only the GM may adjudicate situational damage adjustments.');
+ return typedDamageAdjustment(target,profile.damageType,{situational,immune});
+}
+
+async function resolveAttack(caster,target,prepared,result,input){
+ const profile=prepared.attackProfile??magicAttackProfile(prepared.selected,prepared.knowledgeRank);
+ const snapshot=actorCombatSnapshot(target);
+ const adjustment=attackAdjustment(target,profile,input);
+ const sunburst=prepared.implement?.contentId==='sunburst-rune'&&prepared.skill.id==='runes'?10:0;
+ const name=text(input.spellName).slice(0,96)||'Magic Attack';
+ // Construct a transient attack profile, not an embedded Item. Reuse normal combat hit,
+ // reactions, Soak, minion routing, critical scheduling and Advantage/Triumph spend state.
+ const combat={preparedWeaponAttack:{weaponName:name,weapon:{name,damage:n(prepared.attackBaseDamage),critical:profile.critical,skillId:prepared.skill.id,qualities:profile.qualities,range:'short'}},
+  damageCharacteristicValue:0,heroicDamageBonus:heroicWeaponDamageBonus(caster?.system?.heroicAbility),
+  target:{...snapshot,soak:Math.max(0,snapshot.soak-sunburst)},attackMode:'ranged',targetRange:input.targetRange||'short',
+  profile47:{table:'core',fire:profile.damageTypes.includes('fire')},attackerDisplay:{name:caster.name,img:caster.img},card39:true};
+ let pending=createPendingCombatResolution(combat,result);
+ const grossDamage=pending.grossDamage;
+ const immune=adjustment.immune||damageImmune(target?.system?.heroicAbility)||combat.profile47.fire&&immune47(target);
+ if(pending.hit){
+  pending=setPendingGrossDamage(pending,immune?0:adjustTypedGross(grossDamage,adjustment));
+  // Barrier is already a normal reaction provider. Apply its one mandatory reduction here
+  // and let the existing window skip its used ID, including standalone/QA environments.
+  const barrierReaction=getMagicBarrierReaction(target);
+  if(!immune&&mayUpdate(target))pending=await resolveCombatReactionWindow(combat,pending,target,'pre-soak');
+  if(!immune&&barrierReaction)pending=applyReactionToPendingCombat(pending,barrierReaction);
+  if(!immune&&mayUpdate(target))pending=await resolveCombatReactionWindow(combat,pending,target,'pre-commit');
+ }
+ const resolution=finalizePendingCombatResolution(pending);
+ const barrier=immune?0:getMagicBarrierDamageReduction(target);
+ const track=resolution.damageTrack==='strain'&&actorAdversaryContext(target).tracksStrain?'strain':'wounds';
+ const before=n(target.system?.[track]?.value);
+ const damageAfterSoak=resolution.damageAfterSoak,soak=resolution.effectiveSoak;
+ const summary=pending.hit?`${target.name}: ${profile.damageType} damage ${grossDamage}${immune?' (immune)':pending.originalDamage!==grossDamage?' adjusted to '+pending.originalDamage:''}; Soak ${soak}; Barrier ${barrier}; ${damageAfterSoak} ${track} damage.`:'Attack missed; no damage applied.';
+ if(!mayUpdate(target))return {kind:'attack',applied:false,pending:pending.hit,grossDamage,damageBeforeSoak:resolution.damageBeforeSoak,soak,barrier,damageAfterSoak,track,damageType:profile.damageType,summary};
+ const committed=pending.hit?await commitPendingCombatResolutionToActor(target,combat,pending,caster.uuid):{applied:false};
+ const narrative=createCombatNarrativeSpendState(caster,target,combat,finalizePendingCombatResolution(pending),committed.automaticCritical);
+ // Keep area/Auto-fire/Poison/fictional secondary effects manual; native targeted spends use the existing resolver.
+ narrative.card39=true;narrative.threshold39=!!combat.threshold39;
+ narrative.protected50=privateActor(caster)||privateActor(target);
+ narrative.hitProfile.damageType=profile.damageType;
+ return {kind:'attack',applied:committed.applied,actual27:Math.max(0,n(target.system?.[track]?.value)-before),grossDamage,damageBeforeSoak:resolution.damageBeforeSoak,soak,barrier,damageAfterSoak,track,damageType:profile.damageType,damageAdjustment:adjustment,narrative,summary};
 }
 
 async function resolveHeal(target, prepared, result) {
@@ -269,7 +292,7 @@ export async function resolveMagicAction(caster, prepared, result, input = {}) {
   const target = actionNeedsMagicTarget(actionId) ? resolveMagicTarget(caster, input.targetRef) : null;
   if(protectedActor50(caster)||protectedActor50(target))throw Error('Protected NPC magic requires private resource integration.');
   if (actionNeedsMagicTarget(actionId) && !target) throw new Error(`${prepared.action.label} requires a valid target.`);
-  if (actionId === "attack") return resolveAttack(caster, target, prepared, result);
+  if (actionId === "attack") return resolveAttack(caster, target, prepared, result,input);
   if (actionId === "heal") return resolveHeal(target, prepared, result);
   if (actionId === "dispel") return resolveDispel(target, input.effectId, result);
   if (["augment", "barrier", "curse"].includes(actionId)) return resolvePersistent(caster, target, prepared, result);
@@ -283,35 +306,30 @@ function effectList(prepared) {
 }
 
 async function postCastChat(caster, target, prepared, result, resolution,visibility32,spellName) {
-  const safeName=!privateActor(caster)&&!privateActor(target)&&!['details','secret'].includes(visibility32)?String(spellName??'').trim().slice(0,96):'';
-  const content=resultToChatHtml(result,{actor:caster,title:safeName||prepared.action.label+' · '+prepared.skill.label,
+  const name=String(spellName??'').trim().slice(0,96);
+  const safeName=(!privateActor(caster)||regular32(caster))?name:'';
+  const content=resultToChatHtml(result,{actor:caster,title:name||prepared.action.label+' · '+prepared.skill.label,
     item:prepared.implement,subtitle:target?'→ '+target.name:'',
     poolInfo:'Difficulty '+prepared.totalDifficulty,
-    damage:resolution.kind==='attack'&&resolution.grossDamage!=null?{before:resolution.grossDamage,soak:resolution.soak,total:resolution.damageAfterSoak,track:resolution.track}:null,
+    damage:resolution.kind==='attack'&&resolution.grossDamage!=null?{before:resolution.damageBeforeSoak,soak:resolution.soak,total:resolution.damageAfterSoak,track:resolution.track}:null,
     breakdown:resolution.kind==="attack"?'Attack base '+prepared.attackBaseDamage+' + '+result.net.success+' successes<p>'+esc(resolution.summary)+'</p>':"",
     notice:resolution.pending?'GM application required':resolution.kind==='attack'&&resolution.applied?resolution.actual27+' '+(resolution.track==='strain'?'Strain':'Wounds')+' applied':null,
     effects:(prepared.manualNotes??[]).map(note=>"<p>"+esc(note)+"</p>").join("")+'<p>'+effectList(prepared)+'</p><p>Magic cost · '+prepared.magicCostStrain+' strain</p><p>'+esc(resolution.summary)+'</p>'});
-  await postRollChat({ content, speaker: { alias: caster.name } }, result, false, {actor:caster,target,title:prepared.action.label,kind:"magic",visibility32,pending37:resolution.pending,before31:resolution.grossDamage,soak31:resolution.soak,total37:resolution.damageAfterSoak,applied27:resolution.applied,track27:resolution.track,damage27:resolution.actual27});
+  await postRollChat({ content, speaker: { alias: caster.name } }, result, false, {actor:caster,target,title:safeName||prepared.action.label,kind:"magic",visibility32,pending37:resolution.pending,before31:resolution.damageBeforeSoak,soak31:resolution.soak,total37:resolution.damageAfterSoak,applied27:resolution.applied,track27:resolution.track,damage27:resolution.actual27,mode:prepared.action.id==='attack'?'ranged':undefined,dealt:resolution.damageAfterSoak>0,combat:resolution.narrative,damageType:resolution.damageType});
 }
 
 export async function castMagicAction(caster, input = {}) {
  return withMagicCast(caster,async()=>{
-  const base = game?.genesysMagic;
-  if (!base?.prepare) throw new Error("Magic Action service is not ready.");
-  const prepared = base.prepare(caster, input);
-  const target = actionNeedsMagicTarget(prepared.action.id) ? resolveMagicTarget(caster, input.targetRef) : null;
+  const {prepared,target}=prepareTargetedMagicAction(caster,input);
   if(protectedActor50(caster)||protectedActor50(target))throw Error('Protected NPC magic requires private resource integration.');
   if (actionNeedsMagicTarget(prepared.action.id) && !target) throw new Error(`${prepared.action.label} requires a target before rolling.`);
   if(prepared.action.id==="attack"&&input.targetRange)validateAttackRange(prepared,input.targetRange);
+  if(prepared.action.id==='attack')attackAdjustment(target,prepared.attackProfile??magicAttackProfile(prepared.selected,prepared.knowledgeRank),input);
   if (prepared.action.id === "dispel" && !getActiveMagicEffects(target).some(effect=>effect.id===text(input.effectId))) throw new Error("Choose an active effect to dispel; the selection may have changed.");
 
   const heroicUi=await import('./heroic-primary-ui.js');
   const magicPool20={...prepared.pool};if(game.desk20?.fearDelta(caster,canvas.scene))magicPool20.setback=(magicPool20.setback||0)+1;
   const heroicPool=await heroicUi.preparePrimaryPool(caster,magicPool20);
-  if(prepared.action.id==='attack'&&target){
-    const {incomingDifficulty}=await import('../domain/heroic/primary-effects.js');
-    heroicPool.difficulty=(heroicPool.difficulty??0)+incomingDifficulty(target.system?.heroicAbility);
-  }
   await spendMagicAction(caster,prepared.magicCostStrain);
   await recordDivine(caster,prepared.skill.id);
   let { result } = await rollNarrativeWithPresentation(heroicPool, {
@@ -354,6 +372,7 @@ Hooks.once("ready", () => {
     listTargets: listMagicTargets,
     resolveTarget: resolveMagicTarget,
     getActiveEffects: getActiveMagicEffects,
+    prepareTargeted:prepareTargetedMagicAction,
     removeEffect: removeActiveMagicEffect,
     resolve: resolveMagicAction,
     cast: castMagicAction

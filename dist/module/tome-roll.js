@@ -15,6 +15,7 @@ export function display31(ctx,result,open,resultToChatHtml){
  const info={actor,title:({combat:'Combat',magic:'Magic',weapon:'Weapon attack',initiative:'Initiative'})[ctx.kind],
    initiative:ctx.kind==='initiative',subtitle:ctx.kind==='initiative'?'NPC':open.npc&&ctx.target?.system?.role==='pc'?'→ '+ctx.target.name:''};
  if(!open.npc||real)info.title=ctx.title||info.title;
+ if(ctx.kind==='magic'&&(real||ctx.actor?.system?.role==='pc')&&['acid','fire','cold','electricity','mixed'].includes(ctx.damageType))info.breakdown='Damage type: '+ctx.damageType;
  if(ctx.target&&regular32(ctx.target))info.subtitle='→ '+ctx.target.name;
  if(ctx.kind==='social'&&ctx.target?.system?.role==='pc')info.subtitle='→ '+ctx.target.name;
  if(real&&ctx.kind==='initiative')info.title='Initiative';

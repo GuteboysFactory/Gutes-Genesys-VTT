@@ -124,7 +124,7 @@ export function choices(r,side,s,actor,target){
    const effect=q.effectId??q.id;
    const uses=c.spends.filter(x=>(x.optionId??x.qualityId)===q.id).length;
    const limit=effect==='linked'?q.rank-uses:effect==='sunder'?Infinity:1-uses;
-   const auto=['linked','sunder','stun','secondary-hit','burn'].includes(effect);
+   const auto=['linked','sunder','stun','secondary-hit','burn','knockdown','disorient','ensnare','concussive'].includes(effect);
    add('quality-'+q.id,'Activate '+q.label,{advantage:q.advantageCost,triumph:1},auto?'Apply to the selected target.':manual,{quality:q.id,auto,limit,pick:effect==='sunder'?'item':null});
   }
  }

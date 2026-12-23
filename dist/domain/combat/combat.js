@@ -47,6 +47,7 @@ export function getAttackDifficulty(weaponInput, targetRange) {
     const targetRangeIndex = RANGE_ORDER.indexOf(targetRange);
     if (targetRangeIndex < 0)
         throw new RangeError(`Unknown range band: ${targetRange}`);
+    if(targetRangeIndex<RANGE_ORDER.indexOf(weapon.minRange))return {allowed:false,difficulty:0,attackMode,defenseType:attackMode,engagedProfile,reason:"Target is closer than the weapon's minimum range."};
     if (targetRangeIndex > maxRangeIndex) {
         return { allowed: false, difficulty: 0, attackMode, defenseType: attackMode, engagedProfile, reason: "Target is beyond the weapon's maximum range." };
     }
@@ -158,6 +159,10 @@ function recomputePending(pending) {
         criticalActivationsByAdvantage: criticalEligible ? Math.floor(pending.advantage / pending.criticalRating) : 0,
         criticalTriumphsAvailable: criticalEligible ? pending.triumph : 0
     };
+}
+export function setPendingGrossDamage(pending,damage) {
+    if(pending.status!=='pending'||!Number.isSafeInteger(damage)||damage<0)throw new Error('Invalid pending damage.');
+    return recomputePending({...pending,originalDamage:pending.hit?damage:0});
 }
 export function createPendingCombatResolution(prepared, result) {
     const weapon = prepared.preparedWeaponAttack.weapon;

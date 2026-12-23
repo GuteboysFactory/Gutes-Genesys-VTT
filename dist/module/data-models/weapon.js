@@ -11,6 +11,7 @@ export class GenesysWeaponData extends foundry.abstract.TypeDataModel {
             damage: nonNegativeIntegerField(0),
             critical: nonNegativeIntegerField(0),
             range: new StringField({ required: true, nullable: false, blank: false, initial: "engaged" }),
+            minRange: new StringField({ required: true, nullable: false, blank: false, initial: "engaged", choices: ["engaged","short","medium","long","extreme"] }),
             encumbrance: nonNegativeIntegerField(0),
             hardPoints: nonNegativeIntegerField(0),
             price: nonNegativeIntegerField(0),

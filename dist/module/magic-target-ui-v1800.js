@@ -87,6 +87,7 @@ function populateTargetSelect(dialog, { preserve = true } = {}) {
   const action = actionId(dialog);
   const rangeWrap=dialog.querySelector("[data-magic-range-wrap]");
   if(rangeWrap){rangeWrap.hidden=action!=="attack";rangeWrap.querySelector("select").disabled=action!=="attack";}
+  const typed=dialog.querySelector('[data-magic-adjustment-wrap]');if(typed)typed.hidden=action!=='attack';
   const required = game?.genesysMagicResolution?.actionNeedsTarget?.(action) ?? false;
   wrap.hidden = !required;
   select.disabled = !required;
@@ -126,6 +127,12 @@ function populateDispelSelect(dialog) {
   const select = dialog.querySelector("[data-magic-dispel-effect]");
   const targetSelect = dialog.querySelector("[data-magic-target]");
   if (!caster || !wrap || !select || !targetSelect) return;
+  const adjustmentKey=actionId(dialog)+'|'+targetSelect.value;
+  if(dialog.dataset.magicAdjustmentTarget!==adjustmentKey){
+    dialog.dataset.magicAdjustmentTarget=adjustmentKey;
+    const amount=dialog.querySelector('[data-magic-damage-adjustment]'),immune=dialog.querySelector('[data-magic-damage-immune]');
+    if(amount)amount.value='0';if(immune)immune.checked=false;
+  }
   const isDispel = actionId(dialog) === "dispel";
   const target = isDispel ? game?.genesysMagicResolution?.resolveTarget?.(caster, targetSelect.value) : null;
   const effects = target ? (game?.genesysMagicResolution?.getActiveEffects?.(target) ?? []) : [];
@@ -159,6 +166,11 @@ function ensureTargetControls(dialog) {
   range.dataset.magicRangeWrap="true";
   range.innerHTML='Attack range<select data-magic-range><option value="short">Short</option><option value="engaged">Engaged</option><option value="medium">Medium</option><option value="long">Long</option><option value="extreme">Extreme</option></select>';
   selects.append(target,range,dispel);
+  if(game.user?.isGM){
+    const adjustment=document.createElement('details');adjustment.dataset.magicAdjustmentWrap='true';
+    adjustment.innerHTML='<summary>Situational damage (GM)</summary><label>Before Soak adjustment<input data-magic-damage-adjustment type="number" min="-1000" max="1000" step="1" value="0"></label><label><input data-magic-damage-immune type="checkbox"> Target immune to this damage</label>';
+    selects.append(adjustment);
+  }
   const hint = document.createElement("div");
   hint.className = "genesys-magic-target-hint-v1800";
   hint.innerHTML = '<i class="fa-solid fa-crosshairs"></i><span>Target-aware casting is active. A single current Foundry target stays synchronized live; a manual dropdown choice takes priority until the action or target selection changes.</span>';
@@ -176,7 +188,7 @@ function syncOpenComposersFromFoundryTarget() {
   if (!game?.genesysMagicResolution) return;
   for (const dialog of document.querySelectorAll("dialog.genesys-magic-composer")) {
     ensureTargetControls(dialog);
-    applyFoundryTarget(dialog, { clearStale: true });
+    applyFoundryTarget(dialog, { clearStale: true });dialog.refresh54?.();
   }
 }
 
@@ -203,6 +215,8 @@ function readSpecification(dialog) {
     targetRange: actionId(dialog)==="attack"?String(dialog.querySelector("[data-magic-range]")?.value??"short"):"",
     targetRef: String(dialog.querySelector("[data-magic-target]")?.value ?? ""),
     effectId: String(dialog.querySelector("[data-magic-dispel-effect]")?.value ?? ""),
+    damageAdjustment:actionId(dialog)==='attack'?Number(dialog.querySelector('[data-magic-damage-adjustment]')?.value??0):0,
+    damageImmune:actionId(dialog)==='attack'&&!!dialog.querySelector('[data-magic-damage-immune]')?.checked,
     effects: readEffects(dialog)
   };
 }
@@ -250,7 +264,7 @@ document.addEventListener("change", (event) => {
   if(event.target.matches("[data-magic-range]")){dialog.refresh54?.();return;}
   if (event.target.matches("[data-magic-target]")) {
     event.target.dataset.magicTargetSource = event.isTrusted ? "manual" : String(event.target.dataset.magicTargetSource ?? "");
-    populateDispelSelect(dialog);
+    populateDispelSelect(dialog);dialog.refresh54?.();
   }
 }, true);
 

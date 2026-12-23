@@ -12,7 +12,8 @@ export function finalizeNpcMagicRules(rules,selected,firstEffectId) {
  const free=new Set(rules.free),notes=[...rules.notes];
  if(rules.elemental){
   // Selection insertion order is preserved by the composer; only one occurrence is free.
-  const first=firstEffectId?selected.find(e=>e.effect.id===firstEffectId):selected[0];
+  const paidEffects=selected.filter(e=>e.effect.difficulty>0);
+  const first=firstEffectId?paidEffects.find(e=>e.effect.id===firstEffectId):paidEffects[0];
   if(firstEffectId&&!first)throw Error('Choose a selected spell effect for Elemental Mastery.');
   if(first){free.add(first.effect.id);notes.push(`Elemental Mastery: first selected effect (${first.effect.label}) is free once.`);}
  }

@@ -15,6 +15,7 @@ import { prepareActorSkillCheck } from "./skill-ui.js";
 import { escapeHtml as magicText, formatPool, resultToChatHtml } from "./dice-ui.js";
 import { rollNarrativeWithPresentation } from "./dice-renderer-bridge.js";
 import { actorAdversaryContext, applyActorRoleDamage } from "./adversary-service.js";
+import {normalizeMagicEnergy,magicAttackProfile} from './magic-mechanics-v2051.js';
 
 const SYSTEM_ID = "genesys-vtt";
 const VERSION = "0.0.1790";
@@ -53,6 +54,7 @@ function action(id, label, baseDifficulty, concentration, summary, effects = [])
 
 export const CORE_MAGIC_ACTIONS = Object.freeze({
   attack: action("attack", "Attack", 1, false, "A direct magical attack. Base range is Short and the basic hit uses the casting characteristic for base damage.", [
+    effect("acid", "Acid damage type", 0, "Conversion damage classification only. No added damage, Burn, corrosion duration, or difficulty cost.", {tags:["damage-type"]}),
     effect("blast", "Blast", 1, "Adds a Blast-style area effect whose rating scales with Knowledge (Lore)."),
     effect("close-combat", "Close Combat", 1, "Allows the attack to target an engaged opponent."),
     effect("deadly", "Deadly", 1, "Makes the attack easier to crit and adds a Vicious-style critical boost."),
@@ -314,7 +316,7 @@ export function prepareMagicAction(actor, input = {}) {
   if (!actionDef) throw new Error(`Unknown magic action '${actionId}'.`);
 
   const implement = implementById(actorState, input.implementId);
-  const runePlan=runeMagicPlan(implement,skillId,actionId,input.effects);
+  const runePlan=runeMagicPlan(implement,skillId,actionId,normalizeMagicEnergy(input));
   const traits=npcMagicRules(actor,{skillId,actionId,effects:runePlan.effects});
   const selected = normalizeSelections(actionDef, skillId, traits.effects,runePlan.forced);
   if(shifted(actor))throw Error('Shapeshifter · Cannot cast in this form.');
@@ -360,9 +362,10 @@ export function prepareMagicAction(actor, input = {}) {
     ? (empowered ? prepared.characteristicValue * 2 : prepared.characteristicValue) + implementMods.attackDamageBonus + npcMods.attackBonus
     : null;
 
-  const automated=new Set(actionId==="attack"?["range","close-combat","empowered","non-lethal"]:actionId==="barrier"?["empowered"]:[]);
+  const attackProfile=actionId==='attack'?magicAttackProfile(selected,actorState.knowledgeRank):null;
+  const automated=new Set(actionId==="attack"?["acid","range","close-combat","empowered","non-lethal","deadly","destructive","fire","ice","impact"]:actionId==="barrier"?["empowered","add-defense"]:[]);
   const manualEffects=selected.filter(e=>!automated.has(e.effect.id)).map(e=>e.effect.label);
-  const manualNotes=[...manualEffects.map(label=>label+": GM resolves the additional effect."),...(actionId==="conjure"?["Conjure: GM chooses and creates the result."]:[]),...(actionId==="utility"?["Utility: GM adjudicates the narrative result."]:[])];
+  const manualNotes=[...manualEffects.map(label=>label+": GM resolves the unsupported portion of the additional effect."),...(actionId==="conjure"?["Conjure: GM chooses and creates the result."]:[]),...(actionId==="utility"?["Utility: GM adjudicates the narrative result."]:[])];
   return Object.freeze({
     manualNotes:Object.freeze(manualNotes),
     actorId: String(actor.id ?? ""),
@@ -379,6 +382,7 @@ export function prepareMagicAction(actor, input = {}) {
     prepared,
     pool: Object.freeze(pool),
     attackBaseDamage,
+    attackProfile,
     magicCostStrain: runePlan.strainCost,
     runePlan,
     knowledgeRank: actorState.knowledgeRank,
@@ -411,6 +415,10 @@ async function postMagicChat(actor, prepared, result,visibility32) {
 }
 
 export async function rollMagicAction(actor, input = {}) {
+ if(input.targetRef){
+  const {castMagicAction}=await import('./magic-resolution-service-v1800.js');
+  return castMagicAction(actor,input);
+ }
  return withMagicCast(actor,async()=>{
   const prepared = prepareMagicAction(actor, input);
   await spendMagicAction(actor,prepared.magicCostStrain);

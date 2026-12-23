@@ -18,7 +18,7 @@
     <label>Engaged Ranged Profile<select name="system.engagedProfile">{{selectOptions engagedProfileOptions selected=system.engagedProfile}}</select></label>
     <label>Damage Characteristic<select name="system.damageCharacteristic">{{selectOptions damageCharacteristicOptions selected=system.damageCharacteristic}}</select></label>
     <label>Damage<input type="number" name="system.damage" value="{{system.damage}}" min="0" /></label><label>Critical<input type="number" name="system.critical" value="{{system.critical}}" min="0" /></label>
-    <label>Range<select name="system.range">{{selectOptions rangeOptions selected=system.range}}</select></label><label>Encumbrance<input type="number" name="system.encumbrance" value="{{system.encumbrance}}" min="0" /></label>
+    <label>Minimum range<select name="system.minRange">{{selectOptions rangeOptions selected=system.minRange}}</select></label><label>Maximum range<select name="system.range">{{selectOptions rangeOptions selected=system.range}}</select></label><label>Encumbrance<input type="number" name="system.encumbrance" value="{{system.encumbrance}}" min="0" /></label>
     <label>Hard Points<input type="number" name="system.hardPoints" value="{{system.hardPoints}}" min="0" /></label><label>Price<input type="number" name="system.price" value="{{system.price}}" min="0" /></label><label>Rarity<input type="number" name="system.rarity" value="{{system.rarity}}" min="0" max="15" /></label>
     <label>Craftsmanship<input type="text" name="system.craftsmanshipId" value="{{system.craftsmanshipId}}" placeholder="Craftsmanship ID (optional)" /></label><label class="genesys-item-check">Equipped<input type="checkbox" name="system.equipped" {{checked system.equipped}} /></label>
   </div></section>{{/if}}

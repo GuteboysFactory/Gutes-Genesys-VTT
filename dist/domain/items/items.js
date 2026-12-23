@@ -9,6 +9,9 @@ function nonNegativeInteger(value, fallback = 0) {
 export function normalizeWeaponRuleData(input = {}) {
     const allowedRanges = new Set(["engaged", "short", "medium", "long", "extreme"]);
     const range = allowedRanges.has(String(input.range)) ? input.range : "engaged";
+    const minRange = input.minRange == null || input.minRange === '' ? 'engaged' : input.minRange;
+    if(!allowedRanges.has(minRange))throw new RangeError('Unknown minimum range band.');
+    if([...allowedRanges].indexOf(minRange)>[...allowedRanges].indexOf(range))throw new RangeError('Minimum range exceeds maximum range.');
     return {
         skillId: String(input.skillId ?? "melee").trim() || "melee",
         attackMode: ["auto", "melee", "ranged"].includes(input.attackMode) ? input.attackMode : "auto",
@@ -17,6 +20,7 @@ export function normalizeWeaponRuleData(input = {}) {
         damage: nonNegativeInteger(input.damage),
         critical: nonNegativeInteger(input.critical),
         range,
+        minRange,
         encumbrance: nonNegativeInteger(input.encumbrance),
         hardPoints: nonNegativeInteger(input.hardPoints),
         price: nonNegativeInteger(input.price),

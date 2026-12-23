@@ -2,6 +2,7 @@ import {isGenesysActor} from '../domain/adversaries/actor-types.js';
 import {defenseSources} from './equipment-state.js';
 import {resolveDefenseSources} from '../domain/equipment/defense.js';
 import {encumbranceState} from '../domain/equipment/encumbrance.js';
+import {getMagicBarrierDefense} from './magic-effect-rules-v1810.js';
 const SID='genesys-vtt';
 function loadInput(actor){
  const items=[...(actor?.items??[])];
@@ -42,6 +43,8 @@ export function physicalCheckModifiers(actor,check={}){
 }
 export function actorDefense(actor,axis,stored=Number(actor.system.defense?.[axis]??0)){
  const sources=defenseSources(actor,axis,stored);
+ const barrier=getMagicBarrierDefense(actor);
+ if(barrier>0)sources.push({label:'Magic Barrier: Add Defense',kind:'provide',value:barrier});
  for(const source of actor.getFlag?.(SID,'defenseSources')?.[axis]??[])sources.push(source);
  return resolveDefenseSources(sources);
 }

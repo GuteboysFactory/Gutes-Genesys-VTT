@@ -5,6 +5,7 @@ import {damageImmune} from '../domain/heroic/primary-effects.js';
 import {runPatientRecovery} from './recovery-patients-v1887.js';
 import {saveQuality50,readQuality50} from './quality-receipt50.js';
 import {protectedActor50} from './protected50.js';
+import {makeConditionState} from '../domain/conditions/index.js';
 const SID='genesys-vtt';
 async function finishReceipt(target,key){
  const records=target.getFlag(SID,'qualitySpends')??{},marker=records[key],receipt=readQuality50(target,key,marker);
@@ -68,6 +69,17 @@ async function applyLocked(target,state,spend,{itemId}={}){
   const effective=rank;
   Object.assign(patch,burnPatch47(target,{burn47:effective,base47:profile.baseDamage,burnKind49:profile.profile47?.fire?'fire':'contextual'},'quality:'+key));
   spend.burnApplied=Object.keys(patch).length>0;spend.burnRating=effective;
+ }else if(['knockdown','disorient','ensnare','concussive'].includes(spend.qualityId)){
+  if(!state.hit||state.targetUuid!==target.uuid)throw Error('This quality requires a hit against the selected target.');
+  const q=state.activeQualities?.find(q=>q.id===spend.optionId&&(q.effectId??q.id)===spend.qualityId);
+  if(!q||!Number.isSafeInteger(rank)||rank<1||rank!==q.rank)throw Error('Condition quality profile unavailable.');
+  const conditionId={knockdown:'prone',disorient:'disoriented',ensnare:'immobilized',concussive:'staggered'}[spend.qualityId];
+  const existing=Array.from(target.system.conditions??[]),same=existing.find(c=>c.active!==false&&c.conditionId===conditionId&&c.durationType==='turns');
+  if(conditionId==='prone'){
+   if(!existing.some(c=>c.active!==false&&c.conditionId==='prone'))existing.push(makeConditionState(conditionId,'quality:'+key,'quality:'+spend.qualityId));
+  }else if(same){existing[existing.indexOf(same)]={...same,remaining:Math.max(Number(same.remaining??0),rank)};}
+  else existing.push(makeConditionState(conditionId,'quality:'+key,'quality:'+spend.qualityId,{durationType:'turns',remaining:rank}));
+  patch['system.conditions']=existing;spend.conditionId=conditionId;spend.duration=conditionId==='prone'?null:rank;
  }else if(spend.qualityId==='stun'){
   const track=['minion','rival'].includes(role)?'wounds':'strain';
   const amount=damageImmune(target.system.heroicAbility)?0:rank,before=Number(target.system[track].value);

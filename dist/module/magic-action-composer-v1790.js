@@ -5,7 +5,7 @@ import {getSceneTurnActionEligibility} from './initiative-service.js';
 import {validateAttackRange} from '../domain/magic/range49.js';
 import {evaluateActorVoluntaryStrainCost} from './adversary-service.js';
 const SYSTEM_ID = "genesys-vtt";
-const VERSION = "0.1.2050-qa.2";
+const VERSION = "0.1.2051-qa.1";
 let activeComposer = null;
 
 
@@ -172,7 +172,7 @@ function renderEffects(session) {
     return `<button type="button" class="genesys-magic-effect-card genesys-magic-effect-toggle ${count ? "selected" : ""}" data-magic-effect-toggle="${esc(entry.id)}" aria-pressed="${!!count}" title="${esc(entry.summary)}"><div><strong>${esc(entry.label)}</strong><span>+${entry.difficulty} difficulty</span></div><i class="fa-solid ${count ? "fa-circle-check" : "fa-circle"}"></i></button>`;
   }).join("");
   if(session.state.npcMagic?.elemental&&session.skillId==='arcana'){
-    const selected=effects.filter(e=>Number(session.effects[e.id])>0);
+    const selected=effects.filter(e=>e.difficulty>0&&Number(session.effects[e.id])>0);
     if(!selected.some(e=>e.id===session.firstEffectId))session.firstEffectId=selected[0]?.id??'';
     if(selected.length)container.insertAdjacentHTML('beforeend',`<label>Elemental Mastery · first added effect<select data-magic-first-effect>${selected.map(e=>`<option value="${esc(e.id)}" ${e.id===session.firstEffectId?'selected':''}>${esc(e.label)}</option>`).join('')}</select></label>`);
   }
@@ -196,7 +196,9 @@ function renderPrepared(session) {
   const validation = session.dialog.querySelector("[data-magic-validation]");
   const roll = session.dialog.querySelector("[data-magic-roll]");
   try {
-    const prepared = game.genesysMagic.prepare(session.actor, specification(session));
+    const spec=specification(session);
+    const targetRef=session.dialog.querySelector('[data-magic-target]')?.value??'';
+    const prepared=game.genesysMagicResolution?.prepareTargeted?.(session.actor,{...spec,targetRef})?.prepared??game.genesysMagic.prepare(session.actor,spec);
     session.prepared = prepared;
     session.dialog.querySelector("[data-magic-cost]").textContent=prepared.magicCostStrain+" strain";
     diff.textContent = String(prepared.totalDifficulty);
@@ -208,6 +210,10 @@ function renderPrepared(session) {
     validation.innerHTML = prepared.implementMods?.notes?.length ? prepared.implementMods.notes.map((note) => `<span class="genesys-magic-valid"><i class="fa-solid fa-circle-check"></i>${esc(note)}</span>`).join("") : '<span class="genesys-magic-valid"><i class="fa-solid fa-circle-check"></i>Spell is legal and ready to roll.</span>';
     if(prepared.npcMods?.notes?.length)validation.insertAdjacentHTML('beforeend',prepared.npcMods.notes.map(note=>`<span class="genesys-magic-valid">${esc(note)}</span>`).join(''));
     if(prepared.manualNotes?.length)validation.insertAdjacentHTML('beforeend',prepared.manualNotes.map(note=>'<span class="genesys-magic-valid">'+esc(note)+'</span>').join(''));
+    const targetMods=prepared.targetModifiers;
+    if(targetMods)preview.insertAdjacentHTML('beforeend',`<div><strong>Target modifiers</strong><span>Adversary ${targetMods.adversary} · Ranged Defense ${targetMods.defense}${targetMods.prone?' · Prone':''}</span></div>`);
+    const attack=prepared.attackProfile;
+    if(attack)preview.insertAdjacentHTML('beforeend',`<div><strong>Damage type</strong><span>${esc(attack.damageType)} · Crit ${attack.critical}${attack.qualities.length?' · '+esc(attack.qualities.map(q=>q.id+' '+q.rank).join(', ')):''}</span></div>`);
     const eligibility=getSceneTurnActionEligibility(session.actor,'action');
     roll.disabled=!eligibility.allowed||!game.genesysMagicResolution;
     save.disabled=false;
@@ -333,7 +339,7 @@ export function openMagicComposer(actor,{target,check,preset,editId,quick=!!pres
   };
   if(preset){
    if(!state.skills.some(s=>s.id===preset.skillId&&s.canCast&&s.actions.includes(preset.actionId)))throw Error('Spell is no longer available.');
-   Object.assign(session,{skillId:preset.skillId,actionId:preset.actionId,effects:{...preset.effects},implementId:preset.implementId??defaultImplementId(state,preset.skillId),firstEffectId:preset.firstEffectId});
+   Object.assign(session,{skillId:preset.skillId,actionId:preset.actionId,effects:{...preset.effects,...(preset.manualEnergy==='acid'||preset.damageType==='acid'?{acid:1}:{})},implementId:preset.implementId??defaultImplementId(state,preset.skillId),firstEffectId:preset.firstEffectId});
   }
   closeBook54();
   if(activeComposer?.dialog?.open)activeComposer.dialog.close();
@@ -378,6 +384,7 @@ Hooks.once("ready", () => {
   ensureMagicSections();
   const refreshActor=(actor)=>{
     if(activeComposer?.dialog?.open&&actor?.uuid===activeComposer.actor.uuid)refreshComposer(activeComposer);
+    else if(activeComposer?.dialog?.open){const ref=activeComposer.dialog.querySelector('[data-magic-target]')?.value;const target=game.genesysMagicResolution?.resolveTarget?.(activeComposer.actor,ref);if(target?.uuid===actor?.uuid)renderPrepared(activeComposer);}
   };
   Hooks.on('updateActor',refreshActor);
   for(const name of ['createItem','updateItem','deleteItem'])Hooks.on(name,item=>refreshActor(item.parent));

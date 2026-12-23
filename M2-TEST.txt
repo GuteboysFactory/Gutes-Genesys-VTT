@@ -1,38 +1,84 @@
-GENESYS VTT - 0.1.2050-qa.2 / M2 LOCAL TEST BUILD
-Base: 0.1.2050-qa.1 | 2026-12-21
-
-Install on a backed-up test world, with Foundry closed. ZIP root genesys-vtt/.
-Tome 2.1.34-qa.23 + RC11 required for the new private-initiative adapter.
-Do not reimport just for this patch if RC11 is already imported and approved.
-No Foundry world, installed module, or campaign was changed by the build.
-
-1. Unlock the GM Private Vault and enable the existing QA capability settings.
-   In Campaign Tools -> Adventures, approve the current protected starting
-   profile, the selected attack and the equipped state as usual.
-2. Add the protected NPC as a participant (or click the pending participant
-   if already waiting). The normal Cool/Vigilance dialog displays a one-time
-   review of the private initiative ratings. Select the desired skill. The
-   review is stored only in the GM Vault; no manual dice entry is required.
-   Subsequent unchanged initiative rolls use the normal skill-choice dialog.
-   A changed initiative rating or revoked/revised stats review needs review.
-3. Start the encounter. The NPC must be eligible for a real normal turn. Use
-   Gutes Family Sword against an ordinary (non-protected) actor while active.
-   Confirm fixed base damage 6 (Brawn contributes to the pool, not damage),
-   actual wounds applied once, one Action used, approved public card, no
-   private actor profile, and no duplicate on double-click or reload.
-   The Family Sword is NOT the future native bound Trueblood Sword artifact.
-4. Check GM and player: no initiative ranks, characteristics, source notes or
-   approval metadata in shared Actor, Scene or Chat data. Public initiative
-   outcomes remain visible per existing chat visibility policy. Check locked
-   Vault, missing approval and changed profile: reject, never use dummy stats.
-5. Regression: V1 Aldern attack, ordinary initiative, natural weapons, Burn,
-   prone, potions, talent/skill rolls and magic library/custom spells. Use the
-   prior QA.1 test plan archive for remaining protected attack and artifact QA.
-
-Verification: 67 standalone Node tests; 68 with installed QA.23 exports and
-in-memory private store. Separate read-only RC11 source check: 4/4 profiles.
-Both Foundry 13.351 and 14.371 still require live GM/player QA. No automatic
-private target/resource state or other protected skill/magic checks added.
-GM controls protected participant defeat/activation until private state exists.
-The adapter is intentionally pinned to Tome QA.23; do not assume future schema
-compatibility. Stable Tome protected-check provider is the proposed follow-up.
+PASS Terrinoth magic skill matrix and base attack
+PASS Magic action rank and career gate
+PASS Implement availability, prefix and first free Range
+PASS Rune requires a shard; non-Runes cannot use it; collection cost
+PASS Sunburst forced Holy effect survives normalization
+PASS Difficulty over Formidable is rejected
+PASS Caster mutex rejects reentry and releases after errors
+PASS Outside encounter no action command; strain still validated
+PASS Protected attack public damage card and no profile data
+PASS Public GM local state preserved without replacing the public DOM
+PASS Vault fixed damage not multiplied by Brawn; rejects malformed rank
+PASS Dispel does not remove another effect when selected one is stale
+PASS Explicit spell range and invalid additional effects are checked
+PASS Magic manual effects are declared, not advertised as automated
+PASS Magic damage, Barrier, Sunburst and nonlethal track routing
+PASS Unowned target stays pending, with no unauthorized update
+PASS Encounter spends exactly one Action and blocks wrong actor or repetition
+PASS Actual spell roll pays cost once and invokes Fate/Critical hooks
+PASS Scepter, wand, tome, holy icon and Verse instrument reductions
+PASS Burn rating counts rounds; uses base minus Soak; no second tick on Nemesis extra turn
+PASS Burn 1 only ticks once; weaker source does not extend stronger fire
+PASS Trueblood Sword legacy signature configuration grants no divine effects; other signatures unchanged
+PASS Native Burn quality activation uses saved base and is idempotent
+PASS Expanded Sleeve on Fire is due next turn; accepting wounds bypasses Soak but leaves injury
+PASS Expanded ongoing fire can be marked covered without inflicting duplicate wounds
+PASS Extinguish spends one Action, failure retains Burn, no repeat rolls or free actions
+PASS Successful extinguish on soft ground clears Burn and uses Action but not Maneuver
+PASS Due Sleeve blocks other actions; one paid Maneuver clears effect not critical
+28 total tests passed
+PASS Potion quick button recognizes inventory and next heal, not arbitrary name or empty stack
+PASS Potion uses one real maneuver, consumes one item, shared diminishing returns, Action remains
+PASS Potion refuses wrong actor, unavailable item, and exhausted daily healing without spending a maneuver
+PASS Interrupted inventory write resumes after already-paid maneuver and blocks separate commands
+PASS Interrupted actor heal after dose consumption resumes without consuming a second dose
+PASS Explicit rules-day reset is idempotent; never restores stock or heals injuries
+PASS All five daily doses diminish correctly and Painkiller Specialization never makes sixth effective
+PASS Player quick-potion command requires ownership
+PASS Spell Library stable recipe IDs, valid structured action effects, no copied rules payload
+PASS Library only lists recipes for the actual skill and setting matrix
+PASS Library saves reusable recipe without spending wounds, strain or Action
+PASS Saved spell uses current stats and equipped implements, not old dice
+PASS Cast-time spell modification does not change saved statless recipe
+PASS Custom spell names are unique, edits explicit and removal targets ID
+PASS Legacy spells26 entries preserved on first write and remain editable
+PASS Invalid effects, forbidden skills and difficult spells cannot be saved
+PASS Player cannot view or mutate another actor spellbook
+PASS Rune recipe does not silently bypass its required shard
+PASS Trueblood physical template is one-handed Brawn +6 with no normal Burn; not a library row
+PASS Real unique item and imprinted owner authorize; same name or copied item does not
+PASS No authorization while Vault unavailable, item dropped, stage unapproved, or item profile changed
+PASS Exceptional bearer requires extraordinary circumstances, consent, active GM, explicit scope and expiry
+PASS Divine effect is tied to actual authorized strike; changed revision or dropped sword blocks spend
+PASS Burning Judgment applies Burn 1 once; Flames Within mutually excluded
+PASS Flames Within doubles only net successes after soak; Radiance requires valid current scope
+PASS Legacy normal Burn cannot activate from Trueblood hit
+PASS Protected quality receipt exposes only opaque marker and is idempotent
+PASS Protected neutral actor cannot fall back to ordinary attack; neutral target guarded
+PASS V2 requires approved valid snapshot of exact actor; no V1 or other target fallback
+PASS Real native pool uses reviewed stats not neutral placeholders; fixed damage remains fixed
+PASS Protected authentic native sword uses reviewed Brawn +6 once, not the fixed attack path
+PASS Protected shell cannot cast magic using neutral values
+PASS No new private actor execution on Tome QA.22 capabilities (V1 only)
+61 total tests passed (2050 QA.1)
+PASS QA.23 approved source supplies exact initiative ranks; no approval yet
+PASS Private initiative denies locked Vault, non-GM, other GM, wrong scene and unknown provider
+PASS Changed initiative ranks reject stale review and approval is one private write
+PASS Stat re-review / revocation invalidates saved initiative proof
+PASS Native initiative command consumes pending invitation once, publishes sanitized state, starts active turn
+PASS Normal initiative picker supports private one-time approval, cancel and retry, without manual dice
+67 total tests passed (2050 QA.2)
+PASS 2051: targeted spell preview uses ranged Defense and Adversary, including Close Combat
+PASS 2051: Acid classification has zero added difficulty and no implicit Burn, Pierce or damage
+PASS 2051: typed damage before Soak, immune/situational/negative adjustments, no ongoing effect
+PASS 2051: typed equipped traits use highest resistance and stop when unequipped
+PASS 2051: Barrier Defense provider and post-soak reduction apply once
+PASS 2051: core magic quality profiles preserve Lore rank and critical rating
+PASS 2051: magic Impact unlocks native Knockdown and Disorient; spend receipt is idempotent
+PASS 2051 RC14: all 120 existing spells prepare with unchanged source IDs
+PASS 2051 RC14: all 10 acid recipes prepare and resolve one direct packet with original cost/range
+76 total tests passed (2051 QA.1)
+PASS 2051: targeted roll API and cast use one action, one Strain cost, correct final damage and one chat
+77 total tests passed (2051 QA.1 final)
+PASS 2051: native minimum/max range works in domain and normal actor combat preparation
+78 total tests passed (2051 QA.1 packaging)

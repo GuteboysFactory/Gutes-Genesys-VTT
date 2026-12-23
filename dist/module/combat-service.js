@@ -27,6 +27,7 @@ import { consumeAttackAction, consumeSceneEncounterAction } from "./initiative-s
 import { normalizeActorRole, normalizeMinionGroup, suffersAutomaticThresholdCritical } from "../domain/adversaries/index.js";
 import { createCombatNarrativeSpendState } from "./narrative-spend-service.js";
 import { consumeNarrativeDiceForActor } from "./narrative-dice-transfer-v1818.js";
+import {getMagicBarrierDefense} from './magic-effect-rules-v1810.js';
 
 const scheduledSecondaryPrompts = new Set();
 export function scheduleCriticalSecondaryPrompt(actor, criticalId) {
@@ -104,8 +105,8 @@ export function actorCombatSnapshot(actor) {
         woundsThreshold: minionState?.groupWoundThreshold ?? liveNumber(actor, "system.wounds.threshold", actor?.system?.wounds?.threshold),
         strainValue: liveNumber(actor, "system.strain.value", actor?.system?.strain?.value),
         strainThreshold: liveNumber(actor, "system.strain.threshold", actor?.system?.strain?.threshold),
-        meleeDefense: game.genesysPhysicalRules?.actorDefense?.(actor,"melee",liveNumber(actor,"system.defense.melee",actor?.system?.defense?.melee)).value??liveNumber(actor,"system.defense.melee",actor?.system?.defense?.melee),
-        rangedDefense: game.genesysPhysicalRules?.actorDefense?.(actor,"ranged",liveNumber(actor,"system.defense.ranged",actor?.system?.defense?.ranged)).value??liveNumber(actor,"system.defense.ranged",actor?.system?.defense?.ranged),
+        meleeDefense: game.genesysPhysicalRules?.actorDefense?.(actor,"melee",liveNumber(actor,"system.defense.melee",actor?.system?.defense?.melee)).value??Math.min(4,Math.max(getMagicBarrierDefense(actor),liveNumber(actor,"system.defense.melee",actor?.system?.defense?.melee))),
+        rangedDefense: game.genesysPhysicalRules?.actorDefense?.(actor,"ranged",liveNumber(actor,"system.defense.ranged",actor?.system?.defense?.ranged)).value??Math.min(4,Math.max(getMagicBarrierDefense(actor),liveNumber(actor,"system.defense.ranged",actor?.system?.defense?.ranged))),
         silhouette: liveNumber(actor, "system.silhouette", actor?.system?.silhouette ?? 1),
         adversaryRank: liveNumber(actor, "system.adversaryRank", actor?.system?.adversaryRank ?? 0)
     };
