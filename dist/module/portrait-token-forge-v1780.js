@@ -258,8 +258,10 @@ function forgeMarkup(session) {
 
 async function setSource(session, src, label = "") {
   if (!src) return;
+  const request = session.sourceRequest = (session.sourceRequest ?? 0) + 1;
   try {
     const image = await loadImage(src);
+    if (session.sourceRequest !== request || !session.dialog.open) return;
     session.image = image;
     session.sourceSrc = src;
     const sourceLabel = session.dialog.querySelector("[data-forge-source-label]");
@@ -267,9 +269,16 @@ async function setSource(session, src, label = "") {
     renderPreviews(session);
   }
   catch (error) {
+    if (session.sourceRequest !== request || !session.dialog.open) return;
     console.error(`${SYSTEM_ID} | Forge image load failed`, error);
     ui?.notifications?.error?.("Genesys Forge could not load that image.");
   }
+}
+
+async function setFileSource(session,file) {
+  const src=URL.createObjectURL(file);
+  try { await setSource(session,src,file.name); }
+  finally { URL.revokeObjectURL(src); }
 }
 
 function wireCanvasManipulation(session, canvas, kind) {
@@ -349,7 +358,7 @@ function wireForge(session) {
   fileInput?.addEventListener("change", () => {
     const file = fileInput.files?.[0];
     if (!file) return;
-    setSource(session, URL.createObjectURL(file), file.name);
+    setFileSource(session,file);
   });
 
   const dropzone = dialog.querySelector("[data-forge-dropzone]");
@@ -357,7 +366,7 @@ function wireForge(session) {
   for (const type of ["dragleave", "drop"]) dropzone?.addEventListener(type, (event) => { event.preventDefault(); dropzone.classList.remove("dragover"); });
   dropzone?.addEventListener("drop", (event) => {
     const file = event.dataTransfer?.files?.[0];
-    if (file?.type?.startsWith("image/")) setSource(session, URL.createObjectURL(file), file.name);
+    if (file?.type?.startsWith("image/")) setFileSource(session,file);
   });
 
   dialog.addEventListener("input", (event) => {
@@ -370,7 +379,7 @@ function wireForge(session) {
   dialog.addEventListener("close", () => { if (activeForge === session) activeForge = null; dialog.remove(); });
 }
 
-export function openPortraitTokenForge({ actor = null, wizardInput = null, wizardName = "", initialSrc = "" } = {}) {
+export function openPortraitTokenForge({ actor = null, wizardInput = null, wizardName = "", initialSrc = "", file = null } = {}) {
   if (activeForge?.dialog?.open) activeForge.dialog.close();
   const dialog = document.createElement("dialog");
   dialog.className = "genesys-portrait-token-forge";
@@ -394,7 +403,8 @@ export function openPortraitTokenForge({ actor = null, wizardInput = null, wizar
   wireForge(session);
   dialog.showModal();
   activeForge = session;
-  setSource(session, session.initialSrc, session.initialSrc);
+  if(file)setFileSource(session,file);
+  else setSource(session, session.initialSrc, session.initialSrc);
   return session;
 }
 

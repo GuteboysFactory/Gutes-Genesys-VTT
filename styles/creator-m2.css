@@ -22,6 +22,7 @@ dialog:is(.genesys-character-creator,.genesys-character-creator-launcher){
   font:15px/1.35 Georgia,serif;padding:6px 9px;min-height:35px;height:auto;color-scheme:light
  }
  & textarea{min-height:88px;resize:vertical}
+ & textarea[data-creator-background]{min-height:35px;max-height:none;resize:none;overflow-y:hidden;line-height:1.35}
  & option{background:#f8eaca;color:#271c14}
  & ::placeholder{color:#796453;opacity:1}
  & input:is([type=checkbox],[type=radio]){accent-color:#c99541;flex-shrink:0}
@@ -46,12 +47,15 @@ dialog:is(.genesys-character-creator,.genesys-character-creator-launcher){
  & .genesys-creator-steps button.visited span{border-color:#c49b64;color:#f5cd88}
  & .genesys-creator-main{padding:24px 28px 32px}
  & .identity23{display:grid;grid-template-columns:minmax(135px,24%) 1fr;gap:22px;padding:20px;background:#1a110ca8;border:1px solid var(--line);outline:1px solid #69492a;outline-offset:-5px}
- & .portrait23{display:grid;position:relative;place-items:center;min-height:180px;margin:0;border:1px solid #b68b52;background:radial-gradient(#493628,#170f0b);overflow:hidden}
+ & .portrait23{display:grid;position:relative;place-items:center;align-self:start;aspect-ratio:1/1;min-height:180px;margin:0;border:1px solid #b68b52;background:radial-gradient(#493628,#170f0b);overflow:hidden}
  & .portrait23 > i{font-size:60px;color:#a38460}
  & .portrait23:hover .art24,& .portrait23:focus-visible .art24{background:#65411b;color:#fff4d8}
  & .portrait23 img{position:absolute;width:100%;height:100%;object-fit:cover;border:0}
  & .portrait23 img[hidden]{display:none}
  & .portrait23 .art24{position:absolute;left:0;bottom:0;background:#160e0ced;width:100%;padding:6px;color:#f7d091;text-align:center;font-size:13px;letter-spacing:.2px}
+ & .portrait23 .art24 small{display:block;color:var(--muted);font-size:11px}
+ & .portrait23.creator-art-dragover{outline:2px dashed #ffda8b;outline-offset:-5px;box-shadow:inset 0 0 0 5px #ffda8b55}
+ & .portrait23.creator-art-dragover .art24{background:#65411b;color:#fff4d8}
  & .genesys-creator-form-grid label{color:#f4d59d}
  & :is(.genesys-creator-choice-card,.genesys-creator-characteristic,.genesys-creator-choice-block,.genesys-creator-gear-group,.genesys-creator-skill-row,.genesys-creator-talent-entry,.genesys-creator-selected-talent,.genesys-creator-review-grid>div,.genesys-creator-funds,.genesys-creator-custom-builder,.genesys-creator-draft-list>button){
   background:#211712ae;color:var(--ink);border:1px solid #765334;border-radius:3px;overflow-wrap:anywhere
@@ -97,3 +101,10 @@ dialog:is(.genesys-character-creator,.genesys-character-creator-launcher){
   & .genesys-creator-card-grid.compact,& .genesys-creator-skill-row{grid-template-columns:1fr}
  }
 }
+.genesys-creator-point-reserve {
+ display:flex;align-items:center;gap:12px;width:fit-content;margin:0 0 12px;
+ padding:6px 12px;border:1px solid #80613d;color:#ddc8a9;background:#2c2118;
+}
+.genesys-creator-point-reserve strong {font-size:1.15em;color:inherit}
+.genesys-creator-point-reserve.has-points {color:#dcf4cf;border-color:#78976a;background:#283a26}
+.genesys-creator-free-point {color:#c3e3b2;font-weight:600}

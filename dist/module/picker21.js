@@ -78,7 +78,7 @@ export async function participants(actors,{title='Add participants',header='',si
  const observer=new MutationObserver(mount);observer.observe(document.body,{childList:true,subtree:true});
  const hooks=['userConnected','updateUser'].map(k=>[k,Hooks.on(k,paint)]);
  try{
-  return await foundry.applications.api.DialogV2.wait({window:{title},position:{width:520},content,rejectClose:false,buttons:[
+  return await foundry.applications.api.DialogV2.wait({window:{title},position:{width:520},content,modal:request,rejectClose:false,buttons:[
    {action:'cancel',label:'Cancel',callback:()=>null},
    {action:'confirm',label:request?'Continue':single?'Join':'Add selected',callback:()=>{
     if(scene!==canvas.scene||!selected.size){ui.notifications.warn('Check scene and participants.');return null}

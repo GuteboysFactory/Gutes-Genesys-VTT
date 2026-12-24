@@ -1,0 +1,14 @@
+PASS 4.7.8 templates\actor\character-sheet.hbs
+PASS 4.7.8 templates\encounter\encounter-tracker.hbs
+PASS 4.7.8 templates\encounter\social-tracker.hbs
+PASS 4.7.8 templates\gm\gm-dock-v1830.hbs
+PASS 4.7.8 templates\item\item-sheet.hbs
+PASS 4.7.8 templates\m1-report.hbs
+PASS 4.7.10 templates\actor\character-sheet.hbs
+PASS 4.7.10 templates\encounter\encounter-tracker.hbs
+PASS 4.7.10 templates\encounter\social-tracker.hbs
+PASS 4.7.10 templates\gm\gm-dock-v1830.hbs
+PASS 4.7.10 templates\item\item-sheet.hbs
+PASS 4.7.10 templates\m1-report.hbs
+PASS manifest dependencies exist. Version 0.1.2052-qa.2
+PASS relative static JS imports, 291 modules

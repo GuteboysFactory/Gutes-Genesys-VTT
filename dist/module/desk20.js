@@ -59,8 +59,8 @@ const gmReceipt37=async content=>(await import('./visibility32.js')).secret32(co
 const msg=(content,whisper=[],alias='Genesys')=>createGenesysChat({content,whisper,speaker:{alias}});
 const wrap=html=>'<section class="gr-window desk20">'+html+'</section>';
 const dialog=()=>foundry.applications.api.DialogV2;
-async function form(title,html,label='Continue',width=448){
- const result=await dialog().wait({window:{title},position:{width},content:wrap(title.startsWith('Social Encounter · ')?'<div class="socialForm43">'+html+'</div>':html),rejectClose:false,...(html.includes('data-request-skill-search')?{render:(_e,d)=>bindRequestedSkillSearch(d?.element??_e?.element)}:{}),buttons:[{action:'cancel',label:'Cancel',callback:()=>null},{action:'confirm',label,callback:(_e,_b,d)=>{
+async function form(title,html,label='Continue',width=448,modal=false){
+ const result=await dialog().wait({window:{title},position:{width},content:wrap(title.startsWith('Social Encounter · ')?'<div class="socialForm43">'+html+'</div>':html),modal,rejectClose:false,...(html.includes('data-request-skill-search')?{render:(_e,d)=>bindRequestedSkillSearch(d?.element??_e?.element)}:{}),buttons:[{action:'cancel',label:'Cancel',callback:()=>null},{action:'confirm',label,callback:(_e,_b,d)=>{
  const values={who:[]};
  if(title.startsWith('Social Encounter · '))values.saved44=readSelection44(d.element);
  for(const el of d.element.querySelectorAll('.desk20 [name]')){
@@ -230,7 +230,7 @@ async function request(kind='',focus=null,sources=[],targets=null,effect=null){
  else html+=(['fire','acid'].includes(kind)?num('rating','Rating',1,99):'')+select('test','Optional mitigation',[['','Apply without check'],...checks])+difficulty(2)+tick('escape','Success avoids this exposure (GM ruling)');
  html+='<label>Context<input name="note" maxlength="160" placeholder="What should the players roll for?"></label>';
  if(Object.hasOwn(hazard,kind))html+='<small>Send applies one exposure. Check protection and timing before sending.</small>';
- const o=await form(kinds[kind],html,'Send');if(!o)return;
+ const o=await form(kinds[kind],html,'Send',448,true);if(!o)return;
 
  if(kind==='skill'||kind==='fear')guard(checks.some(([id])=>id===o.skill)||(kind==='skill'&&!effect&&CHARACTERISTIC_CHECKS.some(c=>c.id===o.skill)),'Choose a skill or characteristic.');
  if(kind==='skill'&&!effect){

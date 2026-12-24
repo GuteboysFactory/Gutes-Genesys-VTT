@@ -3,6 +3,8 @@ import {catalog} from './talent-map26.js';
 import {armory,chooseWeapon} from './weapons26.js';
 import {selectRanks} from './talents26.js';
 import { documentClass } from "./m1-platform.js";
+import { PC_FOLDER_PLACEMENT, placeFinishedPC } from "./character-creator-pc-folder.js";
+import { initialCharacteristicAllocation, applyCharacteristicAllocation, moveCharacteristicLevel } from "./character-creation-service.js";
 const SYSTEM_ID = "genesys-vtt";
 const WIZARD_PROTOCOL = "genesys-character-creator-v1";
 const CUSTOM_ARCHETYPE_ID = "custom:archetype";
@@ -233,14 +235,15 @@ function currentCareer(state) {
   return applyCareerVariant(currentCareerBase(state), state.careerVariantId);
 }
 
-function initialState(draft = null) {
+export function initialState(draft = null) {
   const saved = draft?.wizard ?? {};
   const settingId = text(saved.settingId ?? draft?.settingId, defaultSettingId());
   return {
     settingId,
     identity: {
       name: text(saved.identity?.name ?? draft?.identity?.name),
-      concept: text(saved.identity?.concept ?? draft?.identity?.concept),
+      // Keep the existing persisted key for backwards compatibility with saved drafts.
+      concept: String(saved.identity?.concept ?? draft?.identity?.concept ?? ""),
       portrait: text(saved.identity?.portrait ?? draft?.identity?.portrait)
     },
     archetypeId: text(saved.archetypeId ?? draft?.archetypeId),
@@ -252,6 +255,7 @@ function initialState(draft = null) {
     careerVariantId: text(saved.careerVariantId ?? draft?.careerVariantId),
     freeCareerSkills: clone(saved.freeCareerSkills ?? draft?.freeCareerSkills ?? []),
     characteristicTargets: clone(saved.characteristicTargets ?? draft?.characteristics ?? {}),
+    characteristicAllocation: clone(saved.characteristicAllocation ?? null),
     skillTargets: clone(saved.skillTargets ?? Object.fromEntries(Object.entries(draft?.skills ?? {}).map(([id, row]) => [id, integer(row?.rank, 0, 0, 5)]))),
     choices26:clone(saved.choices26??{}),weapons26:clone(saved.weapons26??{}),
     talentPurchases: clone(saved.talentPurchases ?? (draft?.talents ?? []).map((entry) => entry.id)),
@@ -280,6 +284,7 @@ function wizardSnapshot(state) {
     careerVariantId: state.careerVariantId,
     freeCareerSkills: clone(state.freeCareerSkills),
     characteristicTargets: clone(state.characteristicTargets),
+    characteristicAllocation: clone(state.characteristicAllocation),
     skillTargets: clone(state.skillTargets),
     choices26:clone(state.choices26),weapons26:clone(state.weapons26),
     talentPurchases: clone(state.talentPurchases),
@@ -306,6 +311,7 @@ function resetAfterArchetype(state) {
   state.careerVariantId = "";
   state.freeCareerSkills = [];
   state.characteristicTargets = {};
+  state.characteristicAllocation = null;
   state.skillTargets = {};
   state.talentPurchases = [];state.choices26={};state.weapons26={};
   state.heroicPrimaryId = "";
@@ -401,7 +407,12 @@ function evaluateDraftTalentPurchase(draft, state, talent, definitions) {
   return { allowed: reasons.length === 0, reasons, currentRank, effectiveTier, cost, availableXp, counts, after };
 }
 
-function rebuildDraft(state) {
+function redistributionEnabled() {
+  try { return game.settings.get(SYSTEM_ID, "creatorRedistributeCharacteristics") === true; }
+  catch { return false; }
+}
+
+export function rebuildDraft(state) {
   const api = creation();
   if (!api) throw new Error("Character Creation services are not ready.");
   const rules = content()?.getCreationRules?.(state.settingId) ?? api.rules;
@@ -421,7 +432,11 @@ function rebuildDraft(state) {
 
   if (career && state.freeCareerSkills.length === integer(career.freeSkillChoices, 0)) draft = api.chooseFreeCareerSkills(draft, career, state.freeCareerSkills);
 
-  for (const id of api.characteristicIds ?? []) {
+  if (archetype && (state.characteristicAllocation || redistributionEnabled())) {
+    state.characteristicAllocation ??= initialCharacteristicAllocation(draft.startingCharacteristics, state.characteristicTargets);
+    draft = applyCharacteristicAllocation(draft, state.characteristicAllocation);
+    state.characteristicTargets = clone(draft.characteristics);
+  } else for (const id of api.characteristicIds ?? []) {
     const current = integer(draft.characteristics?.[id], 2, 1, 6);
     const target = integer(state.characteristicTargets?.[id], current, current, 6);
     if (target > current) draft = api.purchaseCharacteristic(draft, id, target);
@@ -501,7 +516,7 @@ function wizardValidation(session) {
   return { valid: errors.length === 0, errors: [...new Set(errors)], warnings: [...new Set(warnings)] };
 }
 
-function stepRequirements(session) {
+export function stepRequirements(session) {
   const state = session.state;
   const archetype = currentArchetype(state);
   const career = currentCareer(state);
@@ -589,7 +604,7 @@ async function waitForArtwork(editor,actor){
     observer.observe(document.body,{childList:true,subtree:true});
   });
 }
-async function editDraftArt(session){
+async function editDraftArt(session,file){
   if(session.editingArt)return;
   const {dialog,state}=session;
   const input=dialog.querySelector('[data-creator-field="identity.portrait"]');
@@ -597,7 +612,7 @@ async function editDraftArt(session){
   if(!builder){
     const forge=game.genesysPortraitTokenForge;
     if(!forge?.open)throw Error("Portrait tools are unavailable.");
-    return forge.open({wizardInput:input,wizardName:state.identity.name||"Actor",initialSrc:input.value||undefined});
+    return forge.open({wizardInput:input,wizardName:state.identity.name||"Actor",initialSrc:input.value||undefined,...(file?{file}:{})});
   }
   if(!text(state.identity.name)){
     dialog.querySelector('[data-creator-field="identity.name"]')?.focus();
@@ -617,7 +632,7 @@ async function editDraftArt(session){
       dialog.addEventListener("close",resolve,{once:true});
       dialog.close();
     });
-    const editor=await builder.open(actor,{portrait:true});
+    const editor=await builder.open(actor,{portrait:true,...(file?{file}:{})});
     await waitForArtwork(editor,actor);
     if(actor.img&&actor.img!==original){
       state.identity.portrait=actor.img;
@@ -631,22 +646,69 @@ async function editDraftArt(session){
       if(activeSession===session){
         renderWizard(session);
         dialog.showModal();
+        fitCreatorBackground(dialog.querySelector("[data-creator-background]"));
         dialog.querySelector("[data-creator-art]")?.focus();
-      }else dialog.remove();
+      }else{
+        session.cleanupBackgroundResize?.();
+        dialog.remove();
+      }
     }
   }
 }
 
-function renderIdentity(session) {
+// Delegate to the existing artwork editor. A browser File is transient and never
+// becomes a portrait path or a serialized Character Creator draft field.
+export function wireCreatorPortraitDrop(dialog,openFile,notify){
+  const portrait=event=>event.target?.closest?.("[data-creator-art]");
+  const hasFiles=event=>Array.from(event.dataTransfer?.types??[]).includes("Files")||Boolean(event.dataTransfer?.files?.length);
+  for(const name of ["dragenter","dragover"]){
+    dialog.addEventListener(name,event=>{
+      const target=portrait(event);
+      if(!target||!hasFiles(event))return;
+      event.preventDefault();
+      event.stopPropagation();
+      if(event.dataTransfer)event.dataTransfer.dropEffect="copy";
+      target.classList.add("creator-art-dragover");
+    });
+  }
+  dialog.addEventListener("dragleave",event=>{
+    const target=portrait(event);
+    if(target&&!target.contains(event.relatedTarget))target.classList.remove("creator-art-dragover");
+  });
+  dialog.addEventListener("drop",async event=>{
+    const target=portrait(event);
+    if(!target||!hasFiles(event))return;
+    event.preventDefault();
+    event.stopPropagation();
+    target.classList.remove("creator-art-dragover");
+    const files=Array.from(event.dataTransfer?.files??[]);
+    if(files.length!==1){notify("Drop one image at a time.");return;}
+    const file=files[0];
+    if(!file.type?.startsWith("image/")&&(file.type||!/\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(file.name??""))){
+      notify("Drop an image file from your computer.");return;
+    }
+    try{await openFile(file)}catch(error){notify(error?.message??String(error))}
+  });
+}
+
+export function fitCreatorBackground(field) {
+  if (!field?.getClientRects?.().length) return;
+  field.style.height = "auto";
+  const border = Math.max(0, field.offsetHeight - field.clientHeight);
+  field.style.height = `${Math.ceil(field.scrollHeight + border)}px`;
+}
+
+export function renderIdentity(session) {
   const tome=!!creatorBuilder();
   const settings = settingOptions();
   const state = session.state;
-  return `<section class="genesys-creator-panel"><h2>Identity</h2><p>Choose a name and setting. Your setting determines the options available in the next steps.</p>
-    <div class="identity23"><button type="button" class="portrait23" data-creator-art title="${tome?'Save draft and open Tome Token Builder':'Open Portrait &amp; Token Forge'}"><i class="fa-solid fa-user" aria-hidden="true"></i><img alt="" hidden><span class="art24"><i class="fa-solid fa-crop-simple" aria-hidden="true"></i> ${tome?'Token Builder':'Portrait &amp; Token Forge'}</span></button>
+  return `<section class="genesys-creator-panel"><h2>Identity</h2><p>Choose a name and setting to get started. Your background is optional and can be added later on the character sheet.</p>
+    <div class="identity23"><button type="button" class="portrait23" data-creator-art title="${tome?'Drop an image or click to open Tome Token Builder':'Drop an image or click to open Portrait &amp; Token Forge'}"><i class="fa-solid fa-user" aria-hidden="true"></i><img alt="" draggable="false" hidden><span class="art24"><i class="fa-solid fa-crop-simple" aria-hidden="true"></i> ${tome?'Token Builder':'Portrait &amp; Token Forge'}<small>Drop image here</small></span></button>
     <div class="genesys-creator-form-grid">
       <label>Character Name<input type="text" data-creator-field="identity.name" value="${esc(state.identity.name)}" placeholder="Enter your hero’s name" /></label>
       <label>Setting<select data-creator-setting>${settings.map((entry) => `<option value="${esc(entry.id)}" ${entry.id === state.settingId ? "selected" : ""}>${esc(entry.label)}</option>`).join("")}</select></label>
-      <label class="wide">Concept<input type="text" data-creator-field="identity.concept" value="${esc(state.identity.concept)}" placeholder="Sum up your hero in a few words, e.g. a disgraced knight." /></label>
+      <label class="wide">Background<textarea rows="1" data-creator-field="identity.concept" data-creator-background placeholder="Where did your character come from? What shaped their life?">
+${esc(state.identity.concept)}</textarea></label>
       <label class="wide">Portrait Path<input type="text" data-creator-field="identity.portrait" value="${esc(state.identity.portrait)}" placeholder="Optional Foundry image path" /></label>${tome?'<small class="wide art-hint24">Token Builder saves your draft before opening. Enter a name first.</small>':''}</div>
     </div>
   </section>`;
@@ -704,17 +766,21 @@ function renderCareer(session) {
   </section>`;
 }
 
-function renderCharacteristics(session) {
+export function renderCharacteristics(session) {
   const draft = session.draft;
   const state = session.state;
   if (!currentArchetype(state)) return `<section class="genesys-creator-panel"><p>Choose an archetype first.</p></section>`;
+  const canMove = !!state.characteristicAllocation;
+  const reserve = draft?.characteristicPointReserve ?? 0;
   const rows = (creation()?.characteristicIds ?? []).map((id) => {
     const start = integer(draft?.startingCharacteristics?.[id], 2, 1, 6);
     const value = integer(draft?.characteristics?.[id], start, 1, 6);
     const nextCost = value < 5 ? creation()?.characteristicCost?.(value, value + 1, draft.rules) ?? ((value + 1) * 10) : 0;
-    return `<div class="genesys-creator-characteristic"><span>${esc(CHARACTERISTIC_LABELS[id] ?? id)}</span><small>Starts ${start}</small><div><button type="button" data-creator-characteristic-minus="${id}" ${value <= start ? "disabled" : ""}>−</button><strong>${value}</strong><button type="button" data-creator-characteristic-plus="${id}" ${value >= 5 ? "disabled" : ""}>+</button></div><em>${value < 5 ? `Next +${nextCost} XP` : "Creation max"}</em></div>`;
+    const last = state.characteristicAllocation?.[id]?.at(-1);
+    const minusTitle = canMove && last === "base" ? "Move one starting point to the reserve" : "Refund the last XP purchase";
+    return `<div class="genesys-creator-characteristic"><span>${esc(CHARACTERISTIC_LABELS[id] ?? id)}</span><small>Starts ${start}</small><div><button type="button" title="${minusTitle}" data-creator-characteristic-minus="${id}" ${value <= (canMove ? 1 : start) ? "disabled" : ""}>-</button><strong>${value}</strong><button type="button" data-creator-characteristic-plus="${id}" ${value >= 5 ? "disabled" : ""}>+</button></div><em>${value < 5 ? reserve > 0 ? '<span class="genesys-creator-free-point">Next: free point (0 XP)</span>' : `Next +${nextCost} XP` : "Creation max"}</em></div>`;
   });
-  return `<section class="genesys-creator-panel"><h2>Characteristics</h2><p>Characteristic increases use the same creation cost service as the rules engine. You can lower a choice here and the draft is rebuilt, refunding that creation purchase cleanly.</p><div class="genesys-creator-characteristics">${rows.join("")}</div></section>`;
+  return `<section class="genesys-creator-panel"><h2>Characteristics</h2><p>${canMove ? "Use − to move a starting point or refund a purchased level. + uses a saved point first, then XP. Reassign all saved points before creating your character." : "Increase characteristics with starting XP. Lower a purchased rating to refund its XP cost."}</p>${canMove ? `<div class="genesys-creator-point-reserve ${reserve ? "has-points" : ""}" role="status">Points to move <strong>${reserve}</strong></div>` : ""}<div class="genesys-creator-characteristics">${rows.join("")}</div></section>`;
 }
 
 function renderArchetypeChoices(session, skills) {
@@ -894,6 +960,7 @@ function renderWizard(session) {
     ${requirements.length ? `<div class="genesys-creator-step-warning">${requirements.map((row) => `<span>${esc(row)}</span>`).join("")}</div>` : ""}
     <footer class="genesys-creator-footer"><div><button type="button" data-creator-save>Save Draft</button>${session.actor ? `<span class="genesys-creator-saved-actor">Draft Actor: ${esc(session.actor.name)}</span>` : ""}</div><div><button type="button" data-creator-back ${session.state.step === 0 ? "disabled" : ""}>Back</button>${isReview ? `<button type="button" class="genesys-primary-action" data-creator-finalize ${validation?.valid ? "" : "disabled"}>Create Character</button>` : `<button type="button" class="genesys-primary-action" data-creator-next ${requirements.length ? "disabled" : ""}>Next</button>`}</div></footer>
   </div>`;
+  fitCreatorBackground(dialog.querySelector("[data-creator-background]"));
   dialog.querySelector(".genesys-creator-main").scrollTop=scroll;
   dialog.querySelector(".genesys-creator-steps .active")?.scrollIntoView({block:"nearest",inline:"nearest"});
   updatePortrait(dialog,session.state.identity.portrait);
@@ -923,8 +990,8 @@ function rebuildAndRender(session, { notify = true } = {}) {
 
 function mutateAndRebuild(session, mutator) {
   const before = clone(session.state);
-  mutator(session.state);
   try {
+    mutator(session.state);
     session.draft = rebuildDraft(session.state);
     renderWizard(session);
   }
@@ -985,11 +1052,19 @@ async function finalizeCharacter(session) {
   const update = {
     name: text(session.state.identity.name, actor.name),
     "system.profile.archetype": archetype?.label ?? session.state.archetypeId,
-    "system.profile.career": career?.label ?? session.state.careerId
+    "system.profile.career": career?.label ?? session.state.careerId,
+    [`flags.${SYSTEM_ID}.${PC_FOLDER_PLACEMENT}`]: "pending"
   };
-  if (text(session.state.identity.concept)) update["system.profile.background"] = text(session.state.identity.concept);
+  if (text(session.state.identity.concept)) update["system.profile.background"] = String(session.state.identity.concept);
   if (text(session.state.identity.portrait)) update.img = text(session.state.identity.portrait);
   await actor.update(update);
+  try {
+    const placed = await placeFinishedPC(actor);
+    if (!placed && !game.users?.activeGM) ui?.notifications?.info?.("PC folder placement will finish when a GM connects.");
+  } catch (error) {
+    console.warn(`${SYSTEM_ID} | Could not place completed Character in PC folder`, error);
+    ui?.notifications?.warn?.("Character saved. PC folder placement is pending.");
+  }
   ui?.notifications?.info?.(`${actor.name} created.`);
   session.dialog.close();
   actor.sheet?.render?.({ force: true });
@@ -1027,15 +1102,27 @@ function openWizard({ actor = null, draft = null } = {}) {
     session.draft = creation()?.createDraft?.({ settingId: state.settingId, rules: content()?.getCreationRules?.(state.settingId) }) ?? null;
   }
   renderWizard(session);
+  wireCreatorPortraitDrop(dialog,file=>editDraftArt(session,file),message=>ui.notifications.warn(message));
+  const resizeBackground = () => fitCreatorBackground(dialog.querySelector("[data-creator-background]"));
+  window.addEventListener("resize", resizeBackground);
+  session.cleanupBackgroundResize = () => window.removeEventListener("resize", resizeBackground);
   dialog.addEventListener("close", () => {
     if(session.suspended)return;
+    session.cleanupBackgroundResize();
     clearTimeout(session.previewTimer);
     dialog.remove();
     if (activeSession === session) activeSession = null;
   });
   dialog.addEventListener("input", (event) => {
     const field = event.target?.dataset?.creatorField;
-    if (field) setPath(session.state, field, event.target.value);
+    if (field) {
+      setPath(session.state, field, event.target.value);
+      if (field.startsWith("customArchetype.characteristics.")) {
+        session.state.characteristicAllocation = null;
+        session.state.characteristicTargets = {};
+      }
+    }
+    if (field === "identity.concept") fitCreatorBackground(event.target);
     if(field==="identity.portrait"){
       clearTimeout(session.previewTimer);
       session.previewTimer=setTimeout(()=>updatePortrait(dialog,session.state.identity.portrait),400);
@@ -1142,13 +1229,13 @@ function openWizard({ actor = null, draft = null } = {}) {
     }
     if (button.matches("[data-creator-characteristic-plus]")) {
       const id = button.dataset.creatorCharacteristicPlus;
-      mutateAndRebuild(session, (state) => { const current = integer(state.characteristicTargets?.[id], session.draft?.characteristics?.[id] ?? 2, 1, 6); state.characteristicTargets[id] = Math.min(5, current + 1); });
+      mutateAndRebuild(session, (state) => { if (state.characteristicAllocation) state.characteristicAllocation = moveCharacteristicLevel(session.draft.startingCharacteristics, state.characteristicAllocation, id, 1); else { const current = integer(state.characteristicTargets?.[id], session.draft?.characteristics?.[id] ?? 2, 1, 6); state.characteristicTargets[id] = Math.min(5, current + 1); } });
       return;
     }
     if (button.matches("[data-creator-characteristic-minus]")) {
       const id = button.dataset.creatorCharacteristicMinus;
       const start = integer(session.draft?.startingCharacteristics?.[id], 2, 1, 6);
-      mutateAndRebuild(session, (state) => { const current = integer(state.characteristicTargets?.[id], start, 1, 6); state.characteristicTargets[id] = Math.max(start, current - 1); });
+      mutateAndRebuild(session, (state) => { if (state.characteristicAllocation) state.characteristicAllocation = moveCharacteristicLevel(session.draft.startingCharacteristics, state.characteristicAllocation, id, -1); else { const current = integer(state.characteristicTargets?.[id], start, 1, 6); state.characteristicTargets[id] = Math.max(start, current - 1); } });
       return;
     }
     if (button.matches("[data-creator-skill]")) {
@@ -1206,6 +1293,7 @@ function openWizard({ actor = null, draft = null } = {}) {
     }
   });
   dialog.showModal();
+  resizeBackground();
   return session;
 }
 
@@ -1248,6 +1336,13 @@ function installActorDirectoryButton(app, html) {
 }
 
 Hooks.on("renderActorDirectory", installActorDirectoryButton);
+Hooks.once("init", () => {
+  game.settings.register(SYSTEM_ID, "creatorRedistributeCharacteristics", {
+    name: "Character Creator: Move starting characteristic points",
+    hint: "House rule: freely redistribute archetype starting characteristic points during character creation. Turning this off keeps existing redistribution drafts intact and applies strict creation rules to new drafts.",
+    scope: "world", config: true, type: Boolean, default: true
+  });
+});
 Hooks.once("ready", () => {
   const api = Object.freeze({ protocol: WIZARD_PROTOCOL, open: openLauncher, newCharacter: () => openWizard(), resume: (actor) => openWizard({ actor, draft: creation()?.getDraft?.(actor) }) });
   Object.defineProperty(game, "genesysCharacterCreator", { configurable: true, value: api });

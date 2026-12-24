@@ -91,6 +91,16 @@ function makeLedgerButton() {
     return button;
 }
 
+function makeEditXpButton() {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "genesys-header-ledger-button";
+    button.dataset.openXpEdit = "true";
+    button.title = "Edit starting, earned and spent XP (GM)";
+    button.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i><span>Edit XP</span>';
+    return button;
+}
+
 function buildMagicImplements(root, actor) {
     const panel = root.querySelector("[data-genesys-tab-panel='equipment'] .genesys-inventory-panel");
     if (!panel || !actor)
@@ -147,7 +157,13 @@ function rebuildHeaderResources(root, actor, actions) {
 
     const single=resources.querySelector('[name="system.currency.value"]');
     if(single) single.disabled=!actor?.isOwner || !!root.querySelector(".genesys-name")?.disabled;
-    actions.append(resources, makeLedgerButton());
+    actions.append(resources);
+    if (game.user.isGM && actor?.type === "character" && actor.system?.role === "pc") {
+        const xpActions = document.createElement("div");
+        xpActions.className = "genesys-header-xp-actions";
+        xpActions.append(makeLedgerButton(), makeEditXpButton());
+        actions.append(xpActions);
+    } else actions.append(makeLedgerButton());
     if (configure)
         actions.append(configure);
 }
@@ -176,7 +192,9 @@ function buildHeaderResources(root) {
 
     const hasResources = Boolean(actions.querySelector(".genesys-header-resource-grid"));
     const hasLedger = Boolean(actions.querySelector("[data-open-xp-ledger]"));
-    if (!hasResources || !hasLedger)
+    const mayEditXp = !!(game.user.isGM && actor?.type === "character" && actor.system?.role === "pc");
+    const hasEditXp = Boolean(actions.querySelector("[data-open-xp-edit]"));
+    if (!hasResources || !hasLedger || mayEditXp !== hasEditXp)
         rebuildHeaderResources(root, actor, actions);
 
     root.dataset.genesysHeaderResources = "true";

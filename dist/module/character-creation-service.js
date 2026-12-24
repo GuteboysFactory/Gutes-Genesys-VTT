@@ -178,10 +178,13 @@ export function draftAvailableXp(draft) {
 
 function recomputeDerived(draft, archetype = null) {
     const characteristics = normalizeCharacteristics(draft.characteristics, 2);
-    const woundsBase = integer(archetype?.wounds?.base, 10);
-    const woundCharacteristic = text(archetype?.wounds?.characteristicId, "brawn");
-    const strainBase = integer(archetype?.strain?.base, 10);
-    const strainCharacteristic = text(archetype?.strain?.characteristicId, "willpower");
+    // Keep the selected archetype's formulas through all later changes.
+    if (archetype) draft.characteristicDerivedRules = { wounds: clone(archetype.wounds), strain: clone(archetype.strain) };
+    const formulas = draft.characteristicDerivedRules ?? {};
+    const woundsBase = integer(formulas.wounds?.base, 10);
+    const woundCharacteristic = text(formulas.wounds?.characteristicId, "brawn");
+    const strainBase = integer(formulas.strain?.base, 10);
+    const strainCharacteristic = text(formulas.strain?.characteristicId, "willpower");
     draft.derived = {
         wounds: woundsBase + integer(characteristics[woundCharacteristic], 0),
         strain: strainBase + integer(characteristics[strainCharacteristic], 0),
@@ -286,6 +289,56 @@ export function purchaseDraftCharacteristic(draftInput, characteristicId, target
     return draft;
 }
 
+// Each level retains its origin. Replaying a free level above a purchased
+// level must neither charge XP again nor turn that purchased level into a free one.
+export function initialCharacteristicAllocation(starting, targets = starting) {
+    return Object.fromEntries(CHARACTERISTIC_IDS.map(id => {
+        const base = integer(starting?.[id], 2, 1, 6);
+        const total = integer(targets?.[id], base, base, Math.max(base, 5));
+        return [id, [...Array(base).fill("base"), ...Array(total - base).fill("xp")]];
+    }));
+}
+
+export function characteristicPointReserve(starting, allocation) {
+    const budget = CHARACTERISTIC_IDS.reduce((sum, id) => sum + integer(starting?.[id], 2, 1, 6), 0);
+    let used = 0;
+    for (const id of CHARACTERISTIC_IDS) {
+        const levels = allocation?.[id];
+        const max = Math.max(5, integer(starting?.[id], 2, 1, 6));
+        if (!Array.isArray(levels) || levels.length < 1 || levels.length > max || levels[0] !== "base" || levels.some(level => level !== "base" && level !== "xp"))
+            throw new Error("Invalid characteristic allocation.");
+        used += levels.filter(level => level === "base").length;
+    }
+    if (used > budget) throw new Error("Starting characteristic point budget exceeded.");
+    return budget - used;
+}
+
+export function moveCharacteristicLevel(starting, allocation, id, direction) {
+    const reserve = characteristicPointReserve(starting, allocation);
+    if (!CHARACTERISTIC_IDS.includes(id) || ![-1, 1].includes(direction)) throw new Error("Invalid characteristic change.");
+    const next = clone(allocation);
+    const levels = next[id];
+    if (direction === -1 && levels.length > 1) levels.pop();
+    else if (direction === 1 && levels.length < 5) levels.push(reserve > 0 ? "base" : "xp");
+    return next;
+}
+
+export function applyCharacteristicAllocation(draftInput, allocation) {
+    const reserve = characteristicPointReserve(draftInput.startingCharacteristics, allocation);
+    let draft = clone(draftInput);
+    if (draft.xpLedger.some(entry => entry.kind === "characteristic")) throw new Error("Apply allocation before characteristic purchases.");
+    for (const id of CHARACTERISTIC_IDS) draft.characteristics[id] = 1;
+    for (const id of CHARACTERISTIC_IDS) {
+        for (const origin of allocation[id].slice(1)) {
+            if (origin === "base") draft.characteristics[id]++;
+            else draft = purchaseDraftCharacteristic(draft, id, draft.characteristics[id] + 1);
+        }
+    }
+    draft.characteristicPointReserve = reserve;
+    recomputeDerived(draft);
+    return draft;
+}
+
 export function purchaseDraftSkill(draftInput, skillId, targetRank) {
     const draft = clone(draftInput);
     const id = text(skillId);
@@ -349,6 +402,8 @@ export function validateCharacterDraft(draftInput, { career = null } = {}) {
     }
     if (integer(draft.xpSpent, 0) > integer(draft.startingXp, 0))
         errors.push("XP spent exceeds starting XP.");
+    if (draft.characteristicPointReserve > 0)
+        errors.push(`Reassign the remaining ${draft.characteristicPointReserve} starting characteristic point(s).`);
     if (draftAvailableXp(draft) > 0)
         warnings.push(`${draftAvailableXp(draft)} starting XP remains unspent.`);
     for (const [skillId, state] of Object.entries(draft.skills ?? {})) {

@@ -229,3 +229,23 @@
 .genesys-xp-ledger-list article > span.spent {
   color: #7b372e;
 }
+.genesys-xp-edit .genesys-xp-edit-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+}
+.genesys-vtt .genesys-header-xp-actions {
+  display:flex;gap:6px;min-width:0;
+}
+.genesys-vtt .genesys-header-xp-actions button {flex:1;min-width:0}
+.genesys-xp-edit .genesys-xp-ledger-shell {
+  width:min(440px,88vw);padding:16px;gap:12px;overflow:auto;
+}
+.genesys-xp-edit .genesys-xp-ledger-shell > header {padding:0 0 10px}
+.genesys-xp-edit .genesys-xp-ledger-shell > p {margin:0}
+.genesys-xp-edit label {display:flex;flex-direction:column;gap:4px;}
+.genesys-xp-edit .genesys-xp-edit-available {
+  display:flex;flex-direction:column;justify-content:center;gap:3px;
+  padding:6px 12px;border:1px solid #9a7946;background:rgba(143,105,47,.12);
+}
+.genesys-xp-edit-available strong {font-size:1.35em}
+.genesys-xp-edit [data-xp-error] {color:#b43e32;font-weight:600}
+.genesys-xp-edit-actions {display:flex;gap:8px;justify-content:flex-end}

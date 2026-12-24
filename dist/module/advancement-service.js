@@ -267,6 +267,56 @@ export async function adjustActorEarnedXp(actor, delta, options = {}) {
     return Object.freeze({ ...prepared, heroicBefore: beforeHeroic, heroicAfter: afterHeroic });
 }
 
+// Administrative corrections are a single document update. Starting XP is
+// recorded separately from earned XP so it cannot grant Heroic Ability points.
+export async function adjustActorXpTotals(actor, totals, options = {}) {
+    requireGm();
+    requireActor(actor);
+    if (actor.type !== "character" || actor.system?.role !== "pc")
+        throw new Error("XP totals can only be edited for a Player Character.");
+    const before = actorXpState(actor);
+    if (options.expected && ["starting", "earned", "spent"].some(key => before[key] !== options.expected[key]))
+        throw new Error("XP changed while this dialog was open. Reopen Edit XP and try again.");
+    const next = {};
+    for (const key of ["starting", "earned", "spent"]) {
+        const n = totals?.[key];
+        if (!Number.isSafeInteger(n) || n < 0) throw new Error("XP totals must be non-negative whole numbers.");
+        next[key] = n;
+    }
+    if (!Number.isSafeInteger(next.starting + next.earned) || next.spent > next.starting + next.earned)
+        throw new Error("Spent XP cannot exceed Starting + Earned XP.");
+    const changed = ["starting", "earned", "spent"].filter(key => next[key] !== before[key]);
+    if (!changed.length) return { before, after: before, entries: [] };
+    const beforeHeroic = heroicProgression(actor, before.earned);
+    const entries = [];
+    const timestamp = Date.now();
+    const author = String(game.user.id ?? "");
+    // Account for any pre-ledger values in this same update, without touching
+    // the actor until all validation has succeeded.
+    for (const key of ["earned", "spent"]) {
+        const accounted = ledgerBucketTotal(before.ledger, key);
+        if (accounted !== before[key]) entries.push(normalizeXpLedgerEntry({
+            id: `xp:gm-baseline:${key}:${timestamp}:${Math.random().toString(36).slice(2, 8)}`,
+            kind: "legacy-baseline", bucket: key, amount: before[key] - accounted,
+            before: Math.max(0, accounted), after: before[key], label: `Existing ${key} XP baseline`,
+            sourceId: "gm", createdAt: timestamp, createdBy: author
+        }));
+    }
+    for (const key of changed) entries.push(normalizeXpLedgerEntry({
+        id: `xp:gm-totals:${key}:${timestamp}:${Math.random().toString(36).slice(2, 8)}`,
+        bucket: key, kind: "gm-adjustment", amount: next[key] - before[key],
+        before: before[key], after: next[key], label: `${key[0].toUpperCase() + key.slice(1)} XP: ${text(options.reason, "GM correction")}`,
+        sourceId: "gm", createdAt: timestamp, createdBy: author
+    }));
+    const after = await commitXpState(actor, {...next, ledger: [...before.ledger, ...entries]});
+    const afterHeroic = heroicProgression(actor, after.earned);
+    const result = { before, after, entries, heroicBefore: beforeHeroic, heroicAfter: afterHeroic };
+    Hooks.callAll("genesysXpAdjusted", actor, clone(result));
+    if (afterHeroic.pointsEarned !== beforeHeroic.pointsEarned)
+        Hooks.callAll("genesysHeroicAbilityPointsChanged", actor, beforeHeroic, afterHeroic);
+    return result;
+}
+
 export async function spendActorXp(actor, cost, metadata = {}) {
     requireOwner(actor);
     const before = await ensureActorXpLedgerBaseline(actor);
@@ -424,6 +474,7 @@ Hooks.once("ready", () => {
         evaluateCharacteristicPurchase: evaluateActorCharacteristicPurchase,
         awardXp: awardActorXp,
         adjustEarnedXp: adjustActorEarnedXp,
+        adjustXpTotals: adjustActorXpTotals,
         spendXp: spendActorXp,
         refundXp: refundActorXp,
         ensureLedgerBaseline: ensureActorXpLedgerBaseline,

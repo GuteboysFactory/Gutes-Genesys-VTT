@@ -42,7 +42,7 @@ export function normalizeAdvancementRules(input = {}) {
 }
 
 export function normalizeXpLedgerEntry(input = {}, index = 0) {
-    const bucket = input.bucket === "spent" ? "spent" : "earned";
+    const bucket = ["starting", "earned", "spent"].includes(input.bucket) ? input.bucket : "earned";
     return Object.freeze({
         id: text(input.id, `xp:${Date.now()}:${index}`),
         kind: text(input.kind, "adjustment"),

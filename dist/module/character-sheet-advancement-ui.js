@@ -21,6 +21,8 @@ function actorItems(actor) {
 }
 
 function actorForRoot(root) {
+    if (root?.dataset?.walletUuid && globalThis.fromUuidSync)
+        return globalThis.fromUuidSync(root.dataset.walletUuid) ?? null;
     const actorId = String(root?.dataset?.actorId ?? "");
     if (actorId && game?.actors?.get?.(actorId))
         return game.actors.get(actorId);
@@ -357,7 +359,67 @@ function openXpLedger(root, actor) {
     dialog.showModal?.();
 }
 
+function openXpEdit(actor) {
+    if (!game.user.isGM || actor?.type !== "character" || !isPcActor(actor)) return;
+    if (document.querySelector("dialog.genesys-xp-edit[open]")) return;
+    const api = advancementApi();
+    if (!api?.adjustXpTotals) return;
+    const before = xpSnapshot(actor);
+    const keys = ["starting", "earned", "spent"];
+    const dialog = document.createElement("dialog");
+    dialog.className = "genesys-xp-ledger genesys-xp-edit";
+    dialog.innerHTML = `<form class="genesys-xp-ledger-shell">
+      <header><div><strong>Edit XP</strong><small>${esc(actor.name)}</small></div><button type="button" data-cancel-xp aria-label="Close">×</button></header>
+      <div class="genesys-xp-edit-grid">${keys.map(key => `<label>${key[0].toUpperCase()+key.slice(1)} XP<input name="${key}" type="number" step="1" min="0" required value="${before[key]}"></label>`).join("")}<div class="genesys-xp-edit-available"><span>Available XP</span><strong data-xp-available>${before.available}</strong></div></div>
+      <label>Reason (optional)<input name="reason" type="text" maxlength="160" placeholder="GM correction"></label>
+      <p>Correct totals without changing purchased skills, talents or characteristics. Changes are recorded in the XP Ledger.</p>
+      <p data-xp-error role="status" hidden></p>
+      <div class="genesys-xp-edit-actions"><button type="button" data-cancel-xp>Cancel</button><button type="submit" data-save-xp>Save XP</button></div>
+    </form>`;
+    const form = dialog.querySelector("form");
+    const error = dialog.querySelector("[data-xp-error]");
+    const save = dialog.querySelector("[data-save-xp]");
+    const fields = () => Object.fromEntries(keys.map(key => [key, form.elements.namedItem(key).valueAsNumber]));
+    let saving = false;
+    function showError(message) { error.textContent = message; error.hidden = !message; }
+    function refresh() {
+        const totals = fields();
+        const valid = keys.every(key => Number.isSafeInteger(totals[key]) && totals[key] >= 0);
+        const available = valid ? totals.starting + totals.earned - totals.spent : NaN;
+        dialog.querySelector("[data-xp-available]").textContent = Number.isSafeInteger(available) ? String(available) : "—";
+        const problem = !valid || !Number.isSafeInteger(available) ? "Enter non-negative whole numbers." : available < 0 ? "Spent XP cannot exceed Starting + Earned XP." : "";
+        showError(problem);
+        save.disabled = saving || !!problem;
+    }
+    form.addEventListener("input", refresh);
+    for (const button of dialog.querySelectorAll("[data-cancel-xp]")) button.addEventListener("click", () => { if (!saving) dialog.close(); });
+    dialog.addEventListener("cancel", event => { if (saving) event.preventDefault(); });
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (saving || save.disabled) return;
+        saving = true; save.disabled = true;
+        try {
+            await api.adjustXpTotals(actor, fields(), { expected: before, reason: form.elements.namedItem("reason").value });
+            dialog.close();
+            ui.notifications.info("XP totals saved.");
+        } catch (e) {
+            saving = false; refresh(); showError(String(e?.message ?? e));
+        }
+    });
+    document.body.append(dialog);
+    refresh();
+    dialog.showModal();
+}
+
 document.addEventListener("click", async (event) => {
+    const editXp = event.target?.closest?.("[data-open-xp-edit]");
+    if (editXp) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        const root = editXp.closest("[data-genesys-sheet-tabs]");
+        if (root && game.user.isGM) openXpEdit(actorForRoot(root));
+        return;
+    }
     const skillPip = event.target?.closest?.("[data-skill-rank-pip]");
     if (skillPip) {
         const root = skillPip.closest("[data-genesys-sheet-tabs]");
