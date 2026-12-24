@@ -5,6 +5,47 @@ import {field32} from './visibility32.js';
 import {modal,esc,talent,linked,picks,rule,support} from './talents26.js';
 import {applyPoolModifiers,upgradePositive,upgradeNegative,downgradePositive,downgradeNegative} from '../domain/pool/index.js';
 const dice={boost:'#77c8f3',ability:'#57b657',proficiency:'#ffda58',setback:'#15141a',difficulty:'#945cc9',challenge:'#de4540'};
+// Keep the familiar dice faces while exposing every operation as a normal button.
+export function reviewDiceControls(){
+ const adjust=(k,direction)=>'<button type="button" data-adjust="'+direction+'" aria-label="'+(direction==='add'?'Add one ':'Remove one ')+k+' die">'+(direction==='add'?'+':'−')+'</button>';
+ const shift=(direction,side)=>'<button type="button" data-shift="'+direction+side+'" aria-label="'+direction+' '+side.toLowerCase()+' dice">'+(direction==='upgrade'?'Upgrade':'Downgrade')+'</button>';
+ return '<div class="pool26" aria-label="Dice pool">'+Object.entries(dice).map(([k,c])=>'<div class="pool26-die" data-die="'+k+'"><button type="button" class="pool26-face" data-die-face title="Right click: add one die. Left click: remove one die." aria-label="Remove one '+k+' die"><i aria-hidden="true" style="background:'+c+'"></i><strong></strong><small>'+k+'</small></button><div class="pool26-step">'+adjust(k,'remove')+adjust(k,'add')+'</div></div>').join('')+'</div>'+
+ '<div class="pool26-shifts">'+['Positive','Negative'].map(side=>'<div class="pool26-shift-group"><small>'+side+'</small>'+shift('downgrade',side)+shift('upgrade',side)+'</div>').join('')+'</div>'+
+ '<small class="pool26-help">Use + / − to adjust dice. Right-click a die to add, left-click to remove.</small><p data-shifts hidden></p>';
+}
+export function bindReviewDiceControls(el,changeDie,changeShift){
+ for(const row of el.querySelectorAll('[data-die]')){
+  const k=row.dataset.die,face=row.querySelector('[data-die-face]');
+  const handle=(event,add)=>{
+   event.preventDefault();
+   if(event.shiftKey){
+    if(k==='boost'||k==='setback')return;
+    return changeShift((add?'upgrade':'downgrade')+(['ability','proficiency'].includes(k)?'Positive':'Negative'));
+   }
+   return changeDie(k,add?1:-1);
+  };
+  face.onclick=event=>handle(event,false);
+  face.oncontextmenu=event=>handle(event,true);
+  for(const button of row.querySelectorAll('[data-adjust]'))button.onclick=event=>{
+   event.preventDefault();changeDie(k,button.dataset.adjust==='add'?1:-1);
+  };
+ }
+ for(const button of el.querySelectorAll('[data-shift]'))button.onclick=event=>{
+  event.preventDefault();changeShift(button.dataset.shift);
+ };
+}
+export function syncReviewDiceControls(el,pool,shifts){
+ for(const row of el.querySelectorAll('[data-die]')){
+  const n=pool[row.dataset.die];
+  row.querySelector('strong').textContent=n;
+  row.querySelector('[data-adjust="remove"]').disabled=n===0;
+  row.querySelector('[data-adjust="add"]').disabled=n>=30;
+ }
+ for(const button of el.querySelectorAll('[data-shift]')){
+  const op=button.dataset.shift;
+  button.disabled=shifts.length>=24||(op==='downgradePositive'&&!pool.proficiency)||(op==='downgradeNegative'&&!pool.challenge);
+ }
+}
 export function preview(base,mods,remove){
  const pool=applyPoolModifiers(base,mods).pool;
  pool.setback=Math.max(0,pool.setback-remove);return pool;
@@ -12,8 +53,7 @@ export function preview(base,mods,remove){
 export async function review(a,id,opts,build,check=()=>{}){
  const first=build(a,id,opts),links=linked(a,id),side=a.system.role==='pc'?'player':'gm';
  const body='<p>'+esc(a.name)+' · '+esc(first.characteristicLabel)+' '+first.check.actor.characteristic+' · Rank '+first.check.actor.skillRank+'</p>'+
- '<div class="pool26">'+Object.entries(dice).map(([k,c])=>'<button type="button" data-die="'+k+'" title="'+k+' · Right +1 / Left −1"><i style="background:'+c+'"></i><strong></strong><small>'+k+'</small></button>').join('')+'</div><small>Right-click to add · Left-click to remove · Final pool shown</small>'+
- '<small>Shift + right-click to upgrade · Shift + left-click to downgrade</small><p data-shifts hidden></p>'+
+ reviewDiceControls()+
  '<label><input type="checkbox" name="sp"> Spend 1 Story Point · '+side+'</label>'+
  controls48(a,id,opts.mode)+offer44(a)+field32()+
  (talent(a,'Forager')?'<label><input type="checkbox" name="forage"> Finding food, water or shelter</label>':'')+
@@ -44,24 +84,23 @@ export async function review(a,id,opts,build,check=()=>{}){
    for(const op of shifts)pool=({upgradePositive,upgradeNegative,downgradePositive,downgradeNegative})[op](pool,1);
    const desc=el.querySelector('[data-shifts]');
    desc.hidden=!shifts.length;desc.textContent=shifts.map(op=>op.replace(/([A-Z])/,' $1')).join(' · ');
-   for(const b of el.querySelectorAll('[data-die]'))b.querySelector('strong').textContent=pool[b.dataset.die];
+   syncReviewDiceControls(el,pool,shifts);
    el.querySelector('[data-effects]').textContent=[p.appliedRuleLabel,...p.modifierLabels,...waiting.map(t=>'Transferred · '+t.count+' '+t.dieType)].filter(Boolean).join(' · ')||'No automatic modifiers';
    el.querySelector('[data-total44]').textContent=totals44(pool,[p.appliedRuleLabel,...p.modifierLabels,...['boost','setback'].filter(k=>delta[k]).map(k=>'Manual '+k+' '+delta[k])]);
    p.check.construction.pool=pool;
    p.check.construction.trace.afterRemovals={...pool};p.visibility32=f.visibility32?.value;result=p;
   }
-  for(const b of el.querySelectorAll('[data-die]'))b.onclick=b.oncontextmenu=e=>{
-   e.preventDefault();const k=b.dataset.die,n=+(b.querySelector('strong').textContent);
-   const plus=e.type==='contextmenu';
-   if(e.shiftKey){
-    if(['boost','setback'].includes(k)||shifts.length>=24)return;
-    const pos=['ability','proficiency'].includes(k);
-    if(!plus&&!Number(el.querySelector('[data-die='+(pos?'proficiency':'challenge')+'] strong').textContent))return;
-    shifts.push((plus?'upgrade':'downgrade')+(pos?'Positive':'Negative'));safe();return;
-   }
-   if(plus?n>=30:n===0)return;
-   delta[k]=(delta[k]||0)+(plus?1:-1);safe()
-  };
+  bindReviewDiceControls(el,(k,step)=>{
+   if(!result)return;
+   const n=result.check.construction.pool[k];
+   if(step>0?n>=30:n===0)return;
+   delta[k]=(delta[k]||0)+step;safe();
+  },op=>{
+   if(!result||shifts.length>=24)return;
+   const pool=result.check.construction.pool;
+   if(op==='downgradePositive'&&!pool.proficiency||op==='downgradeNegative'&&!pool.challenge)return;
+   shifts.push(op);safe();
+  });
   const safe=()=>{try{update();el.querySelector('[role=alert]').textContent=''}catch(e){result=null;el.querySelector('[role=alert]').textContent=e.message}};
   el.oninput=safe;el.querySelector('[data-reset]').onclick=()=>{el.querySelector('form').reset();shifts.length=0;for(const k in delta)delete delta[k];safe()};update();
  },()=>{check();if(!result)throw Error('Review check.');validate48(a,result.plan48);return true},'Roll');

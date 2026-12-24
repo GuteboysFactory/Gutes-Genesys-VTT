@@ -8,7 +8,7 @@ import {validateSpellRange} from './magic-target-plan-v2052.js';
 import {validateAttackRange} from '../domain/magic/range49.js';
 import {evaluateActorVoluntaryStrainCost} from './adversary-service.js';
 const SYSTEM_ID = "genesys-vtt";
-const VERSION = "0.1.2052-qa.3";
+const VERSION = "0.1.2052-qa.4";
 let activeComposer = null;
 
 
