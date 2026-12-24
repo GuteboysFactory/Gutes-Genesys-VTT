@@ -33,6 +33,7 @@ import { normalizeActorRole, normalizeMinionGroup, suffersAutomaticThresholdCrit
 import { createCombatNarrativeSpendState } from "./narrative-spend-service.js";
 import { consumeNarrativeDiceForActor } from "./narrative-dice-transfer-v1818.js";
 import {getMagicBarrierDefense} from './magic-effect-rules-v1810.js';
+import { currentTargetTokens, worldTargetAllowed, sceneTargetAllowed } from './target-visibility-v2052.js';
 
 const scheduledSecondaryPrompts = new Set();
 export function scheduleCriticalSecondaryPrompt(actor, criticalId) {
@@ -121,7 +122,7 @@ export function combatLiveStateDebug(actor) {
     return getRenderedActorResourceDebug(actor);
 }
 function currentSceneTokens() {
-    return Array.isArray(canvas?.tokens?.placeables) ? canvas.tokens.placeables : [];
+    return currentTargetTokens();
 }
 function tokenId(token) {
     return String(token?.id ?? token?.document?.id ?? "");
@@ -133,12 +134,11 @@ export function resolveCombatTargetReference(reference) {
     const ref = String(reference ?? "");
     if (ref.startsWith("token:")) {
         const id = ref.slice(6);
-        const token = canvas?.tokens?.get?.(id) ?? currentSceneTokens().find((entry) => tokenId(entry) === id);
-        return token?.actor ?? null;
+        const token = currentSceneTokens().find((entry) => tokenId(entry) === id);
+        return sceneTargetAllowed(token) ? token.actor : null;
     }
-    if (ref.startsWith("actor:"))
-        return game?.actors?.get?.(ref.slice(6)) ?? null;
-    return game?.actors?.get?.(ref) ?? null;
+    const actor = game?.actors?.get?.(ref.startsWith("actor:") ? ref.slice(6) : ref);
+    return worldTargetAllowed(actor) ? actor : null;
 }
 export function listCombatTargets(attacker) {
     const attackerIdentity = actorIdentity(attacker);
@@ -149,7 +149,7 @@ export function listCombatTargets(attacker) {
     for (const token of tokens) {
         const actor = token?.actor;
         const id = tokenId(token);
-        if (!id || !isGenesysActor(actor))
+        if (!id || !sceneTargetAllowed(token))
             continue;
         const baseActorId = String(token?.document?.actorId ?? actor?.id ?? "");
         if (baseActorId)
@@ -163,16 +163,16 @@ export function listCombatTargets(attacker) {
         }
         tokenTargets.push({
             id: `token:${id}`,
-            name: `${!game.user?.isGM&&privateActor(actor)?label27(actor):token?.name ?? actor?.name ?? "Unnamed Token"} [Token]`,
+            name: `${!game.user?.isGM&&privateActor(actor)&&localLabel(actor)!==actor.name?localLabel(actor):token?.name ?? localLabel(actor) ?? "Unnamed Token"} [Token]`,
             kind: "token",
             tokenId: id,
             actorId: baseActorId,
             actorUuid: actor?.uuid ?? null
         });
     }
-    const actors = Array.isArray(game?.actors?.contents) ? game.actors.contents : [];
+    const actors = Array.from(game?.actors?.contents ?? game?.actors?.values?.() ?? []);
     const actorTargets = actors
-        .filter((actor) => isGenesysActor(actor))
+        .filter((actor) => worldTargetAllowed(actor))
         .filter((actor) => actorIdentity(actor) !== attackerIdentity)
         .filter((actor) => !representedBaseActorIds.has(String(actor?.id ?? "")))
         .map((actor) => ({
@@ -184,6 +184,44 @@ export function listCombatTargets(attacker) {
     }));
     return [...tokenTargets, ...actorTargets];
 }
+
+const combatTargetSelects = new Map();
+function refreshCombatTargetSelect(select, attacker) {
+    const rows = listCombatTargets(attacker);
+    const options = [{ id: '', name: select.options[0]?.textContent || 'Select target' }, ...rows];
+    if (options.length === select.options.length && options.every((row, i) => select.options[i].value === row.id && select.options[i].textContent === row.name)) return;
+    const previous = select.value;
+    select.replaceChildren(...options.map(row => {
+        const option = document.createElement('option');
+        option.value = row.id; option.textContent = row.name;
+        return option;
+    }));
+    select.value = rows.some(row => row.id === previous) ? previous : '';
+}
+export function bindCombatTargetSelectors(root, attacker) {
+    for (const select of root?.querySelectorAll?.('[data-combat-target]') ?? []) {
+        if (!combatTargetSelects.has(select)) {
+            for (const event of ['focus', 'pointerdown']) select.addEventListener(event, () => refreshCombatTargetSelect(select, combatTargetSelects.get(select)));
+        }
+        combatTargetSelects.set(select, attacker);
+        refreshCombatTargetSelect(select, attacker);
+    }
+}
+let targetRefreshPending = false;
+function refreshOpenCombatTargets() {
+    if (targetRefreshPending) return;
+    targetRefreshPending = true;
+    queueMicrotask(() => {
+        targetRefreshPending = false;
+        for (const [select, attacker] of combatTargetSelects) {
+            if (!select.isConnected) combatTargetSelects.delete(select);
+            else refreshCombatTargetSelect(select, attacker);
+        }
+    });
+}
+Hooks.once('ready', () => {
+    for (const hook of ['updateActor', 'createActor', 'deleteActor', 'updateToken', 'createToken', 'deleteToken', 'canvasReady', 'canvasTearDown', 'sightRefresh', 'genesysPresentationChanged']) Hooks.on(hook, refreshOpenCombatTargets);
+});
 export function prepareActorCombatAttack(attacker, item, target, targetRange, checkOptions = {}) {
     const privateStats=protectedStats50(attacker,item,target);
     if(privateStats&&(checkOptions.rankOverride!==undefined||checkOptions.characteristicOverrideId||checkOptions.secondaryItemId||checkOptions.attackCost?.frenzy))throw Error('Protected profile: unreviewed talent or secondary attack is not available.');

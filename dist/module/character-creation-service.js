@@ -1,3 +1,5 @@
+import { settingProfiles } from "../domain/profiles/index.js";
+import { completeProfileSkillRows } from "./skills-service.js";
 const SYSTEM_ID = "genesys-vtt";
 const DRAFT_FLAG = "characterCreationDraft";
 
@@ -418,17 +420,23 @@ export function validateCharacterDraft(draftInput, { career = null } = {}) {
 
 export function draftActorUpdate(draftInput) {
     const draft = clone(draftInput);
-    const skills = Object.entries(draft.skills ?? {}).map(([id, state]) => ({
+    let skills = Object.entries(draft.skills ?? {}).map(([id, state]) => ({
         id,
         rank: integer(state.rank, 0, 0, 5),
         career: Boolean(state.career),
         characteristicOverride: "",
         sourceId: text(state.sourceId, state.source === "archetype" ? draft.archetypeId : draft.careerId || "creation")
     }));
+    const profileId = draft.settingId || "core-only";
+    if (settingProfiles.get(profileId)) {
+        skills = completeProfileSkillRows(skills, settingProfiles.resolveSkills(profileId));
+    }
     return {
         "system.profile.archetype": draft.archetypeId,
         "system.profile.career": draft.careerId,
         "system.profile.motivation": [draft.motivation?.strength, draft.motivation?.flaw, draft.motivation?.desire, draft.motivation?.fear].filter(Boolean).join(" · "),
+        ...(String(draft.motivation?.notes ?? "").trim() ? { "system.profile.notes": String(draft.motivation.notes) } : {}),
+        [`flags.${SYSTEM_ID}.creatorNotes2052`]: true,
         "system.characteristics": clone(draft.characteristics),
         "system.xp.starting": integer(draft.startingXp, 0),
         "system.xp.spent": integer(draft.xpSpent, 0),

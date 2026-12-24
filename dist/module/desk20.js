@@ -6,6 +6,7 @@ import {socialPlan44} from './social-encounter-v1888.js';
 import {linked as linked44} from './talents26.js';
 import {record43,validate43} from './social43.js';
 import {isGenesysActor} from '../domain/adversaries/actor-types.js';
+import {discoverableTargetActors} from './target-visibility-v2052.js';
 import {field32} from './visibility32.js';
 import {label27,localLabel,privateActor,postProtected} from './privacy27.js';
 import {bars} from './enc26.js';
@@ -31,7 +32,7 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const get=k=>game.settings.get(S,k),state=()=>game.genesysVtt.initiative.sceneState(canvas.scene), resolve=id=>game.genesysVtt.initiative.resolveActorRef(id);
 const users=()=>Array.from(game.users.contents??game.users);
 const owner=a=>users().filter(u=>u.active&&!u.isGM&&a.testUserPermission?.(u,'OWNER')).sort((b,c)=>Number(c.character?.uuid===a.uuid)-Number(b.character?.uuid===a.uuid))[0];
-const roster=()=>[...new Map([...game.actors.contents,...(canvas.tokens?.placeables??[]).filter(t=>game.user.isGM||t.visible).map(t=>t.actor)].filter(a=>isGenesysActor(a)).map(a=>[a.uuid,a])).values()];
+const roster=()=>discoverableTargetActors();
 const party=()=>roster().filter(a=>a.system.role==='pc');
 const select=(key,label,rows,selected)=>'<label>'+esc(label)+'<select name="'+key+'">'+rows.map(([id,n])=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';
 export function requestedSkillOptions(checks,selected='perception',query=''){

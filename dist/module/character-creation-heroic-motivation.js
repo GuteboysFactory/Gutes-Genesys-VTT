@@ -29,6 +29,24 @@ function refreshHeroicMotivationState(draftInput) {
     return draft;
 }
 
+// QA.2 stored these notes in structured Motivation/draft data, but the
+// Biography panel reads profile.notes. Repair only completed wizard PCs,
+// once, and never replace a player's existing Biography notes.
+export async function repairCreatorNotes(actor) {
+    const sid = "genesys-vtt";
+    if (!game?.user?.isGM || game.users?.activeGM?.id !== game.user.id) return false;
+    if (actor?.type !== "character" || actor.system?.role !== "pc" || actor.isToken || actor.isOwner === false) return false;
+    const draft = actor.getFlag?.(sid, "characterCreationDraft");
+    if (draft?.status !== "complete" || actor.getFlag?.(sid, "creatorNotes2052")) return false;
+    const saved = String(draft.motivation?.notes ?? draft.wizard?.motivation?.notes ?? "");
+    const current = String(actor.system?.motivations?.notes ?? "");
+    if (!saved.trim() || saved.trim() !== current.trim()) return false;
+    const patch = { [`flags.${sid}.creatorNotes2052`]: true };
+    if (!String(actor.system?.profile?.notes ?? "").trim()) patch["system.profile.notes"] = saved;
+    await actor.update(patch);
+    return true;
+}
+
 Hooks.once("ready", () => {
     const base = game?.genesysCreation;
     if (!base)
@@ -128,4 +146,9 @@ Hooks.once("ready", () => {
             finalize
         })
     });
+    if (game.user?.isGM && game.users?.activeGM?.id === game.user.id) {
+        for (const actor of game.actors?.contents ?? []) {
+            void repairCreatorNotes(actor).catch(error => console.warn("genesys-vtt | Creator Notes repair deferred", error));
+        }
+    }
 });

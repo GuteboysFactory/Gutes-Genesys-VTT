@@ -862,12 +862,12 @@ function renderHeroic(session) {
 
 function renderStory(session) {
   const motivation = session.state.motivation;
-  return `<section class="genesys-creator-panel"><h2>Story / Motivation</h2><p>Genesys Motivation is stored as four structured facets. You can also add notes for the character's story.</p><div class="genesys-creator-form-grid">
+  return `<section class="genesys-creator-panel"><h2>Story / Motivation</h2><p>Choose your four Motivation facets. Story Notes are your optional personal notes, which you can edit later on the character sheet.</p><div class="genesys-creator-form-grid">
     <label>Strength<textarea data-creator-motivation="strength" placeholder="What personal quality helps you overcome a challenge?" rows="3">${esc(motivation.strength)}</textarea></label>
     <label>Flaw<textarea data-creator-motivation="flaw" placeholder="What habit or weakness gets you into trouble?" rows="3">${esc(motivation.flaw)}</textarea></label>
     <label>Desire<textarea data-creator-motivation="desire" placeholder="What do you want more than anything, and why?" rows="3">${esc(motivation.desire)}</textarea></label>
     <label>Fear<textarea data-creator-motivation="fear" placeholder="What are you most afraid of losing or facing?" rows="3">${esc(motivation.fear)}</textarea></label>
-    <label class="wide">Story Notes<textarea data-creator-motivation="notes" placeholder="Where did you come from? Describe a turning point or someone who matters to you." rows="4">${esc(motivation.notes)}</textarea></label>
+    <label class="wide">Story Notes<textarea data-creator-motivation="notes" placeholder="Personal notes, reminders, discoveries and things to remember during play." rows="4">${esc(motivation.notes)}</textarea></label>
   </div></section>`;
 }
 

@@ -1,5 +1,7 @@
 import {isGenesysActor} from '../domain/adversaries/actor-types.js';
 import { uuidResolver } from "./m1-platform.js";
+import { discoverableTargetActors, actorTargetAllowed, worldTargetAllowed, currentTargetTokens, sceneTargetAllowed } from './target-visibility-v2052.js';
+import { localLabel } from './privacy27.js';
 const SYSTEM_ID = "genesys-vtt";
 const INBOX_FLAG = "narrativeDiceInbox";
 const SOCKET_CHANNEL = `system.${SYSTEM_ID}`;
@@ -160,6 +162,7 @@ export async function sendNarrativeDice(sourceActorReference, targetActorReferen
         throw new Error("The receiving Actor could not be resolved.");
     if (!globalThis.game?.user?.isGM && !sourceActor.isOwner)
         throw new Error("You must own the sending Actor.");
+    if (!actorTargetAllowed(targetActor)) throw new Error("The receiving Actor is not available.");
     const transfer = makeTransfer(sourceActor, dieType, count, scope);
     if(sourceActor.system?.role!=='pc'&&targetActor.system?.role==='pc'){
       transfer.sourceActorName='GM';transfer.sourceActorId='';transfer.sourceActorUuid='';
@@ -221,19 +224,16 @@ export async function consumeNarrativeDiceForContext(context = {}, pool = {}) {
 }
 
 export function listNarrativeDiceRecipients() {
-    const recipients = new Map();
-    for (const actor of Array.from(globalThis.game?.actors ?? [])) {
-        if (isGenesysActor(actor))
-            recipients.set(actor.uuid ?? actor.id, actor);
-    }
-    for (const token of Array.from(globalThis.canvas?.tokens?.placeables ?? [])) {
-        const actor = token?.actor;
-        if (isGenesysActor(actor) && !recipients.has(actor.uuid ?? actor.id))
-            recipients.set(actor.uuid ?? actor.id, actor);
-    }
-    return Array.from(recipients.values())
-        .sort((a, b) => String(a.name).localeCompare(String(b.name)))
-        .map((actor) => ({ id: actor.id, uuid: actor.uuid ?? actor.id, name: actor.name, isOwner: Boolean(actor.isOwner) }));
+    return discoverableTargetActors()
+        .map((actor) => {
+            let name = localLabel(actor);
+            if (!worldTargetAllowed(actor) && name === actor.name) {
+                const token = currentTargetTokens().find(t => sceneTargetAllowed(t) && t.actor.uuid === actor.uuid);
+                name = token?.name ?? name;
+            }
+            return { id: actor.id, uuid: actor.uuid ?? actor.id, name, isOwner: Boolean(actor.isOwner) };
+        })
+        .sort((a, b) => String(a.name).localeCompare(String(b.name)));
 }
 
 async function handleSocketMessage(message) {

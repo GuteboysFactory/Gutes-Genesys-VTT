@@ -17,6 +17,7 @@ import {
     xpAvailable
 } from "../domain/advancement/index.js";
 import { rerenderRenderedCharacterSheet } from "./live-sheet-state.js";
+import { getActorProfileId, getActorSkillDefinitions, skillStateSnapshot, completeProfileSkillRows } from "./skills-service.js";
 
 const SYSTEM_ID = "genesys-vtt";
 
@@ -55,19 +56,14 @@ function actorXpState(actor) {
 }
 
 function actorSkillRows(actor) {
-    return Array.from(actor?.system?.skills ?? []).map(plainRow);
+    // The sheet displays the full active profile even on legacy sparse Actors.
+    // Use those same definitions for XP evaluation and persist missing zero-rank
+    // rows only when a purchase actually succeeds. Preserve stored/custom rows.
+    return completeProfileSkillRows(skillStateSnapshot(actor), getActorSkillDefinitions(actor));
 }
 
 function actorSettingId(actor) {
-    const fromDraft = actor?.getFlag?.(SYSTEM_ID, "characterCreationDraft")?.settingId;
-    if (fromDraft)
-        return String(fromDraft);
-    try {
-        return String(game?.settings?.get?.(SYSTEM_ID, "rulesProfile") ?? "");
-    }
-    catch {
-        return "";
-    }
+    return getActorProfileId(actor);
 }
 
 function advancementRulesForActor(actor) {

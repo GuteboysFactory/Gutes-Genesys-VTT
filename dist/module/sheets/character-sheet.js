@@ -23,7 +23,7 @@ import { constructAndRollToChat, parseStandardPoolInput } from "../pool-ui.js";
 import { buildSkillSheetRows } from "../skill-ui.js";
 import { prepareActorSkillEngineCheck, promptActorCheckCharacteristicChoice, rollPreparedActorCheckToChat } from "../check-ui.js";
 import { buildInventoryRows } from "../items-service.js";
-import { listCombatTargets, resolveCombatTargetReference, rollActorCombatAttackToChat, scheduleCriticalSecondaryPrompt } from "../combat-service.js";
+import { listCombatTargets, resolveCombatTargetReference, rollActorCombatAttackToChat, scheduleCriticalSecondaryPrompt, bindCombatTargetSelectors } from "../combat-service.js";
 import { getActiveProfileId, updateActorSkillState } from "../skills-service.js";
 import { getDevReactionState, setDevReactionState } from "../reaction-service.js";
 import { collectActorTalents, grantCoreParry, grantCoreSecondWind, grantTerrinothFinesse } from "../talent-service-foundation.js";
@@ -287,6 +287,7 @@ export class GenesysCharacterSheet extends HandlebarsApplicationMixin(ActorSheet
         this._dispose42?.();
         this._dispose42=null;
         await super._onRender(context, options);
+        bindCombatTargetSelectors(this.element, this.actor);
         guard32(this.element,this.actor);
         rememberSheetSize(this);
         mountPresentation(this.element,this.actor);

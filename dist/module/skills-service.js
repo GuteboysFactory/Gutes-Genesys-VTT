@@ -15,7 +15,7 @@ export function registerRulesProfileSetting() {
     });
 }
 export function getActiveProfileId() {
-    const configured = String(game.settings.get(SYSTEM_ID, RULES_PROFILE_SETTING) ?? "core-only");
+    const configured = String(globalThis.game?.settings?.get?.(SYSTEM_ID, RULES_PROFILE_SETTING) ?? "core-only");
     return settingProfiles.get(configured) ? configured : "core-only";
 }
 export function getActiveSkillDefinitions() {
@@ -48,6 +48,11 @@ export function skillStateSnapshot(actor) {
 }
 export function buildSynchronizedSkillStates(actor) {
     return synchronizeSkillStates(skillStateSnapshot(actor), getActorSkillDefinitions(actor));
+}
+// Match the active sheet row ordering without losing existing skill provenance.
+export function completeProfileSkillRows(rows, definitions) {
+    const sources = new Map(rows.map(row => [row.id, row.sourceId]));
+    return synchronizeSkillStates(rows, definitions).map(row => sources.get(row.id) ? { ...row, sourceId: sources.get(row.id) } : row);
 }
 export async function updateActorSkillState(actor, skillId, patch) {
     const next = buildSynchronizedSkillStates(actor);

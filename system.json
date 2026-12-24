@@ -1,8 +1,8 @@
 {
   "id": "genesys-vtt",
   "title": "Genesys VTT · M2 Local",
-  "description": "Genesys 0.1.2052-qa.2 - Character Creator UX, optional characteristic redistribution, GM XP totals and Request Roll modal dialogs.",
-  "version": "0.1.2052-qa.2",
+  "description": "Genesys 0.1.2052-qa.3 - Existing target visibility, complete PC skill rows and Character Creator Story Notes.",
+  "version": "0.1.2052-qa.3",
   "compatibility": {
     "minimum": "13.351",
     "verified": "14.371"
@@ -202,5 +202,5 @@
     }
   ],
   "manifest": "https://raw.githubusercontent.com/GuteboysFactory/Gutes-Genesys-VTT/qa/system.json",
-  "download": "https://github.com/GuteboysFactory/Gutes-Genesys-VTT/releases/download/0.1.2052-qa.2/Genesys-VTT-0.1.2052-qa.2-M2.zip"
+  "download": "https://github.com/GuteboysFactory/Gutes-Genesys-VTT/releases/download/0.1.2052-qa.3/Genesys-VTT-0.1.2052-qa.3-M2.zip"
 }

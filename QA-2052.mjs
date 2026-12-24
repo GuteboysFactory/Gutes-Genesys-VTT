@@ -115,6 +115,7 @@ await test('Magic damage, Barrier, Sunburst and nonlethal track routing',async()
 });
 await test('Unowned target stays pending, with no unauthorized update',async()=>{
  const target=actor('rival');target.isOwner=false;game.user.isGM=false;
+ target.testUserPermission=(_user,permission)=>permission==='OBSERVER';
  try{
   const c=await resolveMagicAction(a,{action:{id:'attack'},skill:{id:'arcana'},attackBaseDamage:4,selected:[]},result,{targetRef:target.id});
   assert.equal(c.pending,true);assert.equal(target.system.wounds.value,0);

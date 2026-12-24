@@ -119,7 +119,7 @@ function populateTargetSelect(dialog, { preserve = true } = {}) {
   }
 
   if (!applyFoundryTarget(dialog, { clearStale: false })) {
-    if (!select.value && ["heal", "barrier", "augment"].includes(action) && rows.some((entry) => entry.id === "self")) {
+    if (!previous && !select.value && ["heal", "barrier", "augment"].includes(action) && rows.some((entry) => entry.id === "self")) {
       select.value = "self";
       select.dataset.magicTargetSource = "self";
     }
@@ -205,6 +205,24 @@ function syncOpenComposersFromFoundryTarget() {
   }
 }
 
+let visibilityRefreshPending = false;
+function refreshOpenMagicTargets() {
+  if (visibilityRefreshPending) return;
+  visibilityRefreshPending = true;
+  queueMicrotask(() => {
+    visibilityRefreshPending = false;
+    for (const dialog of document.querySelectorAll('dialog.genesys-magic-composer')) {
+      const caster = inferCaster(dialog), select = dialog.querySelector('[data-magic-target]');
+      if (!caster || !select || !game.genesysMagicResolution?.actionNeedsTarget?.(actionId(dialog))) continue;
+      const rows = targetRows(caster, actionId(dialog));
+      // Avoid replacing a native dropdown or resetting a selected legal target
+      // when the canvas sends frequent vision-update events.
+      if (select.options.length === rows.length + 1 && rows.every((row, i) => select.options[i+1].value === row.id && select.options[i+1].textContent === row.name)) continue;
+      populateTargetSelect(dialog); syncExtraTargets(dialog); dialog.refresh54?.();
+    }
+  });
+}
+
 function readEffects(dialog) {
   const effects = {};
   for (const toggle of dialog.querySelectorAll("[data-magic-effect-toggle].selected")) {
@@ -230,7 +248,7 @@ function syncExtraTargets(dialog){
  for(const v of previous)if(!selectedOrder.includes(v))selectedOrder.push(v);
  const primaryActor=game.genesysMagicResolution.resolveTarget(caster,primary);
  const rows=enabled?targetRows(caster,action).filter(e=>e.id!==primary&&(!primaryActor||e.actorUuid!==primaryActor.uuid)):[];
- const signature=JSON.stringify([action,primary,rows.map(e=>e.id),enabled]);
+ const signature=JSON.stringify([action,primary,rows.map(e=>[e.id,e.name]),enabled]);
  if(extra.dataset.signature!==signature){extra.dataset.signature=signature;extra.innerHTML=rows.map(e=>'<option value="'+esc(e.id)+'" '+(previous.includes(e.id)?'selected':'')+'>'+esc(e.name)+'</option>').join('');}
  wrap.hidden=!enabled;extra.disabled=!enabled;
  if(!enabled)for(const o of extra.options)o.selected=false;
@@ -244,7 +262,7 @@ function syncExtraTargets(dialog){
   if(action==='heal'&&effects.restoration)fields.push(['conditionId','Restoration',conditions.map(c=>({id:c.id,label:c.conditionId}))]);
   if(action==='heal'&&effects['heal-critical'])fields.push(['criticalId','Heal Critical',criticals.map(c=>({id:c.id,label:c.name??'Critical Injury'}))]);
   if(action==='dispel'&&i>0)fields.push(['effectId','Dispel',game.genesysMagicResolution.getActiveEffects(t).map(c=>({id:c.id,label:c.actionLabel??c.actionId}))]);
-  return fields.map(([kind,label,opts])=>({ref,name:t.name,kind,label,opts}));
+  return fields.map(([kind,label,opts])=>({ref,name:targetRows(caster,action).find(row=>row.id===ref)?.name??'Target',kind,label,opts}));
  });
  const key=JSON.stringify(entries);if(choices.dataset.signature===key)return;choices.dataset.signature=key;
  choices.innerHTML=entries.map(e=>'<label>'+esc(e.name)+' · '+esc(e.label)+'<select data-ref="'+esc(e.ref)+'" data-kind="'+esc(e.kind)+'"><option value="">'+(e.kind==='effectId'?'Choose effect':'No selection')+'</option>'+e.opts.map(o=>'<option value="'+esc(o.id)+'" '+(prior[e.ref+'|'+e.kind]===o.id?'selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select></label>').join('');
@@ -345,6 +363,7 @@ Hooks.once("ready", () => {
     if (user?.id !== game?.user?.id) return;
     queueMicrotask(() => syncOpenComposersFromFoundryTarget());
   });
+  for (const hook of ['updateActor', 'createActor', 'deleteActor', 'updateToken', 'createToken', 'deleteToken', 'canvasReady', 'canvasTearDown', 'sightRefresh', 'genesysPresentationChanged']) Hooks.on(hook, refreshOpenMagicTargets);
   console.log(`${SYSTEM_ID} | ${VERSION} Magic target UI ready`);
 });
 import { GenesysUiObserver as MutationObserver } from "./ui-mount-coordinator-v1812.js";

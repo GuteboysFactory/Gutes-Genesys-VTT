@@ -1,0 +1,18 @@
+PASS Background remains optional and existing saved Concept text keeps its multiline content
+PASS Background textarea expands and contracts to its actual content height
+PASS Portrait drop consumes the OS file and forwards the exact File object once
+PASS Non-image and multiple-file drops are rejected, without navigating away
+PASS Empty MIME from OS can use a recognized image extension; Foundry text drag is untouched
+PASS Standalone Forge opens with the dropped image in memory, without persisting an object URL or uploading
+PASS Drafts, NPCs, existing completed actors without marker and synthetic actor are never moved
+PASS First simultaneous finalized PCs create exactly one root Actor folder PC
+PASS Player with active GM waits for the authenticated Actor update handoff; GM places once
+PASS No active GM: existing folder can be used by owner; missing folder defers until GM connects
+PASS Free starting point moves between characteristics, preserving XP and archetype formulas
+PASS A free point added above an XP-paid level preserves that exact purchase cost
+PASS Minimum 1, maximum 5, conserved base budget, malformed allocation and XP cap
+PASS Actual wizard rebuild persists exact allocation across save/resume and renders free-point UI
+PASS GM edits all XP totals atomically; ledger keeps starting, earned and spent distinct
+PASS GM XP rejects stale, unauthorized, non-PC, fractional, negative and overspent totals without writes
+PASS Request Roll uses a native modal and ordinary participant selection remains non-modal
+17 Character Creator, GM XP and Request Roll UX tests passed
