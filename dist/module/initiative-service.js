@@ -764,6 +764,7 @@ export function send37(name,actor,request){
     return dispatchInitiativeCommand(name,[actorInitiativeRef(actor),request],activeScene());
 }
 const commandRegistry = {
+    itemVitality2052:{run:async(actor,request,scene)=>(await import('./item-runtime-v2052.js')).activateVitality(actor,request,scene),argc:2,actor:true},
     attack37:{argc:2,actor:true},
     spend37:{argc:2,actor:true},
     resolveSceneCriticalRecovery:{run:queued_resolveSceneCriticalRecovery,argc:2,actor:true},
@@ -871,6 +872,7 @@ const initiativeTransport=createInitiativeTransport({
     create:request=>createGenesysChat({content:'<p>Encounter command requested.</p>',whisper:[request.gm,game.user.id],flags:{[SYSTEM_ID]:{initiativeRequest:request}}}),
     execute:executeInitiativeCommand,
     reply:(message,reply)=>message.document.update({content:reply.ok?'<p>Encounter command completed.</p>':'<p>Encounter command rejected. Review the current encounter.</p>',[`flags.${SYSTEM_ID}.initiativeReply`]:{id:reply.id,ok:reply.ok,...(reply.ok?{result:true}:{error:"Encounter command declined. Check with GM."})}}),
+    reportError:(request,error)=>{console.warn("Genesys encounter: "+request.name,error);ui.notifications.warn("Encounter: "+String(error.message??error));},
     warn:message=>ui.notifications.warn(message)
 });
 Hooks.on('createChatMessage',(document,_options,userId)=>{

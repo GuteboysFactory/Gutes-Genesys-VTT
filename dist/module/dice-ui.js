@@ -70,9 +70,10 @@ export function resultToChatHtml(result,info={}) {
     const line=damage?`<div class="gv-damage">
         <span>Damage<b>${Number(damage.before)}</b></span>
         <span>Soak<b>${damage.soak?'−':''}${Number(damage.soak)}</b></span>
+        ${damage.absorbed?'<span>Temporary Wounds<b>-'+Number(damage.absorbed)+'</b></span>':''}
         <span>Total Damage<b>${Number(damage.total)}</b></span>
     </div>${damage.track==='strain'?'<small>Strain damage</small>':''}
-    ${damage.total!==Math.max(0,damage.before-damage.soak)?'<small>Additional reduction included · see Damage Details</small>':''}`:'';
+    ${damage.total!==Math.max(0,damage.before-damage.soak-(damage.absorbed??0))?'<small>Additional reduction included · see Damage Details</small>':''}`:'';
     const trace=info.trace;
     const changes=trace?['base','afterAdditions','afterUpgrades','afterDowngrades','afterRemovals'].map((key,i)=>{
         const labels=['Base','Additions','Upgrades','Downgrades','Removals'];

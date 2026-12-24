@@ -1,3 +1,4 @@
+import {absorbTemporaryWounds} from './item-runtime-v2052.js';
 import {beginHeat49} from './heat-turn49.js';
 import {tick47} from './rules47.js';
 import {conditionRules} from '../domain/conditions/index.js';
@@ -62,7 +63,7 @@ export async function beginTurn(actor,state,scene){
  for(const i of bleeds)records[i.id]??={total:i.total,bleedBands:Math.floor(Math.max(0,Number(actor.system.wounds.value)-Number(actor.system.wounds.threshold))/5)};
  const count=bleeds.length;
  const patch={[`flags.${SID}.criticalTurn`]:{key},[`flags.${SID}.criticalRuntime`]:records};
- if(count){const t=track(actor);patch['system.wounds.value']=Math.min(Number(actor.system.wounds.threshold)*2,Number(actor.system.wounds.value)+count+(t==='wounds'?count:0));if(t==='strain')patch['system.strain.value']=Number(actor.system.strain.value)+count;}
+ if(count){const t=track(actor),absorption=absorbTemporaryWounds(actor,count,scene);Object.assign(patch,absorption.patch);patch['system.wounds.value']=Math.min(Number(actor.system.wounds.threshold)*2,Number(actor.system.wounds.value)+absorption.remaining+(t==='wounds'?count:0));if(t==='strain')patch['system.strain.value']=Number(actor.system.strain.value)+count;}
  await actor.update(patch);
  await reconcileBleeding(actor);
 }

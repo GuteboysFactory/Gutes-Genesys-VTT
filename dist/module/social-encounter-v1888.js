@@ -1,3 +1,4 @@
+import {itemCheckModifiers} from './item-mechanics-v2052.js';
 import {proper48,strain48} from './skill48.js';
 import {offer44,readSelection44,diceSelection44} from './narrative-dice-transfer-v1818.js';
 import {record43 as record,store43} from './social43.js';
@@ -23,7 +24,7 @@ export function socialPlan44(actor,options){
  const cost48=proper48(actor,options.skillId,options.proper48);
  strain48(actor,cost48);
  const label48=cost48?'Proper Upbringing · '+cost48+' Strain → +'+cost48+' Boost':'';
- const modifiers=[...getActorConditionCheckModifiers(actor,a),{id:'social:motivation',pool:{add:{boost:options.boost+cost48,setback:options.setback},upgradePositive:options.story===true?1:0}},...(game.genesysArchetypes?.socialTargetModifiers?.(target)??[])];
+ const modifiers=[...itemCheckModifiers(actor,options.skillId,'skill'),...getActorConditionCheckModifiers(actor,a),{id:'social:motivation',pool:{add:{boost:options.boost+cost48,setback:options.setback},upgradePositive:options.story===true?1:0}},...(game.genesysArchetypes?.socialTargetModifiers?.(target)??[])];
  const prepared=prepareOpposedCheck({actor:{characteristic:a.characteristicValue,skillRank:a.skillRank},opponent:{characteristic:b.characteristicValue,skillRank:b.skillRank},modifiers});
  const inbox=diceSelection44(actor,options.saved44);
  const adjusted=applyNarrativeDiceTransfers(prepared.construction.pool,inbox.filter(t=>!t.attackOnly));

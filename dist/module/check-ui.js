@@ -1,3 +1,4 @@
+import {itemCheckModifiers} from './item-mechanics-v2052.js';
 import {diceSelection44 as currentDice48} from './narrative-dice-transfer-v1818.js';
 import {natural48,pay48} from './skill48.js';
 import {shifted,magicPenalty} from './talents26.js';
@@ -110,7 +111,7 @@ export function prepareActorSkillEngineCheck(actor, skillId, options = {}) {
     };
     const mode = options.mode ?? "standard";
     const mounted = getActorSkillDefinitions(actor).some(s=>s.id===skill.skillId&&s.category==='magic') ? game.genesysMounts?.mountedModifiers?.(actor,{magic:true})??[] : [];
-    const conditionModifiers = [...(game.genesysItemModifications?.equipmentCheckModifiers?.(actor,skill.skillId)??[]), ...mounted, ...npcMagicCheckModifiers(actor,skill.skillId,getActorSkillDefinitions(actor).filter(s=>s.category==='magic').map(s=>s.id)), ...getActorConditionCheckModifiers(actor, skill), ...primaryCheckModifiers(actor?.system?.heroicAbility,skill.skillId)];
+    const conditionModifiers = [...itemCheckModifiers(actor,skill.skillId,'skill'), ...(game.genesysItemModifications?.equipmentCheckModifiers?.(actor,skill.skillId)??[]), ...mounted, ...npcMagicCheckModifiers(actor,skill.skillId,getActorSkillDefinitions(actor).filter(s=>s.category==='magic').map(s=>s.id)), ...getActorConditionCheckModifiers(actor, skill), ...primaryCheckModifiers(actor?.system?.heroicAbility,skill.skillId)];
     const magic26=getActorSkillDefinitions(actor).some(s=>s.id===skillId&&s.category==='magic');
     if(shifted(actor)&&(magic26||skillId.startsWith('ranged')))throw Error('Shapeshifter · Cannot use ranged attacks or magic.');
     if(magic26&&magicPenalty(actor,skillId))conditionModifiers.push({id:'armor-or-shield',pool:{add:{setback:1}}});
@@ -161,6 +162,19 @@ export function prepareActorSkillEngineCheck(actor, skillId, options = {}) {
         check
     };
 }
+export const CHARACTERISTIC_CHECKS = Object.freeze(['brawn','agility','intellect','cunning','willpower','presence'].map(id=>Object.freeze({id:`characteristic:${id}`,characteristicId:id,label:capitalize(id)})));
+export function prepareActorCharacteristicEngineCheck(actor, requestId, options = {}) {
+    const definition = CHARACTERISTIC_CHECKS.find(c=>c.id===requestId);
+    if(!definition)throw Error('Choose a valid characteristic.');
+    const {characteristicId,label}=definition;
+    const stored=actor?.system?.characteristics?.[characteristicId];
+    if(stored==null||!Number.isInteger(Number(stored))||Number(stored)<0)throw Error(`Missing ${label} rating.`);
+    const characteristic=Number(globalThis.game?.genesysCriticalLifecycle?.effectiveCharacteristic?.(actor,characteristicId,stored)??stored);
+    // Characteristics are not skills: no skill rank, skill override, or skill-specific talent.
+    const modifiers=getActorConditionCheckModifiers(actor,{skillId:requestId,characteristicId,characteristicValue:characteristic,skillRank:0});
+    const check=prepareStandardCheck({actor:{characteristic,skillRank:0,label},difficulty:Number(options.difficulty??0),modifiers});
+    return {skillId:requestId,skillLabel:`${label} (Characteristic)`,characteristicId,characteristicLabel:label,characteristicCheck:true,appliedRuleLabel:'',modifierLabels:modifiers.map(m=>m.label||m.id).filter(Boolean),check};
+}
 export async function rollPreparedActorCheckToChat(prepared, speakerAlias, actorId = "", actorDocument = null) {
     const heroicActor = actorDocument ?? game.actors?.get(actorId);
     const heroicPool = heroicActor ? await (await import('./heroic-primary-ui.js')).preparePrimaryPool(heroicActor,prepared.check.construction.pool) : prepared.check.construction.pool;
@@ -195,7 +209,7 @@ export async function rollPreparedActorCheckToChat(prepared, speakerAlias, actor
     const rule = prepared.appliedRuleLabel ? ` · <strong>${escapeHtml(prepared.appliedRuleLabel)}</strong>` : "";
     const content=resultToChatHtml(result,{
         actor:heroicActor,alias:speakerAlias,title:prepared.skillLabel,
-        subtitle:`${prepared.characteristicLabel} ${prepared.check.actor.characteristic} · Rank ${prepared.check.actor.skillRank}`,
+        subtitle:prepared.characteristicCheck?`${prepared.characteristicLabel} ${prepared.check.actor.characteristic} · Characteristic check`:`${prepared.characteristicLabel} ${prepared.check.actor.characteristic} · Rank ${prepared.check.actor.skillRank}`,
         trace:prepared.check.construction.trace,
         poolInfo:`<p>${kindLabel(prepared.check.kind)}${prepared.check.difficulty!=null?' · Base difficulty '+prepared.check.difficulty:''}</p>`,
         modifiers:[rule,assistance,opponent,...(prepared.modifierLabels??[]).map(escapeHtml)].filter(Boolean).map(x=>'<p>'+x.replace(/^ · /,'')+'</p>').join('')

@@ -1,11 +1,14 @@
+import {listSituationalEffects} from './item-runtime-v2052.js';
 import {field32} from './visibility32.js';
 import {mayUseSpellbook,saveSpell} from './spellbook54.js';
 import {openBook54,closeBook54} from './spellbook-ui54.js';
 import {getSceneTurnActionEligibility} from './initiative-service.js';
+import {magicStrainAmount} from './magic-effect-rules-v1810.js';
+import {validateSpellRange} from './magic-target-plan-v2052.js';
 import {validateAttackRange} from '../domain/magic/range49.js';
 import {evaluateActorVoluntaryStrainCost} from './adversary-service.js';
 const SYSTEM_ID = "genesys-vtt";
-const VERSION = "0.1.2051-qa.1";
+const VERSION = "0.1.2052-qa.1";
 let activeComposer = null;
 
 
@@ -102,7 +105,7 @@ function composerMarkup(session) {
         <div class="genesys-magic-difficulty-card">
           <span>Final Difficulty</span><strong data-magic-difficulty>—</strong><small data-magic-difficulty-breakdown>Choose a spell.</small>
         </div>
-        ${field32()}<div class="genesys-magic-roll-preview" data-magic-roll-preview></div>
+        <div data-magic-situation></div>${field32()}<div class="genesys-magic-roll-preview" data-magic-roll-preview></div>
         <div class="genesys-magic-validation" data-magic-validation></div>
       </aside>
     </div>
@@ -178,12 +181,19 @@ function renderEffects(session) {
   }
 }
 
+function renderSituation(session){
+ const el=session.dialog.querySelector('[data-magic-situation]');if(!el)return;
+ const selected=el.querySelector('[data-magic-context]')?.value??'',setback=Number(el.querySelector('[data-magic-situational-setback]')?.value??0);
+ const options=new Map(listSituationalEffects(session.actor,session.skillId,'magic').filter(e=>e.available).map(e=>[e.contextId,e.contextLabel]));
+ el.innerHTML=options.size?'<details'+(selected&&options.has(selected)?' open':'')+'><summary>Situational magic modifiers</summary><label>Situation<select data-magic-context><option value="">None</option>'+[...options].map(([id,label])=>'<option value="'+esc(id)+'"'+(id===selected?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label><label>Setback from this situation<input data-magic-situational-setback type="number" min="0" max="10" step="1" value="'+(options.has(selected)?setback:0)+'"></label></details>':'';
+}
 function specification(session) {
   return {
     skillId: session.skillId,
     actionId: session.actionId,
     implementId: session.implementId,
     firstEffectId: session.state.npcMagic?.elemental&&session.skillId==='arcana'?session.firstEffectId:undefined,
+    situation:{contextId:session.dialog.querySelector('[data-magic-context]')?.value??'',setback:Number(session.dialog.querySelector('[data-magic-situational-setback]')?.value??0)},
     effects: { ...session.effects }
   };
 }
@@ -196,11 +206,12 @@ function renderPrepared(session) {
   const validation = session.dialog.querySelector("[data-magic-validation]");
   const roll = session.dialog.querySelector("[data-magic-roll]");
   try {
+    session.dialog.syncMagic52?.();
     const spec=specification(session);
     const targetRef=session.dialog.querySelector('[data-magic-target]')?.value??'';
     const prepared=game.genesysMagicResolution?.prepareTargeted?.(session.actor,{...spec,targetRef})?.prepared??game.genesysMagic.prepare(session.actor,spec);
     session.prepared = prepared;
-    session.dialog.querySelector("[data-magic-cost]").textContent=prepared.magicCostStrain+" strain";
+    session.dialog.querySelector("[data-magic-cost]").textContent=magicStrainAmount(session.actor,prepared.magicCostStrain)+" strain";
     diff.textContent = String(prepared.totalDifficulty);
     const reduction = prepared.implementMods?.difficultyReduction ?? 0;
     const innate=(prepared.npcMods?.effectReduction??0)+(prepared.npcMods?.difficultyReduction??0);
@@ -218,12 +229,12 @@ function renderPrepared(session) {
     roll.disabled=!eligibility.allowed||!game.genesysMagicResolution;
     save.disabled=false;
     const range=session.dialog.querySelector('[data-magic-range]');
-    if(prepared.action.id==='attack'&&range){
-      try{validateAttackRange(prepared,range.value);}
+    if(range&&!range.disabled){
+      try{validateSpellRange(prepared,range.value);}
       catch(error){roll.disabled=true;validation.insertAdjacentHTML('beforeend','<span class="genesys-magic-invalid">'+esc(error.message)+'</span>');}
     }
     const extra=eligibility.outsideEncounter?0:(game.genesysCriticalLifecycle?.actionStrain?.(session.actor)??0);
-    const costCheck=evaluateActorVoluntaryStrainCost(session.actor,prepared.magicCostStrain+extra);
+    const costCheck=evaluateActorVoluntaryStrainCost(session.actor,prepared.magicCostStrain+(prepared.magicCostStrain>0?magicStrainAmount(session.actor,extra):extra));
     if(!costCheck.allowed){roll.disabled=true;validation.insertAdjacentHTML('beforeend','<span class="genesys-magic-invalid">'+esc(costCheck.reason||'Insufficient Strain capacity')+'</span>');}
     if(!eligibility.allowed)validation.insertAdjacentHTML('beforeend','<span class="genesys-magic-invalid">'+esc(eligibility.reason)+'</span>');
     const dice=Object.entries({proficiency:'yellow',ability:'green',boost:'blue',difficulty:'purple',challenge:'red',setback:'black'}).flatMap(([kind,color])=>Array.from({length:Math.max(0,Number(prepared.pool[kind])||0)},()=>'<i class="spell54-die '+color+'" title="'+kind+'"></i>')).join('');
@@ -250,12 +261,14 @@ function refreshComposer(session, { resetEffects = false, resetAction = false } 
   populateImplementSelect(session);
   renderActionSummary(session);
   renderEffects(session);
+  renderSituation(session);
   renderPrepared(session);
 }
 
 function wireComposer(session) {
   const dialog = session.dialog;
   dialog.addEventListener("change", (event) => {
+    if(event.target.matches("[data-magic-context],[data-magic-situational-setback]")){renderPrepared(session);return;}
     if(event.target.matches("[data-magic-first-effect]")){session.firstEffectId=event.target.value;renderPrepared(session);return;}
     if (event.target.matches("[data-magic-skill]")) {
       session.skillId = event.target.value;

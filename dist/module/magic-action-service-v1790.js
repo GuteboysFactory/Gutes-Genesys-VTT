@@ -1,3 +1,5 @@
+import {planSituationalCheck,commitSituationalUses} from './item-runtime-v2052.js';
+import {itemCheckModifiers} from './item-mechanics-v2052.js';
 import {ready} from './equipment-state.js';
 import {withMagicCast,spendMagicAction} from './magic49-cast.js';
 import {privateActor} from './privacy27.js';
@@ -9,13 +11,14 @@ import {npcMagicRules,finalizeNpcMagicRules} from './npc-magic-rules-v1887.js';
 import {criticalCheckModifiers} from '../domain/criticals/check-modifiers.js';
 import {suppressedCriticals} from '../domain/heroic/primary-effects.js';
 import {prepareStandardCheck} from '../domain/checks/checks.js';
-import { addDice } from "../domain/pool/index.js";
+import { addDice, removeDice } from "../domain/pool/index.js";
 import { getActorProfileId, getActorSkillDefinitions, buildSynchronizedSkillStates } from "./skills-service.js";
 import { prepareActorSkillCheck } from "./skill-ui.js";
 import { escapeHtml as magicText, formatPool, resultToChatHtml } from "./dice-ui.js";
 import { rollNarrativeWithPresentation } from "./dice-renderer-bridge.js";
 import { actorAdversaryContext, applyActorRoleDamage } from "./adversary-service.js";
 import {normalizeMagicEnergy,magicAttackProfile} from './magic-mechanics-v2051.js';
+import {validateEffectCombination} from './magic-target-plan-v2052.js';
 
 const SYSTEM_ID = "genesys-vtt";
 const VERSION = "0.0.1790";
@@ -319,6 +322,7 @@ export function prepareMagicAction(actor, input = {}) {
   const runePlan=runeMagicPlan(implement,skillId,actionId,normalizeMagicEnergy(input));
   const traits=npcMagicRules(actor,{skillId,actionId,effects:runePlan.effects});
   const selected = normalizeSelections(actionDef, skillId, traits.effects,runePlan.forced);
+  validateEffectCombination({action:actionDef,selected});
   if(shifted(actor))throw Error('Shapeshifter · Cannot cast in this form.');
   divineKey(actor,skillId);
   if(actionId==='conjure'&&talent(actor,'Natural Communion')&&selected.some(x=>x.effect.id==='summon-ally'))traits.free.add('summon-ally');
@@ -355,15 +359,20 @@ export function prepareMagicAction(actor, input = {}) {
   if (implementMods.boost > 0) pool = addDice(pool, { boost: implementMods.boost });
   if(game.genesysMounts?.mountedModifiers?.(actor,{magic:true})?.length)pool=addDice(pool,{setback:1});
 
+  const situational=planSituationalCheck(actor,skillId,'magic',input.situation??{});
+  pool=addDice(pool,{boost:situational.boost,setback:situational.remaining});implementMods.notes.push(...situational.labels);
+  const itemModifiers=itemCheckModifiers(actor,skillId,'magic',{implementId:implement?.id});
+  for(const m of itemModifiers){pool=addDice(pool,m.pool.add);implementMods.notes.push(m.label+': +'+m.pool.add.boost+' Boost, remove '+m.pool.remove.setback+' Setback');}
   if(injuryModifiers.some(m=>m.pool?.remove?.boost))pool.boost=0;
   if(injuryModifiers.some(m=>m.pool?.add?.setback))pool=addDice(pool,{setback:injuryModifiers.reduce((n,m)=>n+(m.pool?.add?.setback??0),0)});
+  for(const m of itemModifiers)pool=removeDice(pool,m.pool.remove);
   const empowered = selected.some((entry) => entry.effect.id === "empowered");
   const attackBaseDamage = actionId === "attack"
     ? (empowered ? prepared.characteristicValue * 2 : prepared.characteristicValue) + implementMods.attackDamageBonus + npcMods.attackBonus
     : null;
 
   const attackProfile=actionId==='attack'?magicAttackProfile(selected,actorState.knowledgeRank):null;
-  const automated=new Set(actionId==="attack"?["acid","range","close-combat","empowered","non-lethal","deadly","destructive","fire","ice","impact"]:actionId==="barrier"?["empowered","add-defense"]:[]);
+  const automated=new Set(actionId==="attack"?["acid","range","close-combat","empowered","non-lethal","deadly","destructive","fire","ice","impact"]:actionId==="barrier"?["empowered","add-defense","range","additional-target"]:actionId==="heal"?["range","additional-target","restoration","heal-critical","revive-incapacitated"]:actionId==="curse"?["range","additional-target","paralyzed"]:actionId==="augment"?["range","additional-target","haste"]:actionId==="dispel"?["range","additional-target"]:[]);
   const manualEffects=selected.filter(e=>!automated.has(e.effect.id)).map(e=>e.effect.label);
   const manualNotes=[...manualEffects.map(label=>label+": GM resolves the unsupported portion of the additional effect."),...(actionId==="conjure"?["Conjure: GM chooses and creates the result."]:[]),...(actionId==="utility"?["Utility: GM adjudicates the narrative result."]:[])];
   return Object.freeze({
@@ -376,6 +385,7 @@ export function prepareMagicAction(actor, input = {}) {
     implement,
     implementMods: Object.freeze(implementMods),
     npcMods,
+    situational,
     rawEffectDifficulty,
     injuryModifiers,
     totalDifficulty,
@@ -415,13 +425,14 @@ async function postMagicChat(actor, prepared, result,visibility32) {
 }
 
 export async function rollMagicAction(actor, input = {}) {
- if(input.targetRef){
+ if(input.targetRef||input.summonTemplateId){
   const {castMagicAction}=await import('./magic-resolution-service-v1800.js');
   return castMagicAction(actor,input);
  }
  return withMagicCast(actor,async()=>{
   const prepared = prepareMagicAction(actor, input);
   await spendMagicAction(actor,prepared.magicCostStrain);
+  await commitSituationalUses(actor,prepared.situational);
   await recordDivine(actor,prepared.skill.id);
   let { result } = await rollNarrativeWithPresentation(prepared.pool, {
     sourceType: "magic-action",

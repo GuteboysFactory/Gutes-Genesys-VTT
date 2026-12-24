@@ -1,3 +1,4 @@
+import {itemMechanicsContext,manageItemMechanics,spendItemCharge} from '../item-mechanics-ui-v2052.js';
 import {labels47} from '../rules47.js';
 import {isGenesysActor} from '../../domain/adversaries/actor-types.js';
 import {sheet32,guard32} from '../access32.js';
@@ -51,7 +52,7 @@ export class GenesysItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         classes: ["genesys-vtt", "genesys-item-sheet"],
         position: { width: 620, height: 640 },
         form: { closeOnSubmit: false, submitOnChange: true },
-        actions: {tools20:async function(_e,b){try{await game.desk20.send(this.item.parent,b.dataset.op,{item:this.item.id})}catch(e){ui.notifications.warn(e.message)}}, applyQualities: this.#applyQualities },
+        actions: {tools20:async function(_e,b){try{await game.desk20.send(this.item.parent,b.dataset.op,{item:this.item.id})}catch(e){ui.notifications.warn(e.message)}}, applyQualities: this.#applyQualities, itemMechanics:async function(){try{await manageItemMechanics(this.item);await this.render({force:true})}catch(e){ui.notifications.warn(e.message)}}, activateVitality:async function(_e,b){try{const {send37}=await import('../initiative-service.js');await send37('itemVitality2052',this.item.actor??this.item.parent,{itemId:this.item.id,effectId:b.dataset.effectId});await this.render({force:true})}catch(e){ui.notifications.warn(e.message)}}, spendCharge:async function(){try{await spendItemCharge(this.item,-1);await this.render({force:true})}catch(e){ui.notifications.warn(e.message)}} },
         window: { resizable: true }
     };
     static PARTS = { main: { template: "systems/genesys-vtt/templates/item/item-sheet.hbs" } };
@@ -64,6 +65,7 @@ export class GenesysItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         const rulesSummary = String(reference?.rulesSummary ?? reference?.description ?? "").trim();
         return {
             ...context,
+            ...itemMechanicsContext(this.item),
             owned20:isGenesysActor(this.item.parent)&&this.item.parent?.isOwner&&['weapon','armor','gear'].includes(this.item.type),
             modify20:['weapon','armor'].includes(this.item.type),
             isActionTemplate: this.item.type === "actionTemplate",

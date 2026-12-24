@@ -1,9 +1,12 @@
+import {absorbTemporaryWounds} from './item-runtime-v2052.js';
+import {DAMAGE_TYPES,npcRecoverySuppressionPatch} from './npc-ability-rules-v2052.js';
+import {typedDamageAdjustment,adjustTypedGross} from './magic-mechanics-v2051.js';
 import {tables47} from './tables47.js';
 import {lookupCriticalInjury} from '../domain/criticals/index.js';
 import {damageImmune} from '../domain/heroic/primary-effects.js';
 import {normalizeMinionGroup} from '../domain/adversaries/index.js';
 import {reservedSword50,grant50,hasDivine50} from './artifact50.js';
-const flag=(i,k)=>i.getFlag?.(SID,k)??i.flags?.[SID]?.[k];
+const flag=(i,k)=>i?.getFlag?.(SID,k)??i?.flags?.[SID]?.[k];
 export const TRUEBLOOD_BURN=1;
 export const namedTrueblood49=reservedSword50;
 const SID='genesys-vtt';
@@ -28,7 +31,8 @@ export function signature47(actor){
 export function profile47(actor,item){
  const cfg=signature47(actor),match=cfg&&item?.id===cfg.id,kind=table47(item?.system?.damageType47);
  if(reservedSword50(item))return {trueblood48:!!grant50(actor,item)?.allowed.some(s=>s!=='protection48'),truebloodCap49:true,table:'core',fire:false,burn:0};
- return {table:match&&cfg.table!=='core'?cfg.table:kind,fire:kind==='heat'||match&&cfg.table==='heat',burn:match?cfg.burn:0,truebloodCap49:namedTrueblood49(item)};
+ const type=flag(item,'damageType'); const typed=DAMAGE_TYPES.includes(type)||type==='untyped';
+ return {table:match&&cfg.table!=='core'?cfg.table:kind,fire:typed?type==='fire':kind==='heat'||match&&cfg.table==='heat',...(typed?{damageType:type}:{}),burn:match?cfg.burn:0,truebloodCap49:namedTrueblood49(item)};
 }
 export const immune47=actor=>!!signature47(actor)?.immune||Array.from(actor?.items?.values?.()??actor?.items??[]).some(i=>hasDivine50(actor,i,'protection48'));
 export function attack47(profile,damage){
@@ -60,13 +64,15 @@ export async function tick47(actor,state,scene){
  if(!burn?.remaining||burn.last===last||burn.lastRound===lastRound||String(burn.last??'').startsWith(lastRound+':'))return;
  locks.add(actor.uuid);
  try{
- const w=actor.system.wounds,damage=(burn.kind??'fire')==='fire'&&immune47(actor)||damageImmune(actor.system.heroicAbility)?0:Math.max(0,burn.base-Number(game.genesysCombatRuntime?.actorCombatSnapshot?.(actor)?.soak??actor.system.soak??0));
+ const burnType=(burn.kind??'fire')==='fire'?'fire':'untyped';
+ const w=actor.system.wounds,damage=burnType==='fire'&&immune47(actor)||damageImmune(actor.system.heroicAbility)?0:Math.max(0,adjustTypedGross(burn.base,typedDamageAdjustment(actor,burnType))-Number(game.genesysCombatRuntime?.actorCombatSnapshot?.(actor)?.soak??actor.system.soak??0));
  const minion=actor.system.role==='minion',before=Number(w.value);
  const threshold=minion?normalizeMinionGroup({...actor.system.minionGroup,wounds:before}).groupWoundThreshold:w.threshold;
- const after=Math.min(Math.max(threshold*2,before),before+damage);
+ const absorption=absorbTemporaryWounds(actor,damage,scene);
+ const after=Math.min(Math.max(threshold*2,before),before+absorption.remaining);
  const extra=minion?{'system.minionGroup.casualties':normalizeMinionGroup({...actor.system.minionGroup,wounds:after}).casualties}:{};
  const remaining=burn.remaining-1;
- await actor.update({...extra,'flags.genesys-vtt.burn47':{...burn,last,lastRound,remaining},'system.wounds.value':after});
+ await actor.update({...extra,...absorption.patch,...npcRecoverySuppressionPatch(actor,burnType,after-before,scene),'flags.genesys-vtt.burn47':{...burn,last,lastRound,remaining},'system.wounds.value':after});
  ui.notifications.info(actor.name+' · Burn · '+(after-before)+' wounds · '+remaining+' remaining');
  if(!minion&&actor.system.role!=='rival'&&before<=threshold&&after>threshold)ui.notifications.warn(actor.name+' · Wound threshold exceeded. Resolve Heat / Fire via Manual Critical Controls.');
  }finally{locks.delete(actor.uuid)}

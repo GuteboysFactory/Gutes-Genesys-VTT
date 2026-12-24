@@ -1,3 +1,8 @@
+import {absorbPendingWounds} from './item-runtime-v2052.js';
+import {damageTypeFromProfile,npcRecoverySuppressionPatch,npcConditionImmune} from './npc-ability-rules-v2052.js';
+import {directDamageAdjustment} from './magic-mechanics-v2051.js';
+import {setPendingGrossDamage} from '../domain/combat/index.js';
+import {magicStrainAmount} from './magic-effect-rules-v1810.js';
 import {immune47,attack47,burnPatch47,TRUEBLOOD_BURN} from './rules47.js';
 import {normalizeMinionGroup} from '../domain/adversaries/index.js';
 import {createPendingCombatResolution,buildCombatCommitPlan,resolveAttackMode} from '../domain/combat/index.js';
@@ -39,7 +44,7 @@ async function applyLocked(target,state,spend,{itemId}={}){
   if(before>=4)throw Error('This item is already destroyed.');
   patch[`flags.${SID}.itemDamage`]={...damage,[itemId]:before+1};spend.itemId=itemId;spend.condition=['undamaged','minor','moderate','major','destroyed'][before+1];
  }else if(['linked','secondary-hit'].includes(spend.qualityId)){
-  const profile=spend.secondary||spend.qualityId==='secondary-hit'?state.secondaryProfile:state.hitProfile;
+  const profile=spend.secondary||spend.qualityId==='secondary-hit'?state.secondaryProfile:(state.regularAmmoProfile??state.hitProfile);
   if(!profile)throw Error('Saved weapon profile missing.');
   const runtime=game.genesysCombatRuntime;if(!runtime)throw Error('Combat service is not ready.');
   const snapshot=runtime.actorCombatSnapshot(target),weapon={...profile.weapon,damage:profile.baseDamage,qualities:(profile.weapon?.qualities??[]).filter(q=>!['pierce','breach','stun-damage'].includes(q.id))};
@@ -47,17 +52,20 @@ async function applyLocked(target,state,spend,{itemId}={}){
   const prepared={preparedWeaponAttack:{weapon},damageCharacteristicValue:0,target:{...snapshot,soak:profile.effectiveSoak,reinforced:false},attackMode:resolveAttackMode(weapon),targetRange:state.targetRange??'engaged'};
   let pending=createPendingCombatResolution(prepared,{net:{success:profile.success}});
   critical47=attack47(profile.profile47,profile.baseDamage);
-  if(!damageImmune(target.system.heroicAbility)&&!(profile.profile47?.fire&&immune47(target))){
+  const type=damageTypeFromProfile(profile.profile47),adjusted=directDamageAdjustment(target,type,pending.grossDamage);
+  pending=setPendingGrossDamage(pending,adjusted.immune?0:adjusted.gross);
+  if(!adjusted.immune&&!damageImmune(target.system.heroicAbility)&&!(profile.profile47?.fire&&immune47(target))){
    pending=await runtime.resolveCombatReactionWindow(prepared,pending,target,'pre-soak');
    pending=await runtime.resolveCombatReactionWindow(prepared,pending,target,'pre-commit');
   }else {pending.originalDamage=0;pending.damageBeforeSoak=0;pending.damageAfterSoak=0;}
+  const absorption=absorbPendingWounds(target,pending);pending=absorption.pending;Object.assign(patch,absorption.patch);
   const plan=buildCombatCommitPlan(prepared,pending);
-  if(plan.wounds)patch['system.wounds.value']=plan.wounds.after;
+  if(plan.wounds){patch['system.wounds.value']=plan.wounds.after;if(pending.damageTrack!=='strain'&&pending.damageAfterSoak>0)Object.assign(patch,npcRecoverySuppressionPatch(target,type,Math.min(pending.damageAfterSoak,plan.wounds.after-plan.wounds.before)));}
   if(plan.strain)patch['system.strain.value']=plan.strain.after;
   if(plan.minionGroup)patch['system.minionGroup.casualties']=plan.minionGroup.casualtiesAfter;
   thresholdCritical=role==='pc'&&plan.wounds?.before<=plan.wounds?.threshold&&plan.wounds?.after>plan.wounds?.threshold;
   viciousRank=profile.weapon?.qualities?.find(q=>q.id==='vicious')?.rank??0;
-  spend.damage=pending.damageAfterSoak;spend.track=profile.damageTrack;spend.reactions=pending.appliedReactions;
+  spend.damage=pending.damageAfterSoak;spend.temporaryWoundsAbsorbed=absorption.absorbed;spend.track=profile.damageTrack;spend.reactions=pending.appliedReactions;
   if(pending.damageAfterSoak>0&&Number(profile.weapon?.critical)>0){state.extraCriticals??=[];state.extraCriticals.push({attack47:critical47,slotId:`hit-${state.spends.length-1}`,label:spend.qualityId==='secondary-hit'?'Secondary hit':'Linked hit',eligible:true,rating:Number(profile.weapon.critical),viciousRank,targetRole:role,pendingActivations:0,resolved:false});}
   if(spend.qualityId==='secondary-hit')state.activeQualities=[...(state.activeQualities??[]),...(state.secondaryQualities??[])];
  }else if(spend.qualityId==='burn'){
@@ -75,20 +83,23 @@ async function applyLocked(target,state,spend,{itemId}={}){
   if(!q||!Number.isSafeInteger(rank)||rank<1||rank!==q.rank)throw Error('Condition quality profile unavailable.');
   const conditionId={knockdown:'prone',disorient:'disoriented',ensnare:'immobilized',concussive:'staggered'}[spend.qualityId];
   const existing=Array.from(target.system.conditions??[]),same=existing.find(c=>c.active!==false&&c.conditionId===conditionId&&c.durationType==='turns');
-  if(conditionId==='prone'){
+  if(npcConditionImmune(target,conditionId)){spend.conditionImmune=true;}else if(conditionId==='prone'){
    if(!existing.some(c=>c.active!==false&&c.conditionId==='prone'))existing.push(makeConditionState(conditionId,'quality:'+key,'quality:'+spend.qualityId));
   }else if(same){existing[existing.indexOf(same)]={...same,remaining:Math.max(Number(same.remaining??0),rank)};}
   else existing.push(makeConditionState(conditionId,'quality:'+key,'quality:'+spend.qualityId,{durationType:'turns',remaining:rank}));
   patch['system.conditions']=existing;spend.conditionId=conditionId;spend.duration=conditionId==='prone'?null:rank;
+ }else if(spend.qualityId==='npc-rider'){
+  const {resolveNpcHitRider}=await import('./npc-ability-action-v2052.js');
+  Object.assign(patch,await resolveNpcHitRider(target,state,spend));
  }else if(spend.qualityId==='stun'){
   const track=['minion','rival'].includes(role)?'wounds':'strain';
-  const amount=damageImmune(target.system.heroicAbility)?0:rank,before=Number(target.system[track].value);
+  const amount=damageImmune(target.system.heroicAbility)?0:magicStrainAmount(target,rank),before=Number(target.system[track].value);
   const threshold=role==='minion'?normalizeMinionGroup({...target.system.minionGroup,wounds:before}).groupWoundThreshold:Number(target.system[track].threshold);
   if(!Number.isSafeInteger(before)||!Number.isSafeInteger(amount))throw Error('Invalid hit resource.');
   patch[`system.${track}.value`]=Math.min(threshold>0?threshold*2:Infinity,before+amount);spend.damage=amount;spend.track=track;
   if(role==='minion')patch['system.minionGroup.casualties']=normalizeMinionGroup({...target.system.minionGroup,wounds:patch['system.wounds.value']}).casualties;
  }else return state;
- spend.manualEffect=false;
+ spend.manualEffect=!!spend.pending;
  const receipt={qualityId:spend.qualityId,state:structuredClone(state),thresholdCritical,viciousRank,attack47:critical47};
  const attacker=game.genesysVtt?.initiative?.resolveActorRef?.(state.attackerUuid)??game.actors?.get?.(String(state.attackerUuid??'').replace(/^Actor\./,''));
  const hidden=state.protected50||state.hidden37||!!attacker&&attacker.system?.role!=='pc';

@@ -24,7 +24,7 @@ export async function applyHealthBatch(refs,{operation,conditionId,scene}={}){
   authority();if(!healthRoster(scene).some(r=>r.ref===row.ref&&r.actor===row.actor))throw Error('Character unavailable.');
   const states=(row.actor.system.conditions??[]).filter(c=>c.active!==false&&c.conditionId===conditionId);
   if(operation==='add'){
-   if(!states.some(c=>c.sourceId===SOURCE))await addActorCondition(row.actor,conditionId,{sourceId:SOURCE,durationType:'manual'});
+   if(!states.some(c=>c.sourceId===SOURCE))await addActorCondition(row.actor,conditionId,{sourceId:SOURCE,durationType:'manual',ignoreImmunity:true});
   }else for(const state of states.filter(c=>c.sourceId===SOURCE))await removeActorCondition(row.actor,state.id);
   applied.push(row.name);
  }catch(e){failed.push({name:row.name,reason:e.message});}}

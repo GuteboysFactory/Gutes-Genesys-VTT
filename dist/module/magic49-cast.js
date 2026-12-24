@@ -1,4 +1,5 @@
 // M2 QA. Local cast mutex plus existing authoritative encounter action command.
+import {magicStrainAmount} from './magic-effect-rules-v1810.js';
 import {evaluateActorVoluntaryStrainCost} from './adversary-service.js';
 import {getSceneTurnActionEligibility,consumeSceneEncounterAction} from './initiative-service.js';
 const running=new Set();
@@ -14,7 +15,8 @@ export async function spendMagicAction(actor,cost){
  const state=scene?getSceneTurnActionEligibility(actor,'action',scene):{allowed:true,outsideEncounter:true};
  if(!state.allowed)throw Error(state.reason||'Magic requires an available action.');
  const extra=state.outsideEncounter?0:(game.genesysCriticalLifecycle?.actionStrain?.(actor)??0);
- const check=evaluateActorVoluntaryStrainCost(actor,cost+extra);
+ const combined=cost+(cost>0?magicStrainAmount(actor,extra):extra);
+ const check=evaluateActorVoluntaryStrainCost(actor,combined);
  if(!check.allowed)throw Error(check.reason||'Cannot pay magic strain.');
  if(!state.outsideEncounter)await consumeSceneEncounterAction(actor,scene);
  const after=evaluateActorVoluntaryStrainCost(actor,cost);

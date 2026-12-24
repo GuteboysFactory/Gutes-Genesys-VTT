@@ -49,6 +49,7 @@ export function display31(ctx,result,open,resultToChatHtml){
   }
  }
  if(info.damage&&!info.breakdown&&[info.damage.before,info.damage.soak,info.damage.total].every(v=>Number.isSafeInteger(v)&&v>=0))info.breakdown="<p>Damage: "+info.damage.before+"; effective Soak: "+info.damage.soak+"; resolved damage: "+info.damage.total+".</p>";
+ if(info.damage&&Number.isSafeInteger(ctx.temporaryWoundsAbsorbed)&&ctx.temporaryWoundsAbsorbed>0){info.damage.absorbed=ctx.temporaryWoundsAbsorbed;info.breakdown=(info.breakdown??"")+"<p>Temporary Wounds absorbed: "+ctx.temporaryWoundsAbsorbed+".</p>";}
  let content=resultToChatHtml({dice:result.dice,net:result.net,succeeded:result.succeeded},info);
  if(open.npc&&!real){
   const key=/^[a-f0-9-]{36}$/.test(open.key)?open.key:'';

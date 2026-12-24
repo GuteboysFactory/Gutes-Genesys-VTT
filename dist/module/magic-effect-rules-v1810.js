@@ -45,10 +45,16 @@ export function applyMagicAbilityEffectsToPrepared(prepared, actor) {
   };
 }
 
-function hasSelectedEffect(effect, id) {
+export function hasSelectedEffect(effect, id) {
   return Array.isArray(effect?.effects) && effect.effects.some((entry) => String(entry?.id ?? "") === id && n(entry?.count, 1) > 0);
 }
 
+export function getMagicRuleEffects(actor){
+ const effects=getActorMagicEffects(actor);
+ const find=(action,id)=>effects.find(e=>e.actionId===action&&hasSelectedEffect(e,id));
+ return {paralyzed:!!find('curse','paralyzed'),haste:!!find('augment','haste'),swift:!!find('augment','swift'),enervate:!!find('curse','enervate')};
+}
+export function magicStrainAmount(actor,amount){return Number(amount)>0?Number(amount)+(getMagicRuleEffects(actor).enervate?1:0):0;}
 export function getMagicBarrierState(actor) {
   const barrier = getActorMagicEffects(actor).find((entry) => entry.actionId === "barrier") ?? null;
   if (!barrier) return { reduction: 0, sources: [] };
@@ -92,15 +98,15 @@ export function getMagicBarrierReaction(actor) {
 
 export function summarizeMagicEffect(effect) {
   const action = String(effect?.actionId ?? "magic");
-  if (action === "augment") return "+1 Ability die to skill checks";
-  if (action === "curse") return "-1 Ability die from skill checks";
+  if (action === "augment") return "+1 Ability die to skill checks"+(hasSelectedEffect(effect,"haste")?"; second maneuver free":"");
+  if (action === "curse") return "-1 Ability die from skill checks"+(hasSelectedEffect(effect,"paralyzed")?"; Staggered":"")+(hasSelectedEffect(effect,"enervate")?"; Enervate (+1 Strain per supported event; GM for other sources)":"");
   if (action === "barrier") {
     const successes = n(effect?.success);
     const empowered = hasSelectedEffect(effect, "empowered");
     const reduction = successes > 0 ? (empowered ? successes : 1 + Math.floor(Math.max(0, successes - 1) / 2)) : 0;
     return `reduce hit damage by ${reduction}`;
   }
-  if (action === "conjure") return "conjuration pending GM follow-up";
+  if (action === "conjure") return effect.summon?"Summoned creature · GM directs turn and commands":"conjuration pending GM follow-up";
   return String(effect?.actionLabel ?? action);
 }
 

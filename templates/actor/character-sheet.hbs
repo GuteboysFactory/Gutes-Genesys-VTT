@@ -14,6 +14,7 @@
   {{#if adversary.tracksStrain}}<label>Strain<strong><input name="system.strain.value" type="number" min="0" value="{{system.strain.value}}" {{#unless editable}}disabled{{/unless}}> / {{system.strain.threshold}}</strong></label>{{/if}}
   <div>Soak<strong>{{npc42.soak}}</strong></div><div>Melee Def<strong>{{npc42.meleeDefense}}</strong></div><div>Ranged Def<strong>{{npc42.rangedDefense}}</strong></div>
  </div>
+ {{#if temporaryWounds}}<div class="box42">{{#if temporaryWounds}}<strong>Temporary Wounds: {{temporaryWounds}}</strong>{{/if}}{{#each vitalityActions}} <button type="button" data-action="activateItemVitality" data-item-id="{{itemId}}" data-effect-id="{{effectId}}" {{#unless available}}disabled title="{{reason}}"{{/unless}}>{{label}}</button>{{/each}}</div>{{else}}{{#if vitalityActions.length}}<div class="box42">{{#if temporaryWounds}}<strong>Temporary Wounds: {{temporaryWounds}}</strong>{{/if}}{{#each vitalityActions}} <button type="button" data-action="activateItemVitality" data-item-id="{{itemId}}" data-effect-id="{{effectId}}" {{#unless available}}disabled title="{{reason}}"{{/unless}}>{{label}}</button>{{/each}}</div>{{/if}}{{/if}}
  {{#if burn47.remaining}}<div class="burn47">🔥 Burn · {{burn47.remaining}} turns · Damage {{burn47.base}} before soak {{#if heroicGm}}<button type="button" data-action="extinguish47">Extinguish</button>{{/if}}</div>{{/if}}
  <details class="box42"><summary>Conditions · {{conditionSummary.active.length}}{{#each conditionSummary.active}} · {{conditionId}}{{/each}}{{#unless adversary.roleMinion}} &nbsp; / &nbsp; Critical injuries · {{criticals.length}}{{/unless}}</summary>
  <div class="row42">
@@ -126,6 +127,7 @@
     </div>
   </header>
 
+  {{#if temporaryWounds}}<div class="genesys-identity-meta">{{#if temporaryWounds}}<strong>Temporary Wounds: {{temporaryWounds}}</strong>{{/if}}{{#each vitalityActions}} <button type="button" data-action="activateItemVitality" data-item-id="{{itemId}}" data-effect-id="{{effectId}}" {{#unless available}}disabled title="{{reason}}"{{/unless}}>{{label}}</button>{{/each}}</div>{{else}}{{#if vitalityActions.length}}<div class="genesys-identity-meta">{{#if temporaryWounds}}<strong>Temporary Wounds: {{temporaryWounds}}</strong>{{/if}}{{#each vitalityActions}} <button type="button" data-action="activateItemVitality" data-item-id="{{itemId}}" data-effect-id="{{effectId}}" {{#unless available}}disabled title="{{reason}}"{{/unless}}>{{label}}</button>{{/each}}</div>{{/if}}{{/if}}
   <nav class="genesys-sheet-tabs" aria-label="Character sheet sections">
     <button type="button" class="active" data-genesys-tab="summary">Summary</button>
     <button type="button" data-genesys-tab="skills">Skills</button>

@@ -1,3 +1,4 @@
+import {npcRiderOptions} from './npc-ability-rules-v2052.js';
 import {attack47,TRUEBLOOD_BURN} from './rules47.js';
 import { uuidResolver } from "./m1-platform.js";
 import { getQualityDefinition } from "../domain/items/index.js";
@@ -110,7 +111,7 @@ function automaticCriticalNote(state) {
     return `<p class="genesys-narrative-warning"><strong>${escapeHtml(state.targetName)}</strong> already suffered an <strong>Automatic Critical Injury</strong> because the attack exceeded Wound Threshold: <strong>${escapeHtml(state.automaticCritical.name)}</strong>. Spending Advantage or Triumph on Critical Injury below creates an <strong>additional</strong> Critical.</p>`;
 }
 function narrativeDialogContent(state) {
-    const qualityRows = (state.activeQualities ?? []).map((quality) => `<li>${escapeHtml(quality.label)}${quality.rank > 1 ? ` ${quality.rank}` : ""}${quality.advantageCost ? ` — ${quality.advantageCost} Advantage` : ""} or 1 Triumph</li>`).join("");
+    const qualityRows = (state.activeQualities ?? []).map((quality) => `<li>${escapeHtml(quality.label)}${quality.rank > 1 ? ` ${quality.rank}` : ""}${quality.advantageCost ? ` — ${quality.advantageCost} Advantage` : ""}${quality.triumphAllowed===false?"":" or 1 Triumph"}</li>`).join("");
     return `<section class="genesys-narrative-spend-dialog">
       <h2>Narrative Results Available</h2>
       <p><strong>Your roll generated ${escapeHtml(rolledText(state))}.</strong></p>
@@ -284,6 +285,7 @@ export function addQualitySpend(state, qualityId, symbol) {
     const quality = (state.activeQualities ?? []).find((row) => row.id === qualityId);
     if (!quality)
         return false;
+    if(symbol==="triumph"&&quality.triumphAllowed===false)return false;
     const effectId=quality.effectId??qualityId;
     const used=state.spends.filter(s=>(s.optionId??s.qualityId)===qualityId).length;
     if(effectId==="linked"&&used>=quality.rank)return false;
@@ -330,7 +332,7 @@ function buildButtons(state, attacker) {
         if(effectId==="linked"?used>=quality.rank:effectId!=="sunder"&&used>0)continue;
         if (quality.advantageCost && n(state.remaining.advantage) >= quality.advantageCost)
             buttons.push({ action: `quality-advantage:${quality.id}`, label: `Activate ${quality.label} — ${quality.advantageCost} Advantage` });
-        if (n(state.remaining.triumph) >= 1)
+        if (quality.triumphAllowed!==false&&n(state.remaining.triumph) >= 1)
             buttons.push({ action: `quality-triumph:${quality.id}`, label: `Activate ${quality.label} — 1 Triumph` });
     }
     if (n(state.remaining.advantage) > 0 || n(state.remaining.triumph) > 0)
@@ -349,7 +351,9 @@ export function createCombatNarrativeSpendState(attacker, target, prepared, reso
         blade48:prepared.profile47?.trueblood48&&resolution.hit&&n(resolution.success)>0?{bonus:n(prepared.bonus48)}:null,
         attack47:attack47(prepared.profile47,resolution?.baseDamage),targetRange:prepared.targetRange,
         secondaryQualities:prepared.secondary?activeQualityRows({preparedWeaponAttack:{weapon:prepared.secondary.weapon},profile47:prepared.second47},true,target?.system?.silhouette).map(q=>({...q,id:`secondary:${q.id}`,effectId:q.id,secondary:true,label:`Secondary: ${q.label}`})):[],
-        hitProfile:{profile47:prepared.profile47,weapon:prepared.preparedWeaponAttack.weapon,melee:prepared.attackMode==="melee",baseDamage:n(resolution?.baseDamage)-n(prepared.archetypeDamageBonus),success:n(resolution?.success),effectiveSoak:n(resolution?.effectiveSoak),damageTrack:resolution?.damageTrack??"wounds"},
+        // A selected special projectile modifies only the primary hit. Linked hits use the normal weapon.
+        regularAmmoProfile:prepared.regularAmmoWeapon?{weaponId:prepared.weaponId,profile47:prepared.profile47,weapon:prepared.regularAmmoWeapon,baseDamage:n(resolution?.baseDamage)-n(prepared.archetypeDamageBonus),success:n(resolution?.success),effectiveSoak:Math.max(0,n(prepared.target?.soak)-(prepared.target?.reinforced?0:n(prepared.regularAmmoWeapon.qualities.find(q=>q.id==='pierce')?.rank)+10*n(prepared.regularAmmoWeapon.qualities.find(q=>q.id==='breach')?.rank))),damageTrack:resolution?.damageTrack??'wounds'}:null,
+        hitProfile:{weaponId:prepared.weaponId,profile47:prepared.profile47,weapon:prepared.preparedWeaponAttack.weapon,melee:prepared.attackMode==="melee",baseDamage:n(resolution?.baseDamage)-n(prepared.archetypeDamageBonus),success:n(resolution?.success),effectiveSoak:n(resolution?.effectiveSoak),damageTrack:resolution?.damageTrack??"wounds"},
         kind: "combat-positive-results",
         attackerUuid: String(attacker?.uuid ?? ""),
         attackerName: String(attacker?.name ?? "Attacker"),
@@ -360,7 +364,7 @@ export function createCombatNarrativeSpendState(attacker, target, prepared, reso
         original: { advantage, triumph },
         remaining: { advantage, triumph },
         unavailableQualities: activeQualityRows(prepared,!resolution.hit,target?.system?.silhouette).filter(q=>!activeQualityRows(prepared,!!resolution.hit,target?.system?.silhouette).some(x=>x.id===q.id)),
-        activeQualities: [...activeQualityRows(prepared, Boolean(resolution?.hit), target?.system?.silhouette), ...(prepared.secondary&&resolution.hit?[{id:"secondary-hit",label:"Secondary weapon hit",rank:1,advantageCost:2,manualEffect:false}]:[])],
+        activeQualities: [...activeQualityRows(prepared, Boolean(resolution?.hit), target?.system?.silhouette), ...npcRiderOptions(attacker,prepared.weaponId,Boolean(resolution?.hit)), ...(prepared.secondary&&resolution.hit?[{id:"secondary-hit",label:"Secondary weapon hit",rank:1,advantageCost:2,manualEffect:false}]:[])],
         secondaryProfile:prepared.secondary?{profile47:prepared.second47,...prepared.secondary,success:n(resolution?.success)}:null,
         critical: {
             eligible: Boolean(resolution?.criticalEligible),
@@ -423,7 +427,7 @@ export async function promptCombatNarrativeSpend(attacker, target, stateInput) {
             }
             const next=cloneState(state);
             if(addQualitySpend(next,qualityId,symbol)){
-                if(["sunder","linked","stun","secondary-hit","burn"].includes(effectId)){
+                if(["sunder","linked","stun","secondary-hit","burn","npc-rider"].includes(effectId)){
                     if(!state.id||!state.hitProfile){ui.notifications.warn("This older roll lacks the saved hit profile. Resolve its quality manually.");continue;}
                     try{state=await game.genesysQualityEffects.applyQualityEffect(target,next,next.spends.at(-1),{itemId});}
                     catch(e){ui.notifications.warn(e.message);}

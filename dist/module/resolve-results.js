@@ -124,8 +124,8 @@ export function choices(r,side,s,actor,target){
    const effect=q.effectId??q.id;
    const uses=c.spends.filter(x=>(x.optionId??x.qualityId)===q.id).length;
    const limit=effect==='linked'?q.rank-uses:effect==='sunder'?Infinity:1-uses;
-   const auto=['linked','sunder','stun','secondary-hit','burn','knockdown','disorient','ensnare','concussive'].includes(effect);
-   add('quality-'+q.id,'Activate '+q.label,{advantage:q.advantageCost,triumph:1},auto?'Apply to the selected target.':manual,{quality:q.id,auto,limit,pick:effect==='sunder'?'item':null});
+   const auto=['linked','sunder','stun','secondary-hit','burn','knockdown','disorient','ensnare','concussive','npc-rider'].includes(effect);
+   add('quality-'+q.id,'Activate '+q.label,{advantage:q.advantageCost,...(q.triumphAllowed===false?{}:{triumph:1})},auto?'Apply to the selected target.':manual,{quality:q.id,auto,limit,pick:effect==='sunder'?'item':null});
   }
  }
  if(pos&&fight){
@@ -381,7 +381,14 @@ async function apply(m,r,side,state,x,a,actor,target){
    }
   }else{
    if(!lib.addQualitySpend(c,x.quality,k))throw Error('Quality unavailable.');
-   if(x.auto)state.combat=await game.genesysQualityEffects.applyQualityEffect(target,c,c.spends.at(-1),{itemId:a.item});
+   if(x.auto){
+    state.combat=await game.genesysQualityEffects.applyQualityEffect(target,c,c.spends.at(-1),{itemId:a.item});
+    const spent=state.combat?.spends?.at(-1);
+    if(spent?.conditionImmune)text+=' · immune';
+    else if(spent?.saveSucceeded)text+=' · resisted';
+    else if(spent?.pending)text+=' · resolution pending (GM follow-up; do not roll again)';
+    else if(spent?.qualityId==='npc-rider'&&spent.conditionId)text+=' · '+spent.conditionId;
+   }
    else text+=' · manual';
   }
  }else if(x.id==='prone'){
@@ -540,7 +547,7 @@ export function playerView37(r){
   const c=s.combat;
   if(!c||!summary(side,left))continue;
   const crit=t=>t&&({rating:t.rating,eligible:t.eligible,resolved:!!t.resolved,label:t.label});
-  const qualities=list=>(list??[]).map(({id,label,effectId,rank,advantageCost})=>({id,label,effectId,rank,advantageCost}));
+  const qualities=list=>(list??[]).map(({id,label,effectId,rank,advantageCost,triumphAllowed})=>({id,label,effectId,rank,advantageCost,triumphAllowed}));
   v.combat={blade48:c.blade48?{used:!!c.blade48.used,blind:!!c.blade48.blind}:null,critical:crit(c.critical),extraCriticals:c.extraCriticals?.map(crit)??[],hit:c.hit,canDestroy37:!!c.hitProfile,
    activeQualities:qualities(c.activeQualities),unavailableQualities:qualities(c.unavailableQualities),spends:[]};
  }

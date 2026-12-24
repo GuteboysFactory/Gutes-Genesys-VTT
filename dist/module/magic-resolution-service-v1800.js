@@ -1,6 +1,10 @@
+import {commitSituationalUses} from './item-runtime-v2052.js';
+import {npcPacketGross} from './npc-ability-rules-v2052.js';
+import {prepareSummon,spawnConjuredCreature,retireRemovedSummons,retireConjuredCreature} from './magic-summon-v2052.js';
+import {planMagicTargets,allocateMagicTargets,validateSpellRange,validateHealingTarget,hasMagicEffect,activeHealingChoices} from './magic-target-plan-v2052.js';
 import {validateAttackRange} from '../domain/magic/range49.js';
 import {withMagicCast,spendMagicAction} from './magic49-cast.js';
-import {getMagicBarrierDamageReduction,getMagicBarrierReaction} from './magic-effect-rules-v1810.js';
+import {getMagicBarrierDamageReduction,getMagicBarrierReaction,magicStrainAmount} from './magic-effect-rules-v1810.js';
 import {immune47} from './rules47.js';
 import {privateActor} from './privacy27.js';
 import {recordDivine} from './talents26.js';
@@ -92,6 +96,7 @@ export function getActiveMagicEffects(actor) {
 
 async function writeActiveMagicEffects(actor, effects) {
   if (!mayUpdate(actor)) return false;
+  await retireRemovedSummons(actor,getActiveMagicEffects(actor),effects);
   await actor.setFlag(SYSTEM_ID, EFFECT_FLAG, effects);
   await rerenderRenderedCharacterSheet(actor);
   return true;
@@ -137,8 +142,17 @@ async function addPersistentEffect(caster, target, prepared, result, options = {
     createdAt: Date.now(),
     notes: text(options.notes)
   };
-  const current = getActiveMagicEffects(target);
-  const applied = await writeActiveMagicEffects(target, [...current, record]);
+  if(record.concentration) Object.assign(record.duration,game.genesysMagicEffects?.durationSeedForCast?.(caster)??{});
+  const nonStacking=["augment","barrier","curse"].includes(record.actionId);
+  const current = getActiveMagicEffects(target).filter(e=>!nonStacking||e.actionId!==record.actionId);
+  if(options.summonPlan){
+    try{record.summon=await spawnConjuredCreature(caster,record,options.summonPlan);}
+    catch(error){record.summonPending=true;record.notes+=' Token placement did not finish. Check the scene and resolve manually without rolling again. '+String(error.message??error);}
+  }
+  let applied;
+  try{applied=await writeActiveMagicEffects(target,[...current,record]);}
+  catch(error){if(record.summon&&!getActiveMagicEffects(target).some(e=>e.id===record.id))await retireConjuredCreature(caster,record);throw error;}
+  if(record.summon&&!applied)await retireConjuredCreature(caster,record);
   return { record, applied };
 }
 
@@ -159,12 +173,12 @@ async function resolveAttack(caster,target,prepared,result,input){
  const combat={preparedWeaponAttack:{weaponName:name,weapon:{name,damage:n(prepared.attackBaseDamage),critical:profile.critical,skillId:prepared.skill.id,qualities:profile.qualities,range:'short'}},
   damageCharacteristicValue:0,heroicDamageBonus:heroicWeaponDamageBonus(caster?.system?.heroicAbility),
   target:{...snapshot,soak:Math.max(0,snapshot.soak-sunburst)},attackMode:'ranged',targetRange:input.targetRange||'short',
-  profile47:{table:'core',fire:profile.damageTypes.includes('fire')},attackerDisplay:{name:caster.name,img:caster.img},card39:true};
+  profile47:{table:'core',fire:profile.damageTypes.includes('fire'),damageType:profile.damageType},attackerDisplay:{name:caster.name,img:caster.img},card39:true};
  let pending=createPendingCombatResolution(combat,result);
  const grossDamage=pending.grossDamage;
  const immune=adjustment.immune||damageImmune(target?.system?.heroicAbility)||combat.profile47.fire&&immune47(target);
  if(pending.hit){
-  pending=setPendingGrossDamage(pending,immune?0:adjustTypedGross(grossDamage,adjustment));
+  pending=setPendingGrossDamage(pending,immune?0:npcPacketGross(target,adjustTypedGross(grossDamage,adjustment),{direct:true,area:false}));
   // Barrier is already a normal reaction provider. Apply its one mandatory reduction here
   // and let the existing window skip its used ID, including standalone/QA environments.
   const barrierReaction=getMagicBarrierReaction(target);
@@ -172,23 +186,26 @@ async function resolveAttack(caster,target,prepared,result,input){
   if(!immune&&barrierReaction)pending=applyReactionToPendingCombat(pending,barrierReaction);
   if(!immune&&mayUpdate(target))pending=await resolveCombatReactionWindow(combat,pending,target,'pre-commit');
  }
- const resolution=finalizePendingCombatResolution(pending);
+ let resolution=finalizePendingCombatResolution(pending);
  const barrier=immune?0:getMagicBarrierDamageReduction(target);
  const track=resolution.damageTrack==='strain'&&actorAdversaryContext(target).tracksStrain?'strain':'wounds';
  const before=n(target.system?.[track]?.value);
- const damageAfterSoak=resolution.damageAfterSoak,soak=resolution.effectiveSoak;
- const summary=pending.hit?`${target.name}: ${profile.damageType} damage ${grossDamage}${immune?' (immune)':pending.originalDamage!==grossDamage?' adjusted to '+pending.originalDamage:''}; Soak ${soak}; Barrier ${barrier}; ${damageAfterSoak} ${track} damage.`:'Attack missed; no damage applied.';
+ let damageAfterSoak=resolution.damageAfterSoak;const soak=resolution.effectiveSoak;
+ let summary=pending.hit?`${target.name}: ${profile.damageType} damage ${grossDamage}${immune?' (immune)':pending.originalDamage!==grossDamage?' adjusted to '+pending.originalDamage:''}; Soak ${soak}; Barrier ${barrier}; ${damageAfterSoak} ${track} damage.`:'Attack missed; no damage applied.';
  if(!mayUpdate(target))return {kind:'attack',applied:false,pending:pending.hit,grossDamage,damageBeforeSoak:resolution.damageBeforeSoak,soak,barrier,damageAfterSoak,track,damageType:profile.damageType,summary};
  const committed=pending.hit?await commitPendingCombatResolutionToActor(target,combat,pending,caster.uuid):{applied:false};
- const narrative=createCombatNarrativeSpendState(caster,target,combat,finalizePendingCombatResolution(pending),committed.automaticCritical);
+ resolution=finalizePendingCombatResolution(pending);damageAfterSoak=resolution.damageAfterSoak;
+ if(resolution.temporaryWoundsAbsorbed)summary=summary.replace(/; \d+ (wounds|strain) damage\.$/,'; temporary Wounds absorbed '+resolution.temporaryWoundsAbsorbed+'; '+damageAfterSoak+' '+track+' damage.');
+ const narrative=createCombatNarrativeSpendState(caster,target,combat,resolution,committed.automaticCritical);
  // Keep area/Auto-fire/Poison/fictional secondary effects manual; native targeted spends use the existing resolver.
  narrative.card39=true;narrative.threshold39=!!combat.threshold39;
  narrative.protected50=privateActor(caster)||privateActor(target);
  narrative.hitProfile.damageType=profile.damageType;
- return {kind:'attack',applied:committed.applied,actual27:Math.max(0,n(target.system?.[track]?.value)-before),grossDamage,damageBeforeSoak:resolution.damageBeforeSoak,soak,barrier,damageAfterSoak,track,damageType:profile.damageType,damageAdjustment:adjustment,narrative,summary};
+ return {kind:'attack',applied:committed.applied,actual27:Math.max(0,n(target.system?.[track]?.value)-before),grossDamage,damageBeforeSoak:resolution.damageBeforeSoak,soak,barrier,damageAfterSoak,track,damageType:profile.damageType,damageAdjustment:adjustment,temporaryWoundsAbsorbed:resolution.temporaryWoundsAbsorbed??0,narrative,summary};
 }
 
-async function resolveHeal(target, prepared, result) {
+async function resolveHeal(target, prepared, result, input={}) {
+  validateHealingTarget(target,prepared,input);
   if (!result?.succeeded) return { kind: "heal", applied: false, summary: "Heal failed; no recovery applied." };
   const woundsRecovered = n(result?.net?.success) + n(prepared?.implementMods?.healWoundsBonus);
   const strainRecovered = n(result?.net?.advantage);
@@ -224,6 +241,12 @@ async function resolveHeal(target, prepared, result) {
     });
     update["system.minionGroup.casualties"] = group.casualties;
   }
+  const choices=activeHealingChoices(target);
+  const condition=hasMagicEffect(prepared,'restoration')&&choices.conditions.find(c=>c.id===input.conditionId);
+  const critical=hasMagicEffect(prepared,'heal-critical')&&choices.criticals.find(c=>c.id===input.criticalId);
+  if(condition?.flag==='burn47')update['flags.genesys-vtt.burn47']={...target.getFlag(SYSTEM_ID,'burn47'),remaining:0};
+  if(condition&&!condition.flag||critical)update['system.conditions']=(target.system.conditions??[]).filter(c=>c.id!==condition?.id&&(!critical||c.sourceId!==`critical:${critical.id}`));
+  if(critical)update['system.criticalInjuries']=(target.system.criticalInjuries??[]).filter(c=>c.id!==critical.id);
   await target.update(update);
   await rerenderRenderedCharacterSheet(target);
   const actualWounds = currentWounds - nextWounds;
@@ -232,7 +255,7 @@ async function resolveHeal(target, prepared, result) {
     applied: true,
     woundsRecovered: actualWounds,
     strainRecovered: actualStrain,
-    summary: `${target.name}: recovered ${actualWounds} wounds${actualStrain ? ` and ${actualStrain} strain` : ""}.`
+    summary: `${target.name}: recovered ${actualWounds} wounds${actualStrain ? ` and ${actualStrain} strain` : ""}.${condition?` Removed ${condition.conditionId}.`:""}${critical?` Healed ${critical.name??"Critical Injury"}.`:""}`, conditionRemoved:condition?.id, criticalRemoved:critical?.id
   };
 }
 
@@ -269,19 +292,23 @@ async function resolvePersistent(caster, target, prepared, result) {
   };
 }
 
-async function resolveConjure(caster, prepared, result) {
+async function resolveConjure(caster, prepared, result,input={}) {
   if (!result?.succeeded) return { kind: "conjure", applied: false, summary: "Conjure failed; nothing is created." };
+  let summonPlan=null,placementError="";
+  try{summonPlan=prepareSummon(caster,prepared,input);}catch(error){placementError=String(error.message??error);}
   const added = await addPersistentEffect(caster, caster, prepared, result, {
-    durationType: "conjuration",
-    remaining: null,
-    notes: "Pending conjuration record. Concrete Item/Actor creation remains a GM choice in this foundation."
+    durationType: "through-end-next-turn",
+    remaining: 1,
+    summonPlan,
+    notes: "GM selects the conjuration and adjudicates its turn/commands. Item conjurations and additional summons remain manual."+(placementError?" Token placement unavailable: "+placementError:"")
   });
   return {
     kind: "conjure",
     applied: added.applied,
     effect: added.record,
+    pending:!added.record.summon,
     summary: added.applied
-      ? "Conjuration succeeded and was recorded on the caster for follow-up creation/spawn."
+      ? (added.record.summon?"Creature summoned beside the caster. GM directs its placement and turn; the token expires with the spell.":(added.record.summonPending||placementError?"Conjuration succeeded; token placement is pending. Check the scene before placing it manually; do not roll again.":"Conjuration succeeded; GM chooses the conjured result."))
       : "Conjuration succeeded; GM follow-up is required."
   };
 }
@@ -293,10 +320,10 @@ export async function resolveMagicAction(caster, prepared, result, input = {}) {
   if(protectedActor50(caster)||protectedActor50(target))throw Error('Protected NPC magic requires private resource integration.');
   if (actionNeedsMagicTarget(actionId) && !target) throw new Error(`${prepared.action.label} requires a valid target.`);
   if (actionId === "attack") return resolveAttack(caster, target, prepared, result,input);
-  if (actionId === "heal") return resolveHeal(target, prepared, result);
+  if (actionId === "heal") return resolveHeal(target, prepared, result,input);
   if (actionId === "dispel") return resolveDispel(target, input.effectId, result);
   if (["augment", "barrier", "curse"].includes(actionId)) return resolvePersistent(caster, target, prepared, result);
-  if (actionId === "conjure") return resolveConjure(caster, prepared, result);
+  if (actionId === "conjure") return resolveConjure(caster, prepared, result,input);
   return { kind: actionId, applied: false, summary: `${prepared.action.label} resolved narratively; no direct Actor mutation is required.` };
 }
 
@@ -314,16 +341,23 @@ async function postCastChat(caster, target, prepared, result, resolution,visibil
     damage:resolution.kind==='attack'&&resolution.grossDamage!=null?{before:resolution.damageBeforeSoak,soak:resolution.soak,total:resolution.damageAfterSoak,track:resolution.track}:null,
     breakdown:resolution.kind==="attack"?'Attack base '+prepared.attackBaseDamage+' + '+result.net.success+' successes<p>'+esc(resolution.summary)+'</p>':"",
     notice:resolution.pending?'GM application required':resolution.kind==='attack'&&resolution.applied?resolution.actual27+' '+(resolution.track==='strain'?'Strain':'Wounds')+' applied':null,
-    effects:(prepared.manualNotes??[]).map(note=>"<p>"+esc(note)+"</p>").join("")+'<p>'+effectList(prepared)+'</p><p>Magic cost · '+prepared.magicCostStrain+' strain</p><p>'+esc(resolution.summary)+'</p>'});
-  await postRollChat({ content, speaker: { alias: caster.name } }, result, false, {actor:caster,target,title:safeName||prepared.action.label,kind:"magic",visibility32,pending37:resolution.pending,before31:resolution.damageBeforeSoak,soak31:resolution.soak,total37:resolution.damageAfterSoak,applied27:resolution.applied,track27:resolution.track,damage27:resolution.actual27,mode:prepared.action.id==='attack'?'ranged':undefined,dealt:resolution.damageAfterSoak>0,combat:resolution.narrative,damageType:resolution.damageType});
+    effects:(prepared.manualNotes??[]).map(note=>"<p>"+esc(note)+"</p>").join("")+'<p>'+effectList(prepared)+'</p><p>Magic cost · '+(prepared.paidMagicCostStrain??prepared.magicCostStrain)+' strain</p><p>'+esc(resolution.summary)+'</p>'});
+  await postRollChat({ content, speaker: { alias: caster.name } }, result, false, {actor:caster,target,title:safeName||prepared.action.label,kind:"magic",visibility32,pending37:resolution.pending,before31:resolution.damageBeforeSoak,soak31:resolution.soak,total37:resolution.damageAfterSoak,temporaryWoundsAbsorbed:resolution.temporaryWoundsAbsorbed,applied27:resolution.applied,track27:resolution.track,damage27:resolution.actual27,mode:prepared.action.id==='attack'?'ranged':undefined,dealt:resolution.damageAfterSoak>0,combat:resolution.narrative,damageType:resolution.damageType});
 }
 
 export async function castMagicAction(caster, input = {}) {
  return withMagicCast(caster,async()=>{
-  const {prepared,target}=prepareTargetedMagicAction(caster,input);
+  const targeted=prepareTargetedMagicAction(caster,input);
+  const target=targeted.target,prepared={...targeted.prepared,paidMagicCostStrain:magicStrainAmount(caster,targeted.prepared.magicCostStrain)};
   if(protectedActor50(caster)||protectedActor50(target))throw Error('Protected NPC magic requires private resource integration.');
   if (actionNeedsMagicTarget(prepared.action.id) && !target) throw new Error(`${prepared.action.label} requires a target before rolling.`);
-  if(prepared.action.id==="attack"&&input.targetRange)validateAttackRange(prepared,input.targetRange);
+  validateSpellRange(prepared,input.targetRange);
+  if(input.summonTemplateId)prepareSummon(caster,prepared,input);
+  const plan=actionNeedsMagicTarget(prepared.action.id)?planMagicTargets(caster,prepared,input,resolveMagicTarget):[];
+  for(const row of plan){
+   if(prepared.action.id==='heal')validateHealingTarget(row.target,prepared,row);
+   if(prepared.action.id==='dispel'&&!getActiveMagicEffects(row.target).some(effect=>effect.id===text(row.effectId)))throw Error('Choose an active effect to dispel for each selected target.');
+  }
   if(prepared.action.id==='attack')attackAdjustment(target,prepared.attackProfile??magicAttackProfile(prepared.selected,prepared.knowledgeRank),input);
   if (prepared.action.id === "dispel" && !getActiveMagicEffects(target).some(effect=>effect.id===text(input.effectId))) throw new Error("Choose an active effect to dispel; the selection may have changed.");
 
@@ -331,6 +365,7 @@ export async function castMagicAction(caster, input = {}) {
   const magicPool20={...prepared.pool};if(game.desk20?.fearDelta(caster,canvas.scene))magicPool20.setback=(magicPool20.setback||0)+1;
   const heroicPool=await heroicUi.preparePrimaryPool(caster,magicPool20);
   await spendMagicAction(caster,prepared.magicCostStrain);
+  await commitSituationalUses(caster,prepared.situational);
   await recordDivine(caster,prepared.skill.id);
   let { result } = await rollNarrativeWithPresentation(heroicPool, {
     sourceType: "magic-action",
@@ -359,7 +394,17 @@ export async function castMagicAction(caster, input = {}) {
     // A check was rolled, so the cost is owed even if a later hook fails.
     await applyActorRoleDamage(caster,{strain:prepared.magicCostStrain});
   }
-  const resolution = await resolveMagicAction(caster, prepared, result, input);
+  const allocation=plan.length>1?allocateMagicTargets(plan,result):null;
+  let resolution;
+  if(allocation){
+    const outcomes=[];
+    for(const row of allocation.rows){
+      try{outcomes.push({target:row.target,resolution:await resolveMagicAction(caster,prepared,allocation.result,{...input,...row})});}
+      catch(error){outcomes.push({target:row.target,resolution:{applied:false,pending:true,summary:`${row.target.name}: ${error.message}`}});}
+    }
+    resolution={kind:prepared.action.id,applied:outcomes.some(o=>o.resolution.applied),pending:outcomes.some(o=>o.resolution.pending),outcomes,
+      summary:outcomes.map(o=>o.resolution.summary).join(' | ')+(allocation.spent?` | ${allocation.spent} Advantage spent on extra targets.`:'')+(allocation.omitted?` | ${allocation.omitted} optional target(s) not affected.`:'')};
+  }else resolution=await resolveMagicAction(caster, prepared, result, input);
   await postCastChat(caster, target, prepared, result, resolution,input.visibility32,input.spellName);
   return { prepared, result, target, resolution };
  });
@@ -367,7 +412,7 @@ export async function castMagicAction(caster, input = {}) {
 
 Hooks.once("ready", () => {
   const api = Object.freeze({
-    version: VERSION,
+    version: "0.1.2052-work.1",
     actionNeedsTarget: actionNeedsMagicTarget,
     listTargets: listMagicTargets,
     resolveTarget: resolveMagicTarget,

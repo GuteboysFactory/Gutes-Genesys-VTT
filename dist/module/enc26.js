@@ -31,6 +31,14 @@ export async function actionMenu(a,target,state,resolve,check){
  actions.forEach((x,i)=>add('a'+i,'action:'+x.id,x.name+' · '+(x.skillId||x.binding)));
  spells.forEach((x,i)=>add('s'+i,'spell:'+x.name,x.name));
  if(magic)add('magic','','Compose spell');
+ if(game.user?.isGM&&a.system?.role!=='pc'){
+  const {enabledNpcAbilities}=await import('./npc-ability-rules-v2052.js');
+  for(const ability of enabledNpcAbilities(a,'resistance-check')){
+   const id='npc-ability:'+ability.id;
+   rows.push([id,ability.label,false]);
+   shortcuts.set(id,async()=> (await import('./npc-ability-ui-v2052.js')).openNpcAbilityAction(a,ability.id,target));
+  }
+ }
  const ability=a.system?.heroicAbility;
  if(ability?.primaryEffectId)add('hero','hero:'+ability.primaryEffectId,ability.primaryEffectLabel||'Heroic Ability',()=>game.genesysHeroicLive.requestActivation(a));
  if([...saved].some(k=>k.startsWith('talent:'))){

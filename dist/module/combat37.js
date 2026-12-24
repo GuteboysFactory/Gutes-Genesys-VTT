@@ -13,7 +13,7 @@ function requireValid(value){if(!value)throw Error('Attack changed. Check the ta
 export async function request37(actor,item,target,range,o){
  requireValid(!inFlight.has(actor.uuid)&&(regular32(target)||target?.system.role==='pc'&&!target.token?.hidden))
  const state=state31(),key=state?.entries?.find(e=>e.actorRef===target.uuid)?.portraitKey31
- const input=o.input37??{variant:o.sourceVariant,rule:o.sourceId?o.sourceId+'|'+o.ruleId:''}
+ const input=o.input37??{variant:o.sourceVariant,ammo:o.ammoId,rule:o.sourceId?o.sourceId+'|'+o.ruleId:''}
  const bare=!item.id||item.id==='unarmed'
  inFlight.add(actor.uuid)
  try{

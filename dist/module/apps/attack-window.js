@@ -1,3 +1,4 @@
+import {listAttackAmmunition} from '../item-mechanics-v2052.js';
 import {encounterVault} from '../vault44.js';
 import {protectedActor50} from '../protected50.js';
 import {totals44,offer44,readSelection44,diceSelection44} from '../narrative-dice-transfer-v1818.js';
@@ -33,12 +34,16 @@ function talents(actor,item){
  (forced?'':option('','Standard'))+(forced?[forced]:rows).map(r=>option(talentKey(r),r.talentLabel+' · '+r.characteristicId+' '+r.characteristicValue)).join('')+'</select></label>':'')+
  (max?'<label title="Upgrade the attack once per rank used. Pay only when rolling.">Frenzied Attack<select name="frenzy">'+option(0,'Off')+Array.from({length:max},(_,i)=>option(i+1,'+'+(i+1)+' upgrade · '+(i+1)+(actor.system.role==='rival'?' Wounds':' Strain'))).join('')+'</select></label>':'');
 }
+function ammoField(actor,item,target){
+ const rows=item?listAttackAmmunition(actor,item,target):[];
+ return rows.length?'<label>Special ammunition<select name="ammo">'+option('','None')+rows.map(r=>option(r.id,r.name+' ('+r.quantity+')')).join('')+'</select></label>':'';
+}
 function variantField(item){
  const list=[...new Set(variants(item).map(q=>q.variant))];
  return list.length?'<label>Variant<select name="variant">'+list.map(v=>option(v,v)).join('')+'</select></label>':'';
 }
 export function configure(actor,item,helper,v,side){
- const options={rollModifiers:[],rollNotes:[],sourceVariant:v.variant};
+ const options={rollModifiers:[],rollNotes:[],sourceVariant:v.variant,ammoId:v.ammo||undefined};
  const notes=options.rollNotes,mods=options.rollModifiers;
  const melee=item.system.attackMode==='melee'||/^(brawl|melee)/.test(item.system.skillId);
  if(melee&&rank26(actor,'Duelist')&&['one','many'].includes(v.duel26)){
@@ -141,7 +146,7 @@ export async function openAttackWindow(actor,target,state,resolve,check,preferre
   const check=p.preparedWeaponAttack.check;
   const rows=[p.checkContext.skillLabel+' · '+p.checkContext.characteristicId+' '+check.effective.characteristic+' · Rank '+check.effective.skillRank,
    'Base · '+formatPool(check.construction.trace.base),
-   ...(level32(target)==='full'?['Defense '+p.defense+' · Adversary '+p.adversaryRank]:[]),...options.rollNotes];
+   ...(level32(target)==='full'?['Defense '+p.defense+' · Adversary '+p.adversaryRank]:[]),...options.rollNotes,...(p.itemModifierLabels??[])];
   if(readNarrativeDiceInbox(actor).length)rows.push('Includes pending narrative dice');
   return '<div class="ga-tray"><b>Dice Pool</b><div aria-label="'+esc(formatPool(pool))+'">'+kinds.map(k=>gem(k).repeat(pool[k]||0)).join('')+'</div></div><details><summary>Pool details</summary>'+rows.map(r=>'<p>'+esc(r)+'</p>').join('')+'<p>'+esc(formatPool(pool))+'</p></details>';
  }
@@ -152,7 +157,7 @@ export async function openAttackWindow(actor,target,state,resolve,check,preferre
  <div class="ga-title">${portrait(actor)}<b>${esc(actor.name)} → ${esc(target.name)}</b>${portrait(target)}</div>
  <div class="ga-grid"><label>Attack<select name="attack">${weapons.map(w=>option(w.id,w.name)).join('')}${extra.map(([key,e])=>option(key,e.title)).join('')}${protectedAttacker?'':option('','Unarmed')}</select></label>
  <label>Range<select name="range">${['engaged','short','medium','long','extreme'].map(r=>option(r,r[0].toUpperCase()+r.slice(1))).join('')}</select></label></div>
- <div data-variant>${variantField(first)}</div>
+ <div data-variant>${variantField(first)}</div><div data-ammunition>${protectedAttacker?"":ammoField(actor,first,target)}</div>
  <details><summary>Combat circumstances</summary>
  ${rank26(actor,'Duelist')?'<label>Duelist · engaged opponents<select name="duel26"><option value="">Unknown / 2</option><option value="one">1</option><option value="many">3+</option></select></label>':''}
  <label>Back-to-Back · eligible sources<select name="back26"><option>0</option><option>1</option><option>2</option></select></label>
@@ -187,6 +192,7 @@ export async function openAttackWindow(actor,target,state,resolve,check,preferre
    if(e.target.name==='attack'){
     const item=itemFor(e.target.value);
     root.querySelector('[data-variant]').innerHTML=item?variantField(item):'';
+    root.querySelector('[data-ammunition]').innerHTML=protectedAttacker?'':ammoField(actor,item,target);
     root.querySelector('[data-talents]').innerHTML=item?talents(actor,item):'';
    }
    const plan=read(root);

@@ -1,3 +1,5 @@
+import {absorbTemporaryWounds} from './item-runtime-v2052.js';
+import {magicStrainAmount} from './magic-effect-rules-v1810.js';
 import {typeLabel,flexibleType} from '../domain/adversaries/actor-types.js';
 import {isWinded} from '../domain/criticals/strain-restriction.js';
 import { damageImmune } from '../domain/heroic/primary-effects.js';
@@ -54,7 +56,7 @@ export function actorEffectiveSkillRank(actor, skillId, storedRank = 0) {
 }
 /** Evaluate whether an Actor may voluntarily pay a strain cost without exceeding the relevant threshold. */
 export function evaluateActorVoluntaryStrainCost(actor, amount = 0) {
-    const cost = n(amount);
+    const cost = magicStrainAmount(actor,n(amount));
     const context = actorAdversaryContext(actor);
     const actorName = String(actor?.name ?? "Actor");
     if (cost <= 0) {
@@ -129,8 +131,9 @@ export function assertActorCanVoluntarilySufferStrain(actor, amount = 0) {
 export function prepareActorRoleDamage(actor, input) {
     const role = normalizeActorRole(actor?.system?.role);
     const immune = input.damage === true && damageImmune(actor?.system?.heroicAbility);
-    const routed = routeDamageForActorRole(role, immune ? 0 : input.wounds ?? 0, immune ? 0 : input.strain ?? 0);
-    const update = {};
+    const absorption=absorbTemporaryWounds(actor,immune?0:n(input.wounds));
+    const routed = routeDamageForActorRole(role, absorption.remaining, immune ? 0 : magicStrainAmount(actor,n(input.strain)));
+    const update = {...absorption.patch};
     if (role === "minion" && routed.wounds > 0) {
         const before = normalizeMinionGroup({
             members: actor?.system?.minionGroup?.members ?? 1,
@@ -151,13 +154,13 @@ export function prepareActorRoleDamage(actor, input) {
     }
     if (routed.strain > 0)
         update["system.strain.value"] = n(actor?.system?.strain?.value) + routed.strain;
-    return { role, routed, update };
+    return { role, routed, update, temporaryWoundsAbsorbed:absorption.absorbed };
 }
 export async function applyActorRoleDamage(actor, input) {
-    const { role, routed, update } = prepareActorRoleDamage(actor, input);
+    const { role, routed, update,temporaryWoundsAbsorbed } = prepareActorRoleDamage(actor, input);
     if (Object.keys(update).length)
         await actor.update(update);
     await rerenderRenderedCharacterSheet(actor);
-    return { role, routed, update };
+    return { role, routed, update, temporaryWoundsAbsorbed };
 }
 //# sourceMappingURL=adversary-service.js.map

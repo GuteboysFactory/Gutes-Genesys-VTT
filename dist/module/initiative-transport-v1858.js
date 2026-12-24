@@ -21,7 +21,7 @@ export function createInitiativeTransport(deps) {
    const snapshot=structuredClone(request);
    let reply;
    try {reply={id:snapshot.id,ok:true,result:await deps.execute(snapshot,userId)};}
-   catch(error){if(['attack37','spend37'].includes(request.name))console.warn('Genesys · '+request.name,error);reply={id:snapshot.id,ok:false,error:error.message};}
+   catch(error){if(deps.reportError){try{deps.reportError(snapshot,error)}catch(reportError){console.warn('Encounter error reporter failed',reportError)}}else if(['attack37','spend37'].includes(request.name))console.warn('Genesys '+request.name,error);reply={id:snapshot.id,ok:false,error:error.message};}
    try {await deps.reply(message,reply);}catch(error){deps.warn('Encounter request processed but reply failed. Check the current encounter before retrying.');}
   },
   updated(reply,userId) {
@@ -35,7 +35,7 @@ export function authorizeInitiativeCommand(name,user,actor,args) {
  if(!user?.active)throw Error('Requesting user is no longer connected.');
  if(user.isGM)return;
  if(name==='consumeAttackAction'&&args[1]?.story==='gm')throw Error('GM pool requires a GM.');
- const allowed=['attack37','spend37','protectedMelee30','standUp','condition49','drinkPotion50','changeEquipment','consumeAttackAction','joinPopcorn','executeSceneTalent','concentrateSceneSpells','consumeSceneEncounterAction','rollActorInitiative','claimSceneInitiativeSlot','claimSceneInitiativeActivation','useSceneTurnAction','useSceneTurnManeuver','endSceneInitiativeTurn'];
+ const allowed=['itemVitality2052','attack37','spend37','protectedMelee30','standUp','condition49','drinkPotion50','changeEquipment','consumeAttackAction','joinPopcorn','executeSceneTalent','concentrateSceneSpells','consumeSceneEncounterAction','rollActorInitiative','claimSceneInitiativeSlot','claimSceneInitiativeActivation','useSceneTurnAction','useSceneTurnManeuver','endSceneInitiativeTurn'];
  if(!allowed.includes(name))throw Error('GM command required.');
  if(!actor?.testUserPermission?.(user,'OWNER'))throw Error('Actor ownership required.');
  if(name==='rollActorInitiative'&&args[1]!=='pc')throw Error('Players may roll PC initiative only.');

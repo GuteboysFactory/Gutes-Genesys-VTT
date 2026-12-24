@@ -1,3 +1,5 @@
+import {legalSummonTemplate} from './magic-summon-v2052.js';
+import {activeHealingChoices} from './magic-target-plan-v2052.js';
 const SYSTEM_ID = "genesys-vtt";
 const VERSION = "0.0.1801";
 let pendingCasterId = "";
@@ -86,7 +88,11 @@ function populateTargetSelect(dialog, { preserve = true } = {}) {
   if (!caster || !select || !wrap) return;
   const action = actionId(dialog);
   const rangeWrap=dialog.querySelector("[data-magic-range-wrap]");
-  if(rangeWrap){rangeWrap.hidden=action!=="attack";rangeWrap.querySelector("select").disabled=action!=="attack";}
+  if(rangeWrap){
+   const ranged=['attack','augment','barrier','curse','heal','dispel','conjure'].includes(action);
+   rangeWrap.hidden=!ranged;const select=rangeWrap.querySelector('select');select.disabled=!ranged;
+   if(rangeWrap.dataset.action!==action){rangeWrap.dataset.action=action;select.value=['attack','curse','dispel'].includes(action)?'short':'engaged';}
+  }
   const typed=dialog.querySelector('[data-magic-adjustment-wrap]');if(typed)typed.hidden=action!=='attack';
   const required = game?.genesysMagicResolution?.actionNeedsTarget?.(action) ?? false;
   wrap.hidden = !required;
@@ -164,8 +170,15 @@ function ensureTargetControls(dialog) {
   dispel.innerHTML = 'Dispel Effect<select data-magic-dispel-effect><option value="">No tracked magic effects</option></select>';
   const range=document.createElement("label");
   range.dataset.magicRangeWrap="true";
-  range.innerHTML='Attack range<select data-magic-range><option value="short">Short</option><option value="engaged">Engaged</option><option value="medium">Medium</option><option value="long">Long</option><option value="extreme">Extreme</option></select>';
+  range.innerHTML='Range (furthest selected target)<select data-magic-range><option value="short">Short</option><option value="engaged">Engaged</option><option value="medium">Medium</option><option value="long">Long</option><option value="extreme">Extreme</option></select>';
   selects.append(target,range,dispel);
+  const extra=document.createElement('label');extra.dataset.magicExtraWrap='true';extra.hidden=true;
+  extra.innerHTML='Additional targets <small>First included; each further selected target spends 1 Advantage. Choose in priority order.</small><select multiple size="4" data-magic-extra></select>';
+  const choices=document.createElement('div');choices.dataset.magicChoices='true';
+  selects.append(extra,choices);
+  if(game.user?.isGM){const summon=document.createElement('label');summon.dataset.magicSummonWrap='true';summon.hidden=true;summon.innerHTML='Conjure creature (optional)<select data-magic-summon></select><small>Creates an isolated token beside the caster on success. GM selects placement and handles its turn.</small>';selects.append(summon);}
+  dialog.syncMagic52=()=>syncExtraTargets(dialog);
+  dialog.readMagic52=()=>readTargetPlan(dialog);
   if(game.user?.isGM){
     const adjustment=document.createElement('details');adjustment.dataset.magicAdjustmentWrap='true';
     adjustment.innerHTML='<summary>Situational damage (GM)</summary><label>Before Soak adjustment<input data-magic-damage-adjustment type="number" min="-1000" max="1000" step="1" value="0"></label><label><input data-magic-damage-immune type="checkbox"> Target immune to this damage</label>';
@@ -176,7 +189,7 @@ function ensureTargetControls(dialog) {
   hint.innerHTML = '<i class="fa-solid fa-crosshairs"></i><span>Target-aware casting is active. A single current Foundry target stays synchronized live; a manual dropdown choice takes priority until the action or target selection changes.</span>';
   selects.after(hint);
   dialog.dataset.magicTargetsV1800 = "true";
-  populateTargetSelect(dialog, { preserve: false });dialog.refresh54?.();
+  populateTargetSelect(dialog, { preserve: false });syncExtraTargets(dialog);dialog.refresh54?.();
 }
 
 function ensureOpenComposers() {
@@ -206,17 +219,56 @@ function readEffects(dialog) {
   return effects;
 }
 
+function syncExtraTargets(dialog){
+ const action=actionId(dialog),effects=readEffects(dialog),primary=dialog.querySelector('[data-magic-target]')?.value??'';
+ const extra=dialog.querySelector('[data-magic-extra]'),wrap=dialog.querySelector('[data-magic-extra-wrap]'),choices=dialog.querySelector('[data-magic-choices]');
+ const caster=inferCaster(dialog);if(!extra||!choices||!caster)return;
+ const summon=dialog.querySelector('[data-magic-summon]');if(summon){const w=summon.closest('[data-magic-summon-wrap]');w.hidden=action!=='conjure';summon.disabled=w.hidden;const p={selected:Object.keys(effects).map(id=>({effect:{id},count:effects[id]}))};const list=action==='conjure'?Array.from(game.actors.contents??[]).filter(a=>legalSummonTemplate(a,p)):[];const sig=JSON.stringify(list.map(a=>a.id));if(summon.dataset.signature!==sig){const old=summon.value;summon.dataset.signature=sig;summon.innerHTML='<option value="">GM narrative conjuration</option>'+list.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');if(list.some(a=>a.id===old))summon.value=old;}}
+ const enabled=Boolean(effects['additional-target'])&&['heal','augment','barrier','curse','dispel'].includes(action);
+ const previous=Array.from(extra.selectedOptions).map(o=>o.value);
+ const selectedOrder=(dialog.magicExtraOrder52??[]).filter(v=>previous.includes(v));
+ for(const v of previous)if(!selectedOrder.includes(v))selectedOrder.push(v);
+ const primaryActor=game.genesysMagicResolution.resolveTarget(caster,primary);
+ const rows=enabled?targetRows(caster,action).filter(e=>e.id!==primary&&(!primaryActor||e.actorUuid!==primaryActor.uuid)):[];
+ const signature=JSON.stringify([action,primary,rows.map(e=>e.id),enabled]);
+ if(extra.dataset.signature!==signature){extra.dataset.signature=signature;extra.innerHTML=rows.map(e=>'<option value="'+esc(e.id)+'" '+(previous.includes(e.id)?'selected':'')+'>'+esc(e.name)+'</option>').join('');}
+ wrap.hidden=!enabled;extra.disabled=!enabled;
+ if(!enabled)for(const o of extra.options)o.selected=false;
+ const valid=Array.from(extra.selectedOptions).map(o=>o.value);
+ dialog.magicExtraOrder52=enabled?selectedOrder.filter(v=>valid.includes(v)):[];
+ const refs=[primary,...dialog.magicExtraOrder52].filter(Boolean);
+ const prior=Object.fromEntries(Array.from(choices.querySelectorAll('select')).map(s=>[s.dataset.ref+'|'+s.dataset.kind,s.value]));
+ const entries=refs.flatMap((ref,i)=>{
+  const t=game.genesysMagicResolution.resolveTarget(caster,ref);if(!t)return [];
+  const {conditions,criticals}=activeHealingChoices(t);const fields=[];
+  if(action==='heal'&&effects.restoration)fields.push(['conditionId','Restoration',conditions.map(c=>({id:c.id,label:c.conditionId}))]);
+  if(action==='heal'&&effects['heal-critical'])fields.push(['criticalId','Heal Critical',criticals.map(c=>({id:c.id,label:c.name??'Critical Injury'}))]);
+  if(action==='dispel'&&i>0)fields.push(['effectId','Dispel',game.genesysMagicResolution.getActiveEffects(t).map(c=>({id:c.id,label:c.actionLabel??c.actionId}))]);
+  return fields.map(([kind,label,opts])=>({ref,name:t.name,kind,label,opts}));
+ });
+ const key=JSON.stringify(entries);if(choices.dataset.signature===key)return;choices.dataset.signature=key;
+ choices.innerHTML=entries.map(e=>'<label>'+esc(e.name)+' · '+esc(e.label)+'<select data-ref="'+esc(e.ref)+'" data-kind="'+esc(e.kind)+'"><option value="">'+(e.kind==='effectId'?'Choose effect':'No selection')+'</option>'+e.opts.map(o=>'<option value="'+esc(o.id)+'" '+(prior[e.ref+'|'+e.kind]===o.id?'selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select></label>').join('');
+}
+function readTargetPlan(dialog){
+ const primary=dialog.querySelector('[data-magic-target]')?.value??'';
+ const selections=Array.from(dialog.querySelectorAll('[data-magic-choices] select'));
+ const row=ref=>Object.fromEntries(selections.filter(s=>s.dataset.ref===ref).map(s=>[s.dataset.kind,s.value]));
+ return {...row(primary),extraTargets:(dialog.magicExtraOrder52??[]).map(ref=>({targetRef:ref,...row(ref)}))};
+}
 function readSpecification(dialog) {
   return {
     skillId: String(dialog.querySelector("[data-magic-skill]")?.value ?? ""),
     actionId: String(dialog.querySelector("[data-magic-action]")?.value ?? ""),
     implementId: String(dialog.querySelector("[data-magic-implement]")?.value ?? ""),
     firstEffectId: String(dialog.querySelector("[data-magic-first-effect]")?.value ?? ""),
-    targetRange: actionId(dialog)==="attack"?String(dialog.querySelector("[data-magic-range]")?.value??"short"):"",
+    targetRange: dialog.querySelector("[data-magic-range]")?.disabled?"":String(dialog.querySelector("[data-magic-range]")?.value??""),
     targetRef: String(dialog.querySelector("[data-magic-target]")?.value ?? ""),
     effectId: String(dialog.querySelector("[data-magic-dispel-effect]")?.value ?? ""),
     damageAdjustment:actionId(dialog)==='attack'?Number(dialog.querySelector('[data-magic-damage-adjustment]')?.value??0):0,
     damageImmune:actionId(dialog)==='attack'&&!!dialog.querySelector('[data-magic-damage-immune]')?.checked,
+    summonTemplateId:dialog.querySelector('[data-magic-summon]')?.disabled?'':dialog.querySelector('[data-magic-summon]')?.value??'',
+    ...readTargetPlan(dialog),
+    situation:{contextId:dialog.querySelector('[data-magic-context]')?.value??'',setback:Number(dialog.querySelector('[data-magic-situational-setback]')?.value??0)},
     effects: readEffects(dialog)
   };
 }
@@ -228,6 +280,7 @@ async function castFromComposer(dialog, button) {
 
   applyFoundryTarget(dialog, { clearStale: true });
 
+  syncExtraTargets(dialog);
   const input = {...readSpecification(dialog),visibility32:dialog.querySelector('[name=visibility32]')?.value,spellName:dialog.querySelector('[data-spell54-name]')?.value?.trim().slice(0,96)};
   if (game.genesysMagicResolution.actionNeedsTarget(input.actionId) && !input.targetRef) throw new Error("Choose a target before rolling this spell.");
   const original = button.innerHTML;
@@ -261,7 +314,7 @@ document.addEventListener("change", (event) => {
     queueMicrotask(() => {populateTargetSelect(dialog, { preserve: false });dialog.refresh54?.();});
     return;
   }
-  if(event.target.matches("[data-magic-range]")){dialog.refresh54?.();return;}
+  if(event.target.matches("[data-magic-range], [data-magic-extra], [data-magic-choices] select")){syncExtraTargets(dialog);dialog.refresh54?.();return;}
   if (event.target.matches("[data-magic-target]")) {
     event.target.dataset.magicTargetSource = event.isTrusted ? "manual" : String(event.target.dataset.magicTargetSource ?? "");
     populateDispelSelect(dialog);dialog.refresh54?.();

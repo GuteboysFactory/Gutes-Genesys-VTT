@@ -96,6 +96,7 @@ export function mount42(sheet,root,equipment=false){
  let refresh,epoch=0,subscription=0,stop,closed=false;
  const active=()=>!closed&&user===game.user&&user.isGM&&sheet.actor===actor&&uuid===id()&&root.isConnected&&equipment===!!sheet._edit42;
  root.dataset.live45=actor.uuid;
+ if(!equipment&&user.isGM)void import('./npc-ability-ui-v2052.js').then(api=>{if(active())api.mountNpcAbilityPanel(actor,root,active);}).catch(e=>ui.notifications.warn('Creature abilities: '+e.message));
  const clear=()=>{clearReview(root);epoch++;if(equipment)host.hidden=true;profile?.replaceChildren();host.replaceChildren();root.querySelector('[data-attacks45]')?.replaceChildren()};
  const magic=root.querySelector('[data-magic45]');
  if(magic&&user.isGM)try{

@@ -1,3 +1,8 @@
+import {absorbTemporaryWounds,absorbPendingWounds,temporaryWoundSummary} from './item-runtime-v2052.js';
+import {itemCheckModifiers,selectedAmmunition,applyItemAttackBonuses,applyAmmunitionBonus,withItemUseLock,spendAttackAmmunition} from './item-mechanics-v2052.js';
+import {damageTypeFromProfile,npcRecoverySuppressionPatch} from './npc-ability-rules-v2052.js';
+import {directDamageAdjustment} from './magic-mechanics-v2051.js';
+import {setPendingGrossDamage} from '../domain/combat/index.js';
 import {profile47,immune47,attack47} from './rules47.js';
 import {grant50,rememberStrike50,reservedSword50} from './artifact50.js';
 import {protectedStats50,protectedActor50} from './protected50.js';
@@ -101,6 +106,7 @@ export function actorCombatSnapshot(actor) {
         reinforced: [...(actor.items??[])].some(i=>i.type==="armor"&&ready(i,actor)&&i.system.qualities?.some(q=>q.id==="reinforced")),
         heroicDifficulty: incomingDifficulty(actor?.system?.heroicAbility),
         soak: Math.max(0,liveNumber(actor, "system.soak", actor?.system?.soak) + armorDelta(actor) + (game.genesysCriticalLifecycle?.effectiveCharacteristic?.(actor,"brawn",n(actor?.system?.characteristics?.brawn))??n(actor?.system?.characteristics?.brawn))-n(actor?.system?.characteristics?.brawn)) + heroicSoakBonus(actor?.system?.heroicAbility),
+        temporaryWounds:temporaryWoundSummary(actor,globalThis.canvas?.scene).total,
         woundsValue,
         woundsThreshold: minionState?.groupWoundThreshold ?? liveNumber(actor, "system.wounds.threshold", actor?.system?.wounds?.threshold),
         strainValue: liveNumber(actor, "system.strain.value", actor?.system?.strain?.value),
@@ -194,6 +200,9 @@ export function prepareActorCombatAttack(attacker, item, target, targetRange, ch
         throw new Error("A character target Actor is required.");
     const heroicConfig=attacker.getFlag?.('genesys-vtt','heroicPrimaryConfig');
     const weapon = normalizeWeaponRuleData(reservedSword50(item)||privateStats?item.system:signatureWeaponData(attacker.system?.heroicAbility,heroicConfig,item,attacker.items?.get(heroicConfig?.attachmentId)));
+    if(privateStats&&checkOptions.ammoId)throw Error('Ammunition is not part of this private profile.');
+    const ammunition=selectedAmmunition(attacker,item,target,checkOptions.ammoId);
+    const itemModifiers=privateStats?[]:itemCheckModifiers(attacker,weapon.skillId,'attack',{weaponId:item.id});
     const additions26=[];
     if(shifted(attacker)){
      if(resolveAttackMode(weapon)==='ranged')throw Error('Shapeshifter · Cannot use ranged weapons.');
@@ -241,10 +250,14 @@ export function prepareActorCombatAttack(attacker, item, target, targetRange, ch
         if(!ready(second,attacker)||second.id===item.id||second.type!=='weapon'||checkOptions.oneHandedConfirmed!==true)throw Error('Choose two distinct one-handed weapons and confirm they can both be wielded.');
         const secondWeapon=normalizeWeaponRuleData(second.system),secondSkill=prepareActorSkillCheck(liveAttacker,secondWeapon.skillId,0,undefined,checkOptions.secondaryCharacteristicOverrideId);
         if(reservedSword50(second))secondWeapon.qualities=secondWeapon.qualities.filter(q=>q.id!=='burn');
+        applyItemAttackBonuses(attacker,second,target,secondWeapon);
         const damageId=resolveDamageCharacteristic(secondWeapon);
         game.genesysQualityEffects?.itemDamageModifiers?.(attacker,second);
         secondary={weapon:secondWeapon,actor:{characteristic:secondSkill.characteristicValue,skillRank:secondSkill.skillRank,damageCharacteristicValue:damageId?(game.genesysCriticalLifecycle?.effectiveCharacteristic?.(attacker,damageId,n(liveCharacteristics[damageId]))??n(liveCharacteristics[damageId])):0,brawn:game.genesysCriticalLifecycle?.effectiveCharacteristic?.(attacker,"brawn",n(liveCharacteristics.brawn))??n(liveCharacteristics.brawn),agility:game.genesysCriticalLifecycle?.effectiveCharacteristic?.(attacker,"agility",n(liveCharacteristics.agility))??n(liveCharacteristics.agility)}};
     }
+    if(!privateStats)itemModifiers.push(...applyItemAttackBonuses(attacker,item,target,weapon));
+    const regularAmmoWeapon=ammunition?structuredClone(weapon):null;
+    itemModifiers.push(...applyAmmunitionBonus(weapon,ammunition));
     const prepared = prepareCombatWeaponAttack({
         secondary,
         weaponName: item.name ?? "Weapon",
@@ -260,12 +273,12 @@ export function prepareActorCombatAttack(attacker, item, target, targetRange, ch
         },
         target: actorCombatSnapshot(target),
         targetRange,
-        modifiers: [...additions26,...(checkOptions.rollModifiers??[]), ...(game.genesysQualityEffects?.itemDamageModifiers?.(attacker,item)??[]), ...proneMods, ...getActorConditionCheckModifiers(attacker, skill), ...(game.genesysMounts?.mountedModifiers?.(attacker,{target,attackMode:resolveAttackMode(weapon)})??[])],
+        modifiers: [...itemModifiers,...additions26,...(checkOptions.rollModifiers??[]), ...(game.genesysQualityEffects?.itemDamageModifiers?.(attacker,item)??[]), ...proneMods, ...getActorConditionCheckModifiers(attacker, skill), ...(game.genesysMounts?.mountedModifiers?.(attacker,{target,attackMode:resolveAttackMode(weapon)})??[])],
         contextTags: [weapon.equipped ? "equipped" : "unequipped", `target:${target.id}`]
     });
     return {
         ...prepared,
-        profile47:profile47(attacker,item),second47:secondary?profile47(attacker,attacker.items.get(checkOptions.secondaryItemId)):null,
+        ammunition,regularAmmoWeapon,itemModifierLabels:itemModifiers.map(m=>m.label),weaponId:item.id,profile47:profile47(attacker,item),second47:secondary?profile47(attacker,attacker.items.get(checkOptions.secondaryItemId)):null,
         heroicDamageBonus: privateStats?0:heroicWeaponDamageBonus(attacker?.system?.heroicAbility),
         archetypeDamageBonus: !privateStats&&prepared.attackMode==='melee'?(game.genesysArchetypes?.archetypeMeleeBonus?.(attacker)??0):0,
         checkContext: {
@@ -347,10 +360,13 @@ export async function commitPendingCombatResolutionToActor(target, prepared, pen
         pending.damageAfterSoak = 0;
         pending.damageBeforeSoak = 0;
     }
-    const plan = buildCombatCommitPlan(commitPrepared, pending);
     if (!(target?.isOwner !== false || game?.user?.isGM))
-        return { plan, applied: false };
-    const update = {};
+        return { plan:buildCombatCommitPlan(commitPrepared,pending), applied: false };
+    const absorption=absorbPendingWounds(target,pending);
+    const damagePending=absorption.pending;
+    const plan = buildCombatCommitPlan(commitPrepared, damagePending);
+    const update = {...absorption.patch};
+    if(damagePending.hit&&damagePending.damageAfterSoak>0&&damagePending.damageTrack!=="strain"&&plan.wounds)Object.assign(update,npcRecoverySuppressionPatch(target,damageTypeFromProfile(prepared.profile47),Math.min(damagePending.damageAfterSoak,plan.wounds.after-plan.wounds.before)));
     if(receipt36){
         if(!game.user?.isGM||game.user.id!==game.users.activeGM?.id||!/^[a-zA-Z0-9_-]+$/.test(receipt36)||target.getFlag?.('genesys-vtt','damageReceipts36')?.[receipt36])throw Error('Damage already applied or GM changed.');
         update['flags.genesys-vtt.damageReceipts36.'+receipt36]=true;
@@ -363,6 +379,7 @@ export async function commitPendingCombatResolutionToActor(target, prepared, pen
         update["system.strain.value"] = plan.strain.after;
     if (Object.keys(update).length)
         await target.update(update);
+    if(absorption.absorbed)Object.assign(pending,damagePending);
     let automaticCritical = null;
     if (plan.wounds && suffersAutomaticThresholdCritical(plan.targetRole) && plan.wounds.before <= plan.wounds.threshold && plan.wounds.after > plan.wounds.threshold) {
         const viciousRank = prepared.preparedWeaponAttack.weapon.qualities.find((quality) => quality.id === "vicious")?.rank ?? 0;
@@ -380,9 +397,10 @@ export async function applyCombatResolutionToActor(target, resolution) {
     const before = n(target?.system?.[track]?.value);
     const threshold = n(target?.system?.[track]?.threshold);
     const maxTrack = threshold > 0 ? threshold * 2 : before + resolution.damageAfterSoak;
-    const after = Math.min(maxTrack, before + resolution.damageAfterSoak);
-    await target.update({ [`system.${track}.value`]: after });
-    return { before, damage: resolution.damageAfterSoak, after, threshold, incapacitated: after > threshold, maxTrack };
+    const absorption=track==='wounds'?absorbTemporaryWounds(target,resolution.damageAfterSoak):{remaining:resolution.damageAfterSoak,absorbed:0,patch:{}};
+    const after = Math.min(maxTrack, before + absorption.remaining);
+    await target.update({ ...absorption.patch,[`system.${track}.value`]: after });
+    return { before, damage: absorption.remaining, temporaryWoundsAbsorbed:absorption.absorbed, after, threshold, incapacitated: after > threshold, maxTrack };
 }
 function reactionLines(pending) {
     if (!pending.appliedReactions.length)
@@ -404,6 +422,9 @@ export async function rollActorCombatAttackToChat(attacker, item, target, target
         const {request37}=await import('./combat37.js');
         return request37(attacker,item,target,targetRange,checkOptions);
     }
+    return withItemUseLock(attacker,checkOptions.ammoId,()=>rollActorCombatAttackLocal(attacker,item,target,targetRange,checkOptions));
+}
+async function rollActorCombatAttackLocal(attacker,item,target,targetRange,checkOptions){
     const prepared = prepareActorCombatAttack(attacker, item, target, targetRange, checkOptions);
     const artifactStart=grant50(attacker,item);
     prepared.hidden37=!checkOptions.controller37&&(['details','secret'].includes(checkOptions.visibility32)||['gmroll','blindroll','selfroll'].includes(game.settings.get('core','rollMode')));
@@ -427,6 +448,7 @@ export async function rollActorCombatAttackToChat(attacker, item, target, target
     const transfer = await consumeNarrativeDiceForActor(attacker, primaryPool,target.uuid,checkOptions.saved44);
     prepared.preparedWeaponAttack.check.construction.pool = transfer.pool;
     prepared.preparedWeaponAttack.check.construction.trace.afterRemovals = transfer.pool;
+    await spendAttackAmmunition(attacker,item,target,prepared.ammunition);
     qa?.mark?.('Roll dice');
     if(qa){await record45(qa.commandId,'rolling');qa.valid(false)}
     let result = await primaryUi.applyPrimaryResult(attacker,prepared.checkContext.skillId,rollNarrativePool(transfer.pool));
@@ -436,9 +458,11 @@ export async function rollActorCombatAttackToChat(attacker, item, target, target
     qa?.valid(false);
     qa?.mark?.('Resolve reactions');
     let pending = createPendingCombatResolution(prepared, result);
-    if(prepared.profile47?.fire&&immune47(target)){pending.originalDamage=pending.damageAfterSoak=pending.damageBeforeSoak=0;}else if (pending.hit)
-        pending = await resolveCombatReactionWindow(prepared, pending, target, "pre-soak");
-    if(!(prepared.profile47?.fire&&immune47(target)))pending = await resolveCombatReactionWindow(prepared, pending, target, "pre-commit");
+    const adjusted=directDamageAdjustment(target,damageTypeFromProfile(prepared.profile47),pending.grossDamage);
+    const immune=adjusted.immune||damageImmune(target.system.heroicAbility)||prepared.profile47?.fire&&immune47(target);
+    if(pending.hit)pending=setPendingGrossDamage(pending,immune?0:adjusted.gross);
+    if(!immune&&pending.hit)pending=await resolveCombatReactionWindow(prepared,pending,target,"pre-soak");
+    if(!immune&&pending.hit)pending=await resolveCombatReactionWindow(prepared,pending,target,"pre-commit");
     if(checkOptions.controller37&&(!game.user.isGM||game.user.id!==game.users.activeGM?.id))throw Error('Active GM changed. Check the attack before continuing.');
     prepared.card39=true;
     qa?.mark?.('Reserve damage');
@@ -472,6 +496,7 @@ export async function rollActorCombatAttackToChat(attacker, item, target, target
             + (resolution.pierce > 0 ? `<strong>PIERCE:</strong> ${resolution.pierce}<br />` : "")
             + (resolution.breach > 0 ? `<strong>BREACH:</strong> ${resolution.breach}<br />` : "")
             + `<strong>EFFECTIVE SOAK:</strong> ${resolution.effectiveSoak}<br />`
+            + (resolution.temporaryWoundsAbsorbed?`<strong>TEMPORARY WOUNDS ABSORBED:</strong> ${resolution.temporaryWoundsAbsorbed}<br />`:"")
             + `<strong>POST-SOAK ${resolution.damageTrack.toUpperCase()} DAMAGE:</strong> ${resolution.damageAfterSoak}`
             + (strainConvertsToWounds ? `<br /><strong>${targetRole.toUpperCase()} RULE:</strong> Strain damage converts to Wounds` : "")
         : `<strong>DAMAGE:</strong> 0 · Miss — no damage.`;
@@ -508,7 +533,7 @@ export async function rollActorCombatAttackToChat(attacker, item, target, target
         actor:attacker,title:checkContext.skillLabel||p.weapon.skillId,item,itemName:p.weaponName,
         subtitle:'→ '+target.name, trace:p.check.construction.trace,
         poolInfo:`<p>${prepared.attackMode.toUpperCase()} · ${checkSummary}</p><p>Range ${escapeHtml(prepared.targetRange)} · Difficulty ${prepared.rangeDifficulty}</p>`,
-        modifiers:(checkOptions.rollNotes??[]).map(x=>'<p>'+escapeHtml(x)+'</p>').join('')+`Adversary ${prepared.adversaryRank} · Defense ${prepared.defense}${prepared.silhouetteDifficultyDelta?' · Silhouette '+prepared.silhouetteDifficultyDelta:''}`,
+        modifiers:[...(checkOptions.rollNotes??[]),...prepared.itemModifierLabels].map(x=>'<p>'+escapeHtml(x)+'</p>').join('')+`Adversary ${prepared.adversaryRank} · Defense ${prepared.defense}${prepared.silhouetteDifficultyDelta?' · Silhouette '+prepared.silhouetteDifficultyDelta:''}`,
         damage:resolution.hit?{before:resolution.damageBeforeSoak,soak:resolution.effectiveSoak,total:resolution.damageAfterSoak,track:resolution.damageTrack}:null,
         breakdown:`<p>Damage characteristic · ${damageSummary}</p><p>Base ${pending.baseDamage} + ${result.net.success} successes</p>
           ${prepared.heroicDamageBonus?'<p>Devastating bonus included</p>':''}<p>${damageLine}</p>`,
@@ -519,7 +544,7 @@ export async function rollActorCombatAttackToChat(attacker, item, target, target
         content,
         speaker: { alias: attacker?.name ?? "Genesys Combat" },
 
-    }, result, committed.automaticCritical?.state?.secondaryStatus === "pending", {actor:attacker,target,mode:prepared.attackMode,armed:!!item.id,dealt:resolution.damageAfterSoak>0,kind:"combat",vault44:!!qa,receipt45:qa?.commandId,weapon37:{name:p.weaponName,img:item.img},skill37:checkContext.skillLabel,visibility32:checkOptions.visibility32,controller37:checkOptions.controller37,total37:resolution.damageAfterSoak,before31:resolution.damageBeforeSoak,soak31:resolution.effectiveSoak,applied27:committed.applied,track27:resolution.damageTrack,damage27:Math.max(0,Math.min(resolution.damageAfterSoak,(committed.plan[resolution.damageTrack]?.after??0)-(committed.plan[resolution.damageTrack]?.before??0))),title:p.weaponName+" · "+checkContext.skillLabel,combat:narrativeSpend});
+    }, result, committed.automaticCritical?.state?.secondaryStatus === "pending", {actor:attacker,target,mode:prepared.attackMode,armed:!!item.id,dealt:resolution.damageAfterSoak>0,kind:"combat",vault44:!!qa,receipt45:qa?.commandId,weapon37:{name:p.weaponName,img:item.img},skill37:checkContext.skillLabel,visibility32:checkOptions.visibility32,controller37:checkOptions.controller37,total37:resolution.damageAfterSoak,temporaryWoundsAbsorbed:resolution.temporaryWoundsAbsorbed,before31:resolution.damageBeforeSoak,soak31:resolution.effectiveSoak,applied27:committed.applied,track27:resolution.damageTrack,damage27:Math.max(0,Math.min(resolution.damageAfterSoak,(committed.plan[resolution.damageTrack]?.after??0)-(committed.plan[resolution.damageTrack]?.before??0))),title:p.weaponName+" · "+checkContext.skillLabel,combat:narrativeSpend});
     if (committed.automaticCritical?.state?.secondaryStatus === "pending")
         scheduleCriticalSecondaryPrompt(target, committed.automaticCritical.state.id);
     return {

@@ -1,3 +1,4 @@
+import {magicStrainAmount} from './magic-effect-rules-v1810.js';
 import {isWinded} from '../domain/criticals/strain-restriction.js';
 const SID='genesys-vtt';
 export async function payManeuver({actor,scene,state,next,capability,write,extraFlags={},costOverride=null,forced=false}){
@@ -6,7 +7,7 @@ export async function payManeuver({actor,scene,state,next,capability,write,extra
  const key=`${scene.id}:${scene.getFlag(SID,'ruleEncounterId')??''}:${state.round}:${state.turnNumber}:${state.activeActivationId}:${state.turn.maneuversUsed}:${state.turn.actionUsed}->${next.turn.actionUsed}:${next.turn.maneuversUsed}`;
  if(journal?.pending&& (journal.key!==key||journal.actorRef!==actor.uuid))throw Error('Resume the interrupted maneuver before changing the turn.');
  if(!journal?.pending){
-  const cost=costOverride??2*Math.max(0,next.turn.maneuversUsed-Math.max(state.turn.maneuversUsed,capability.freeManeuvers??1));
+  const cost=magicStrainAmount(actor,costOverride??2*Math.max(0,next.turn.maneuversUsed-Math.max(state.turn.maneuversUsed,capability.freeManeuvers??1)));
   if(!cost)return write(next,extraFlags);
   if(!forced&&isWinded(actor))throw Error('Winded prevents voluntarily suffering strain for another maneuver.');
   if(!forced&&actor.system.role==='minion')throw Error('Minions cannot voluntarily suffer strain for maneuvers.');

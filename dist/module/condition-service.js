@@ -1,9 +1,10 @@
+import {npcConditionImmune} from './npc-ability-rules-v2052.js';
 import {criticalCheckModifiers} from '../domain/criticals/check-modifiers.js';
 import { suppressedCriticals } from '../domain/heroic/primary-effects.js';
 import { auraModifiers } from "./heroic-aura-v1851.js";
 import { heroicCheckModifiers } from "../domain/heroic/combat-effects.js";
 import { advanceTurnConditionDurations, conditionRules, makeConditionState, summarizeConditions } from "../domain/conditions/index.js";
-import { getMagicAbilityDelta } from "./magic-effect-rules-v1810.js";
+import { getMagicAbilityDelta,getMagicRuleEffects } from "./magic-effect-rules-v1810.js";
 function actorConditions(actor) {
     const raw = actor?.system?.conditions;
     return Array.isArray(raw) ? raw.map((entry) => ({ ...entry })) : [];
@@ -16,7 +17,8 @@ export function getActorConditions(actor) {
     return actorConditions(actor).filter((entry) => entry.active !== false);
 }
 export function getActorConditionSummary(actor) {
-    return summarizeConditions(getActorConditions(actor));
+    const summary=summarizeConditions(getActorConditions(actor));
+    return {...summary,staggered:summary.staggered||(getMagicRuleEffects(actor).paralyzed&&!npcConditionImmune(actor,'staggered'))};
 }
 export function getActorConditionRules(actor) {
     const suppressed=new Set(suppressedCriticals(actor).map(row=>`critical:${row.id}`));
@@ -25,7 +27,8 @@ export function getActorConditionRules(actor) {
     const ignored=new Set(suppressedCriticals(actor).map(i=>i.id));
     const hamstrung=(actor.system?.criticalInjuries??[]).some(i=>(!i.table47||i.table47==="core")&&i.active!==false&&!i.healed&&!ignored.has(i.id)&&i.total>=71&&i.total<=75);
     const encumbered=globalThis.game?.genesysPhysicalRules?.actorEncumbrance?.(actor)?.losesFreeManeuver;
-    return {...rules,maxManeuvers:speed?3:2,freeManeuvers:(speed?2:1)-(hamstrung||encumbered||globalThis.game?.genesysCriticalLifecycle?.losesNextFreeManeuver?.(actor)?1:0)};
+    const magic=getMagicRuleEffects(actor);
+    return {...rules,canPerformActions:rules.canPerformActions&&(!magic.paralyzed||npcConditionImmune(actor,'staggered')),maxManeuvers:speed?3:2,freeManeuvers:(speed||magic.haste?2:1)-(hamstrung||encumbered||globalThis.game?.genesysCriticalLifecycle?.losesNextFreeManeuver?.(actor)?1:0)};
 }
 export function getActorConditionCheckModifiers(actor, check = {}) {
     const base = [...getActorConditionRules(actor).checkModifiers];
@@ -39,6 +42,7 @@ export function getActorConditionCheckModifiers(actor, check = {}) {
     return [...base, ...(globalThis.game?.genesysCriticalLifecycle?.criticalRuntimeModifiers?.(actor)??[]), ...(globalThis.game?.genesysArchetypes?.archetypeCheckModifiers?.(actor,check)??[]), ...(globalThis.game?.genesysPhysicalRules?.physicalCheckModifiers?.(actor,check)??[]), ...criticalCheckModifiers(actor.system?.criticalInjuries ?? [], check, suppressedCriticals(actor).map(i=>i.id)), ...magic, ...heroicCheckModifiers(actor?.system?.heroicAbility), ...auraModifiers(actor)];
 }
 export async function addActorCondition(actor, conditionId, options = {}) {
+    if(npcConditionImmune(actor,conditionId)&&!String(options.sourceId??'').startsWith('critical:')&&!(options.ignoreImmunity===true&&globalThis.game?.user?.isGM))return null;
     const current = actorConditions(actor);
     const state = makeConditionState(conditionId, id(`condition:${conditionId}`), options.sourceId, {
         durationType: options.durationType,

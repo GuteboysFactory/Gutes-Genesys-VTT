@@ -1,3 +1,4 @@
+import {retireRemovedSummons} from './magic-summon-v2052.js';
 import {isGenesysActor} from '../domain/adversaries/actor-types.js';
 import { concentrateSceneSpells } from "./initiative-service.js";
 import { getActorMagicEffects, MAGIC_EFFECT_FLAG } from "./magic-effect-rules-v1810.js";
@@ -43,6 +44,7 @@ function allEffectActors(scene = currentScene()) {
 }
 async function replaceEffects(actor, effects) {
   if (!mayUpdate(actor)) return false;
+  await retireRemovedSummons(actor,getActorMagicEffects(actor),effects);
   await actor.setFlag(SYSTEM_ID, MAGIC_EFFECT_FLAG, effects);
   await rerenderRenderedCharacterSheet(actor);
   return true;
@@ -59,7 +61,7 @@ function effectsCastBy(caster, { concentrationOnly = false, scene = currentScene
   }
   return rows;
 }
-function durationSeedForCast(caster) {
+export function durationSeedForCast(caster) {
   const scene = currentScene();
   const state = currentState(scene);
   const key = turnKey(state, scene);
@@ -75,8 +77,8 @@ function durationSeedForCast(caster) {
 }
 async function normalizeFreshPersistentEffect(caster, outcome) {
   const record = outcome?.resolution?.effect;
-  const target = outcome?.target ?? null;
-  if (!record || !target || !mayUpdate(target)) return outcome;
+  const target = outcome?.target ?? (record?.actionId==="conjure"?caster:null);
+  if (!record || !target || !mayUpdate(target)||record.duration?.autoManaged!==undefined) return outcome;
   const seed = record.concentration ? durationSeedForCast(caster) : {};
   const actionId = String(record.actionId ?? "");
   const nonStacking = new Set(["augment", "curse", "barrier"]);
@@ -120,7 +122,7 @@ async function concentrate(caster) {
   if (!mayUpdate(caster)) throw Error("Caster ownership required.");
   return concentrateSceneSpells(caster, currentScene());
 }
-async function concentrateAuthoritative(caster, scene, deps) {
+export async function concentrateAuthoritative(caster, scene, deps) {
   authority();
   const state = deps.read();
   const key = turnKey(state, scene);
@@ -142,7 +144,7 @@ async function concentrateAuthoritative(caster, scene, deps) {
   await resumeJournal(scene);
   return { sustained: rows.length, turnKey: key };
 }
-async function prepareTransition(scene, previous, next) {
+export async function prepareTransition(scene, previous, next) {
   authority();
   const changedTurn = turnKey(previous, scene) !== turnKey(next, scene);
   const ending = previous.status === "active" && next.status !== "active";

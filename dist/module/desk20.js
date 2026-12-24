@@ -1,3 +1,4 @@
+import {listSituationalEffects,planSituationalCheck,commitSituationalUses} from './item-runtime-v2052.js';
 import {polite48} from './skill48.js';
 import {labels47} from './rules47.js';
 import {totals44,offer44,readSelection44,diceSelection44} from './narrative-dice-transfer-v1818.js';
@@ -14,6 +15,7 @@ import {participants} from './picker21.js';
 import {picture} from './apps/popcorn.js';
 import {badges} from './status-2018.js';
 import {getActorSkillDefinitions} from './skills-service.js';
+import {CHARACTERISTIC_CHECKS,prepareActorCharacteristicEngineCheck} from './check-ui.js';
 import {resultToChatHtml} from './dice-ui.js';
 import {terrifyingProfile} from './fear-service-v1883.js';
 import {inflictCriticalInjury} from './critical-service.js';
@@ -32,6 +34,22 @@ const owner=a=>users().filter(u=>u.active&&!u.isGM&&a.testUserPermission?.(u,'OW
 const roster=()=>[...new Map([...game.actors.contents,...(canvas.tokens?.placeables??[]).filter(t=>game.user.isGM||t.visible).map(t=>t.actor)].filter(a=>isGenesysActor(a)).map(a=>[a.uuid,a])).values()];
 const party=()=>roster().filter(a=>a.system.role==='pc');
 const select=(key,label,rows,selected)=>'<label>'+esc(label)+'<select name="'+key+'">'+rows.map(([id,n])=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';
+export function requestedSkillOptions(checks,selected='perception',query=''){
+ const match=(id,name,group='')=>`${id} ${name} ${group}`.toLowerCase().includes(String(query).trim().toLowerCase());
+ const group=(name,rows)=>rows.length?'<optgroup label="'+name+'">'+rows.map(([id,label])=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(label)+'</option>').join('')+'</optgroup>':'';
+ const skills=checks.filter(([id,label])=>match(id,label));
+ const characteristics=CHARACTERISTIC_CHECKS.filter(c=>match(c.id,c.label,'Characteristics')).map(c=>[c.id,c.label]);
+ return group('Skills',skills)+group('Characteristics',characteristics)||'<option value="" disabled selected>No matching skills or characteristics</option>';
+}
+function requestedSkillSelect(checks,selected){
+ return '<label>Search skills or characteristics<input type="search" data-request-skill-search placeholder="Search…" autocomplete="off"></label><label>Skill<select name="skill" data-request-skill required>'+requestedSkillOptions(checks,selected)+'</select></label>';
+}
+function bindRequestedSkillSearch(root){
+ const input=root?.querySelector('[data-request-skill-search]'),field=root?.querySelector('[data-request-skill]');
+ if(!input||!field)return;
+ const checks=Array.from(field.options).filter(o=>!CHARACTERISTIC_CHECKS.some(c=>c.id===o.value)).map(o=>[o.value,o.textContent]);
+ input.addEventListener('input',()=>{field.innerHTML=requestedSkillOptions(checks,field.value,input.value);});
+}
 const num=(key,label,value=0,max=10)=>'<label>'+label+'<input name="'+key+'" type="number" step="1" min="0" max="'+max+'" value="'+value+'"></label>';
 const tick=(key,label,yes=false)=>'<label><input type="checkbox" name="'+key+'" '+(yes?'checked':'')+'>'+esc(label)+'</label>';
 const names=arr=>arr.map(a=>[a.uuid,a.name]);
@@ -42,7 +60,7 @@ const msg=(content,whisper=[],alias='Genesys')=>createGenesysChat({content,whisp
 const wrap=html=>'<section class="gr-window desk20">'+html+'</section>';
 const dialog=()=>foundry.applications.api.DialogV2;
 async function form(title,html,label='Continue',width=448){
- const result=await dialog().wait({window:{title},position:{width},content:wrap(title.startsWith('Social Encounter · ')?'<div class="socialForm43">'+html+'</div>':html),rejectClose:false,buttons:[{action:'cancel',label:'Cancel',callback:()=>null},{action:'confirm',label,callback:(_e,_b,d)=>{
+ const result=await dialog().wait({window:{title},position:{width},content:wrap(title.startsWith('Social Encounter · ')?'<div class="socialForm43">'+html+'</div>':html),rejectClose:false,...(html.includes('data-request-skill-search')?{render:(_e,d)=>bindRequestedSkillSearch(d?.element??_e?.element)}:{}),buttons:[{action:'cancel',label:'Cancel',callback:()=>null},{action:'confirm',label,callback:(_e,_b,d)=>{
  const values={who:[]};
  if(title.startsWith('Social Encounter · '))values.saved44=readSelection44(d.element);
  for(const el of d.element.querySelectorAll('.desk20 [name]')){
@@ -101,12 +119,16 @@ const locks=new Set();
 async function once(key,work){guard(!locks.has(key),'Already in progress');locks.add(key);try{return await work()}finally{locks.delete(key)}}
 async function roll(a,id,o){
  const engine=game.genesysVtt.checks;
- const p=engine.prepareActorSkill(a,id,{mode:'standard',difficulty:Number(o.difficulty),skipKnack:true});
+ const characteristic=o.kind==='skill'&&!o.effectId&&CHARACTERISTIC_CHECKS.some(c=>c.id===id);
+ const p=characteristic?prepareActorCharacteristicEngineCheck(a,id,{difficulty:Number(o.difficulty)}):engine.prepareActorSkill(a,id,{mode:'standard',difficulty:Number(o.difficulty),skipKnack:true});
  if(o.note)p.skillLabel+=' · '+String(o.note).slice(0,160);
  const pool={...p.check.construction.pool};for(const k of ['boost','setback'])pool[k]=(pool[k]||0)+(o[k]||0);
- if(picks26(talent26(a,'Knack for It')).flat().includes(id))pool.setback=Math.max(0,pool.setback-2);
+ const [scope,contextId]=String(o.contextOption??'').split('|');
+ const situation=!characteristic&&o.kind==='skill'&&['skill','resistance'].includes(scope)?planSituationalCheck(a,id,scope,{contextId,setback:Number(o.situationalSetback??0)}):null;
+ if(situation){pool.boost=(pool.boost||0)+situation.boost;pool.setback=(pool.setback||0)+situation.remaining;p.modifierLabels=[...(p.modifierLabels??[]),...situation.labels];}
+ if(!characteristic&&picks26(talent26(a,'Knack for It')).flat().includes(id))pool.setback=Math.max(0,pool.setback-2);
  p.check.construction.pool=pool;
- if(o.kind==='skill')return (await engine.rollPreparedActorSkillToChat(p,a.name,a.id,a)).result;
+ if(o.kind==='skill'){await commitSituationalUses(a,situation);return (await engine.rollPreparedActorSkillToChat(p,a.name,a.id,a)).result;}
  let result=game.genesysVtt.dice.roll(pool);
  const completed=game.genesysCriticalLifecycle?.prepareRuleCheckResult?.(a,result);
  if(completed){result=completed.result;if(Object.keys(completed.patch).length)await a.update(completed.patch)}
@@ -119,7 +141,7 @@ function eligible(a,sources){
  const dwarf=/dwarf/i.test(a.system.profile?.archetype??'');
  return sources.filter(s=>!s.profile.exception||!dwarf);
 }
-async function process(a,o,scene,user){
+export async function processRequestedRoll(a,o,scene,user){
  guard(gm()&&canvas.scene===scene,'Scene or GM changed.');
  const {kind,hidden}=o,env=Object.hasOwn(hazard,kind);
  const options={...o};
@@ -137,8 +159,9 @@ async function process(a,o,scene,user){
  if(kind==='critical'&&a.system.role==='minion')return 'Use minion group rules';
  if(kind==='fear'&&a.getFlag(S,'situational20')?.encounter&&!fearInScope(a.getFlag(S,'situational20').encounter,scene))await clear(a);
  const skills=kind==='fall'?['athletics','coordination']:kind==='skill'||kind==='fear'?[o.skill]:o.test?[o.test]:[];
- const choices=skills.length?skills.map(k=>[k,'Roll '+(checkSkills(a).find(([id])=>id===k)?.[1]??k)]):[['apply',kind==='critical'?'Roll d100':kind==='table'?'Roll':'Acknowledge']];
- const id=kind==='critical'||env&&!skills.length?'apply':hidden?skills[0]:await ask(a,kinds[kind],[o.note,kind==='fall'?o.range:'',skills.length?'Difficulty '+options.difficulty:''].filter(Boolean).join(' · '),choices,user);
+ const characteristic=kind==='skill'&&!o.effectId?CHARACTERISTIC_CHECKS.find(c=>c.id===o.skill):null;
+ const choices=skills.length?skills.map(k=>[k,'Roll '+(characteristic?characteristic.label:checkSkills(a).find(([id])=>id===k)?.[1]??k)]):[['apply',kind==='critical'?'Roll d100':kind==='table'?'Roll':'Acknowledge']];
+ const id=kind==='critical'||env&&!skills.length?'apply':hidden&&!characteristic?skills[0]:await ask(a,characteristic?'Characteristic check':kinds[kind],[o.note,kind==='fall'?o.range:'',skills.length?'Difficulty '+options.difficulty:''].filter(Boolean).join(' · '),choices,user);
  if(!id)return 'Skipped';
  guard(scene===canvas.scene&&(!o.key||pendingFor(a,o)),'Encounter changed.');
  if(kind==='table'){
@@ -197,7 +220,8 @@ async function request(kind='',focus=null,sources=[],targets=null,effect=null){
    html+=chosen.map(a=>'<div>'+esc(a.name)+' · Difficulty '+Math.max(...eligible(a,sources).map(x=>x.profile.difficulty))+'</div>').join('');
  }
  if(auto)html+='<p>'+sources.map(s=>esc(s.actor.name)+' · '+s.profile.difficulty+' '+esc(s.profile.exception)).join('<br>')+'</p>';
-  html+=select('skill','Skill',checks,effect?.skill??(kind==='fear'?'discipline':'perception'))+(auto?select('difficulty','Difficulty',[['auto','Automatic · strongest per character'],...levels],'auto'):difficulty(effect?.difficulty??2))+diceMod();
+  html+=(kind==='skill'&&!effect?requestedSkillSelect(checks,'perception'):select('skill','Skill',checks,effect?.skill??(kind==='fear'?'discipline':'perception')))+(auto?select('difficulty','Difficulty',[['auto','Automatic · strongest per character'],...levels],'auto'):difficulty(effect?.difficulty??2))+diceMod();
+  if(kind==='skill'&&!effect){const situations=new Map(chosen.flatMap(a=>['skill','resistance'].flatMap(scope=>listSituationalEffects(a,null,scope).filter(e=>e.available).map(e=>[scope+'|'+e.contextId,e.contextLabel]))));if(situations.size)html+='<details><summary>Situational item modifiers</summary>'+select('contextOption','Situation',[['','None'],...situations])+num('situationalSetback','Setback due to this situation')+'</details>'; }
   if(kind==='fear')html+=select('effect','On failure',[['aversion','Disoriented · +1 Setback'],['manual','GM resolves manually']])+tick('hidden','Secret GM roll · no player prompt')+'<small>Outside encounters, clear the effect in Party Overview. Extra dice remain visible on later rolls.</small>';
  }else if(kind==='fall'){
   html+=select('range','Fall distance',Object.entries(FALLS).map(([k,v])=>[k,k+' · '+(v.threshold?'Threshold + 1 · Critical +'+v.criticalModifier:v.damage+' damage')+' · '+v.strain+' strain']))+'<p>Average Athletics or Coordination · Core p.112</p>'+diceMod();
@@ -208,6 +232,11 @@ async function request(kind='',focus=null,sources=[],targets=null,effect=null){
  if(Object.hasOwn(hazard,kind))html+='<small>Send applies one exposure. Check protection and timing before sending.</small>';
  const o=await form(kinds[kind],html,'Send');if(!o)return;
 
+ if(kind==='skill'||kind==='fear')guard(checks.some(([id])=>id===o.skill)||(kind==='skill'&&!effect&&CHARACTERISTIC_CHECKS.some(c=>c.id===o.skill)),'Choose a skill or characteristic.');
+ if(kind==='skill'&&!effect){
+  guard(!o.contextOption||!CHARACTERISTIC_CHECKS.some(c=>c.id===o.skill),'Situational item modifiers apply to skill checks, not characteristics.');
+  guard(!o.situationalSetback||o.contextOption,'Choose the situation responsible for the extra Setback.');
+ }
  guard(kind!=='table'||o.table,'Choose a world table first.');
  if(kind==='fall')o.difficulty=2;
  guard(scene===canvas.scene&&originalKey===sceneKey(),'Encounter changed. Review the request.');
@@ -227,7 +256,7 @@ async function request(kind='',focus=null,sources=[],targets=null,effect=null){
   const u=recipient(a);guard(u?.active&&!u.isGM&&a.testUserPermission(u,'OWNER'),'Recipient changed. Review participants.');
  }
  if(!effect)await game.user.setFlag?.(S,'lastRequest21',chosen.map(a=>({uuid:a.uuid,user:first.routes.get(a.uuid)||''})));
- await group(chosen,a=>once(kind+':'+a.uuid,()=>process(a,o,scene,recipient(a))),kinds[kind],recipient);
+ await group(chosen,a=>once(kind+':'+a.uuid,()=>processRequestedRoll(a,o,scene,recipient(a))),kinds[kind],recipient);
 }
 async function group(arr,fn,title,recipient=owner){
  const rows=arr.map(a=>[a,'Waiting']);

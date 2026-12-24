@@ -1,3 +1,4 @@
+import {enabledNpcAbilities,npcPacketGross} from './npc-ability-rules-v2052.js';
 // Reusable magic attack mechanics. No adventure names, IDs, or source-specific values.
 import { addDice, upgradeNegative } from '../domain/pool/index.js';
 import { ready } from './equipment-state.js';
@@ -51,10 +52,15 @@ export function typedDamageAdjustment(target,type,{situational=0,immune=false}={
  if(typeof immune!=='boolean')throw Error('Invalid damage immunity.');
  if(!['acid','fire','cold','electricity'].includes(type))return {type,resistance:0,vulnerability:0,situational,immune};
  const get=(d)=>d?.getFlag?.(SID,'damageTypeTraits')??d?.flags?.[SID]?.damageTypeTraits??{};
- const rows=[get(target)[type],...Array.from(target?.items?.contents??target?.items??[]).filter(i=>['armor','weapon','gear','implement'].includes(i.type)&&ready(i,target)).map(i=>get(i)[type])].filter(Boolean);
+ const rows=[get(target)[type],...enabledNpcAbilities(target,'typed-trait').filter(r=>r.damageType===type),...Array.from(target?.items?.contents??target?.items??[]).filter(i=>['armor','weapon','gear','implement'].includes(i.type)&&ready(i,target)&&!(i.getFlag?.(SID,'adversaryReference')??i.flags?.[SID]?.adversaryReference)&&(i.type!=='gear'||Number(i.system?.quantity??1)>0)).map(i=>get(i)[type])].filter(Boolean);
  for(const r of rows){if(typeof r!=='object'||Array.isArray(r)||['resistance','vulnerability'].some(k=>r[k]!==undefined&&(!Number.isSafeInteger(r[k])||r[k]<0||r[k]>1000))||r.immune!==undefined&&typeof r.immune!=='boolean')throw Error('Invalid typed damage trait.');}
  return {type,resistance:Math.max(0,...rows.map(r=>integer(r.resistance))),vulnerability:Math.max(0,...rows.map(r=>integer(r.vulnerability))),situational,immune:immune||rows.some(r=>r.immune===true)};
 }
 export function adjustTypedGross(gross,adjustment){
  return adjustment.immune?0:Math.max(0,gross-adjustment.resistance+adjustment.vulnerability+adjustment.situational);
+}
+
+export function directDamageAdjustment(target,type,gross,options={}){
+ const adjustment=typedDamageAdjustment(target,type,options);
+ return {adjustment,gross:npcPacketGross(target,adjustTypedGross(gross,adjustment),{direct:true,area:!!options.area}),immune:adjustment.immune};
 }

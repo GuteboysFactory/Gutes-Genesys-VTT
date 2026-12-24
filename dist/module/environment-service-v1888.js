@@ -1,4 +1,5 @@
 import {immune47} from './rules47.js';
+import {absorbTemporaryWounds} from './item-runtime-v2052.js';
 import {isGenesysActor} from '../domain/adversaries/actor-types.js';
 import {damageImmune} from '../domain/heroic/primary-effects.js';
 import {environmentalOutcome} from '../domain/environment/environment.js';
@@ -13,9 +14,11 @@ export function applyEnvironment(actor,options){return runPatientRecovery(actor,
   const sys=actor.system;
   const outcome=environmentalOutcome({...options,soak:Number(sys.soak),wounds:Number(sys.wounds.value),woundThreshold:Number(sys.wounds.threshold),strain:Number(sys.strain.value),strainThreshold:Number(sys.strain.threshold),role:sys.role});
   if(damageImmune(sys.heroicAbility)||options.kind==="fire"&&immune47(actor)){outcome.wounds=Number(sys.wounds.value);outcome.strain=Number(sys.strain.value);outcome.criticalModifier=null;outcome.damageImmune=true;}
+  let reserve={patch:{},absorbed:0};
+  if(!outcome.damageImmune){reserve=absorbTemporaryWounds(actor,outcome.woundDelta);if(reserve.absorbed){const prior=Number(sys.wounds.value),threshold=Number(sys.wounds.threshold);outcome.wounds=Math.min(threshold*2,prior+reserve.remaining);outcome.woundDelta=reserve.remaining;outcome.temporaryWoundsAbsorbed=reserve.absorbed;const inherent=options.kind==='fall'&&['long','extreme'].includes(options.range)||options.kind==='vacuum'&&prior>threshold||options.kind==='suffocation'&&Number(sys.strain.value)>Number(sys.strain.threshold);if(!inherent&&prior<=threshold&&outcome.wounds<=threshold)outcome.criticalModifier=null;}}
   job={id:foundry.utils.randomID(),stage:'resources',outcome,kind:options.kind};
   // Resource changes and the pending injury receipt are one Actor write.
-  await actor.update({'system.wounds.value':outcome.wounds,'system.strain.value':outcome.strain,[`flags.${SID}.environmentJob`]:job});
+  await actor.update({...reserve.patch,'system.wounds.value':outcome.wounds,'system.strain.value':outcome.strain,[`flags.${SID}.environmentJob`]:job});
  }
  if(job.outcome.criticalModifier!==null){
   const source=`environment:${job.id}`;

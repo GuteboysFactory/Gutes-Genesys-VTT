@@ -1,4 +1,5 @@
 import {isGenesysActor} from '../domain/adversaries/actor-types.js';
+import {itemDefenseSources} from './item-mechanics-v2052.js';
 import {defenseSources} from './equipment-state.js';
 import {resolveDefenseSources} from '../domain/equipment/defense.js';
 import {encumbranceState} from '../domain/equipment/encumbrance.js';
@@ -42,7 +43,7 @@ export function physicalCheckModifiers(actor,check={}){
  return enc.overage>0&&['brawn','agility'].includes(check.characteristicId)?[{id:'core:encumbrance',priority:30,pool:{add:{setback:enc.overage}}}]:[];
 }
 export function actorDefense(actor,axis,stored=Number(actor.system.defense?.[axis]??0)){
- const sources=defenseSources(actor,axis,stored);
+ const sources=[...defenseSources(actor,axis,stored),...itemDefenseSources(actor,axis)];
  const barrier=getMagicBarrierDefense(actor);
  if(barrier>0)sources.push({label:'Magic Barrier: Add Defense',kind:'provide',value:barrier});
  for(const source of actor.getFlag?.(SID,'defenseSources')?.[axis]??[])sources.push(source);

@@ -1,3 +1,4 @@
+import {absorbTemporaryWounds} from './item-runtime-v2052.js';
 import {immune47} from './rules47.js';
 import {damageImmune,suppressedCriticals} from '../domain/heroic/primary-effects.js';
 import {normalizeMinionGroup,suffersAutomaticThresholdCritical} from '../domain/adversaries/index.js';
@@ -52,14 +53,15 @@ export function heatAvailable49(actor,state,scene){
 export function findHeat49(actor,id,state,scene){
  return heatAvailable49(actor,state,scene).find(r=>r.injury.id===id);
 }
-export function heatWounds49(actor,amount){
+export function heatWounds49(actor,amount,scene=globalThis.canvas?.scene){
  const before=Number(actor.system.wounds?.value),role=actor.system.role;
  if(!Number.isSafeInteger(before)||before<0||!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid Heat injury damage.');
  const minion=role==='minion',threshold=minion?normalizeMinionGroup({...actor.system.minionGroup,wounds:before}).groupWoundThreshold:Number(actor.system.wounds.threshold);
  if(!Number.isFinite(threshold)||threshold<0)throw Error('Invalid wound threshold.');
  const actual=immune47(actor)||damageImmune(actor.system.heroicAbility)?0:amount;
- const after=Math.min(Math.max(before,threshold*2),before+actual);
- const patch={'system.wounds.value':after};
+ const absorption=absorbTemporaryWounds(actor,actual,scene);
+ const after=Math.min(Math.max(before,threshold*2),before+absorption.remaining);
+ const patch={...absorption.patch,'system.wounds.value':after};
  if(minion)patch['system.minionGroup.casualties']=normalizeMinionGroup({...actor.system.minionGroup,wounds:after}).casualties;
  return {patch,damage:after-before,threshold:suffersAutomaticThresholdCritical(role)&&before<=threshold&&after>threshold};
 }
@@ -74,7 +76,7 @@ export async function commitHeat49(actor,row,state,scene,choice){
  if(once&&!['maneuver','already','accept'].includes(choice)||!once&&!['extinguished','already','apply','covered'].includes(choice))throw Error('Invalid Heat injury choice.');
  if(!once&&!resolving&&old.lastDamageTurn===key)throw Error('Heat damage already reviewed this turn.');
  const amount=choice==='accept'?2:choice==='apply'?(row.kind==='torso'?4:1):0;
- const harm=heatWounds49(actor,amount);
+ const harm=heatWounds49(actor,amount,scene);
  records[row.injury.id]={...old,stage:resolving?'resolved':'ongoing',lastDamageTurn:key,choice,damage:harm.damage};
  await actor.update({...amount?harm.patch:{},['flags.'+SID+'.'+FLAG]:records});
  if(amount)ui.notifications.info(actor.name+' - '+harm.damage+' Heat wounds applied.');

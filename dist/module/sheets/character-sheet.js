@@ -9,6 +9,8 @@ import {mountPresentation} from '../privacy27.js';
 import {review} from '../review26.js';
 import {bindTalents} from '../talents26.js';
 import {getActorSkillDefinitions as getActorSkillDefinitions26} from '../skills-service.js';
+import {temporaryWoundSummary,listVitalityActions} from '../item-runtime-v2052.js';
+import {send37} from '../initiative-service.js';
 import {mountEquipment} from '../equipment-ui.js';
 import {ready} from '../equipment-state.js';
 import {describeTalent,attachTalentHover} from "../talent-hover.js";
@@ -125,6 +127,7 @@ export class GenesysCharacterSheet extends HandlebarsApplicationMixin(ActorSheet
         position: { width: 780, height: 700 },
         form: { closeOnSubmit: false, submitOnChange: true },
         actions: {
+            activateItemVitality:async function(_e,b){try{await send37('itemVitality2052',this.actor,{itemId:b.dataset.itemId,effectId:b.dataset.effectId});await this.render({force:true})}catch(e){ui.notifications.warn(e.message)}},
             desk20:async function(_e,b){
               const a=this.actor,op=b.dataset.op;
               try{
@@ -262,6 +265,7 @@ export class GenesysCharacterSheet extends HandlebarsApplicationMixin(ActorSheet
             },
             adversary,
             skills,npc42,
+            temporaryWounds:temporaryWoundSummary(this.actor,canvas.scene).total,vitalityActions:listVitalityActions(this.actor),
             inventory,
             load38: game.genesysPhysicalRules?.loadDetails?.(this.actor),
             talents: talentRows(this.actor),
@@ -502,6 +506,13 @@ export class GenesysCharacterSheet extends HandlebarsApplicationMixin(ActorSheet
                 const secondItem=this.actor.items.get(second),choice=await promptActorCheckCharacteristicChoice(this.actor,secondItem.system.skillId,{tags:["combat","weapon-attack"]});
                 options.secondaryCharacteristicOverrideId=ruleChoiceToCheckOptions(choice).characteristicOverrideId;
             }
+            const {listAttackAmmunition}=await import('../item-mechanics-v2052.js');
+            const ammo=listAttackAmmunition(this.actor,item,defender);
+            if(ammo.length){
+                const selected=await foundry.applications.api.DialogV2.wait({window:{title:'Special ammunition'},content:'<p>Choose ammunition for this attack. One unit is used on the roll.</p>',buttons:[{action:'normal',label:'Normal attack',default:true},...ammo.map(a=>({action:'ammo:'+a.id,label:a.name+' ('+a.quantity+')'})),{action:'cancel',label:'Cancel'}],rejectClose:false});
+                if(!selected||selected==='cancel')return;
+                if(selected.startsWith('ammo:'))options.ammoId=selected.slice(5);
+            }
             await rollActorCombatAttackToChat(this.actor, item, defender, targetRange, options);
         }
         catch (error) {
@@ -536,13 +547,13 @@ export class GenesysCharacterSheet extends HandlebarsApplicationMixin(ActorSheet
         try{
             const active=getActorConditionSummary(this.actor).active.find(c=>c.conditionId==='fear');
             if(active)await removeActorCondition(this.actor,active.id);
-            else await addActorCondition(this.actor,'fear',{sourceId:'manual:fear',durationType:'manual'});
+            else await addActorCondition(this.actor,'fear',{sourceId:'manual:fear',durationType:'manual',ignoreImmunity:game.user?.isGM===true});
         }finally{target.disabled=false}
     }
     static async #addCondition(_event, target) {
         const conditionId = String(target.dataset.conditionId ?? "");
         if (["staggered", "immobilized", "disoriented","prone"].includes(conditionId))
-            await addActorCondition(this.actor, conditionId, { sourceId: "dev:condition-lab", durationType: "manual" });
+            await addActorCondition(this.actor, conditionId, { sourceId: "dev:condition-lab", durationType: "manual", ignoreImmunity:game.user?.isGM===true });
     }
     static async #removeCondition(_event, target) {
         const conditionStateId = target.dataset.conditionStateId;

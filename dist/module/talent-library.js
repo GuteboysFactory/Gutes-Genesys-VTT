@@ -4,6 +4,7 @@ import {selectRanks,picks} from './talents26.js';
 import {getActorSkillDefinitions} from './skills-service.js';
 import { createCoreParryTalent, createCoreSecondWindTalent, createCoreSurgeonTalent, createTerrinothFinesseTalent, normalizeTalentDefinition } from "../domain/rules/index.js";
 import { rerenderRenderedCharacterSheet } from "./live-sheet-state.js";
+import {careerTalentContext,recommendTalent,talentFitVisible} from './talent-recommendations-v2052.js';
 
 const SYSTEM_ID = "genesys-vtt";
 const LIBRARY_PROTOCOL = "genesys-talent-library-v1";
@@ -333,27 +334,29 @@ function ruleSummary(talent) {
     return talent.rules.map((rule) => `${rule.type} @ ${rule.timing}`).join(" · ");
 }
 
-function libraryHtml(actor) {
+export function libraryHtml(actor) {
     const talents = listTalentLibraryEntries();
+    const career = careerTalentContext(actor);
     const sources = [...new Set(talents.map((row) => row.librarySource).filter(Boolean))].sort();
     const cards = talents.map((talent) => {
         const evaluation = evaluateTalentPurchase(actor, talent);
+        const fit = recommendTalent(talent,career);
         const owned = evaluation.owned ? (talent.ranked ? `Rank ${evaluation.currentRank}` : "Owned") : "";
         const purchaseLabel = talent.ranked && evaluation.owned ? `Buy Rank ${evaluation.currentRank + 1}` : "Purchase";
         const title = evaluation.reasons.join(" ");
-        return `<article class="genesys-library-talent-card" data-library-talent="${esc(talent.id)}" data-tier="${talent.tier}" data-source="${esc(talent.librarySource)}" data-search="${esc(`${talent.label} ${talent.notes} ${talent.librarySource}`.toLowerCase())}">
+        return `<article class="genesys-library-talent-card" data-library-talent="${esc(talent.id)}" data-tier="${talent.tier}" data-source="${esc(talent.librarySource)}" data-fit="${fit.level}" data-search="${esc(`${talent.label} ${talent.notes} ${talent.librarySource}`.toLowerCase())}">
           <header><div><strong>${esc(talent.label)}</strong><span>${esc(talent.librarySource)}</span></div><b>T${talent.tier}</b></header>
-          <div class="genesys-library-talent-meta"><span>${talent.ranked ? "Ranked" : "Non-Ranked"}</span><span>${esc(talent.activation)}</span><span>T${evaluation.effectiveTier} · ${evaluation.cost} XP</span>${owned ? `<span>${esc(owned)}</span>` : ""}</div>
+          <div class="genesys-library-talent-meta"><span>${talent.ranked ? "Ranked" : "Non-Ranked"}</span><span>${esc(talent.activation)}</span><span>T${evaluation.effectiveTier} · ${evaluation.cost} XP</span>${owned ? `<span>${esc(owned)}</span>` : ""}<span data-library-fit="${fit.level}" title="${esc(fit.reason)}">${esc(fit.label)}</span></div>
           <p>${esc(talent.notes || talent.description || "No description supplied by this content pack.")}</p>
           <div class="genesys-library-talent-actions">${talent.documentId && (talent.packId === "world" || talent.id.startsWith("Compendium.")) ? `<button type="button" data-library-edit-world="${esc(talent.documentId)}" data-library-pack="${esc(talent.packId)}">Open source</button>` : ""}<button type="button" data-library-view="${esc(talent.id)}">View</button><button type="button" class="genesys-primary-action" data-library-purchase="${esc(talent.id)}" ${evaluation.allowed ? "" : "disabled"} title="${esc(title)}">${esc(purchaseLabel)}</button></div>
         </article>`;
     }).join("") || `<p class="genesys-empty-row">No Talents are registered. Import a Character Content Pack to populate the library.</p>`;
 
-    return `<dialog class="genesys-talent-library" data-talent-library-dialog>
+    return `<dialog class="genesys-talent-library" data-talent-library-dialog data-career-guide="off">
       <div class="genesys-talent-library-shell">
         <header class="genesys-talent-library-header"><div><strong>Talent Library</strong><small>${esc(actor?.name ?? "Character")} · ${talents.length} registered Talents</small></div><div class="genesys-talent-library-xp"><span>XP Available</span><strong data-library-xp>${actorAvailableXp(actor)}</strong></div><button type="button" data-library-close aria-label="Close">×</button></header>
-        <div class="genesys-talent-library-controls">${game.user?.isGM ? `<button type="button" data-library-create-world>Create world Talent</button><button type="button" data-library-install-catalog>Install catalog as Items</button>` : ""}<button type="button" data-library-load-packs>Load / refresh Compendiums</button><input type="search" data-library-search placeholder="Search Talents…"/><select data-library-tier><option value="all">All Tiers</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option><option value="5">Tier 5</option></select><select data-library-source><option value="all">All Sources</option>${sources.map((source) => `<option value="${esc(source)}">${esc(source)}</option>`).join("")}</select></div>
-        <div class="genesys-talent-library-body"><div class="genesys-talent-library-list">${cards}</div><aside class="genesys-talent-library-detail" data-library-detail><div class="genesys-library-detail-placeholder"><i class="fa-solid fa-book-open"></i><strong>Select a Talent</strong><p>View requirements, Rule Elements, source, XP cost, and purchase eligibility.</p></div></aside></div>
+        <div class="genesys-talent-library-controls">${game.user?.isGM ? `<button type="button" data-library-create-world>Create world Talent</button><button type="button" data-library-install-catalog>Install catalog as Items</button>` : ""}<button type="button" data-library-load-packs>Load / refresh Compendiums</button><input type="search" data-library-search placeholder="Search Talents…"/><select data-library-tier><option value="all">All Tiers</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option><option value="5">Tier 5</option></select><select data-library-source><option value="all">All Sources</option>${sources.map((source) => `<option value="${esc(source)}">${esc(source)}</option>`).join("")}</select><div class="genesys-career-guide"><label>Career guide · ${esc(career.label)}<select data-library-guide aria-label="Career recommendations"><option value="off">Off – All talents</option><option value="recommended">Recommended for me</option><option value="strong">Strong matches only</option><option value="all">Show guidance for all talents</option></select></label><div class="genesys-career-legend"><span data-library-fit="3">Strong fit</span><span data-library-fit="2">Good fit</span><span data-library-fit="1">General choice</span><small>Advice only · XP and prerequisites unchanged.</small></div></div></div>
+        <div class="genesys-talent-library-body"><div class="genesys-talent-library-list">${cards}<p data-library-no-match hidden>No talents match the current filters.</p></div><aside class="genesys-talent-library-detail" data-library-detail><div class="genesys-library-detail-placeholder"><i class="fa-solid fa-book-open"></i><strong>Select a Talent</strong><p>View requirements, Rule Elements, source, XP cost, and purchase eligibility.</p></div></aside></div>
       </div>
     </dialog>`;
 }
@@ -363,10 +366,12 @@ function renderTalentDetail(dialog, actor, talent) {
     if (!detail)
         return;
     const evaluation = evaluateTalentPurchase(actor, talent);
+    const fit = recommendTalent(talent,careerTalentContext(actor));
     const pyramid = evaluation.pyramid?.before ?? actorTalentPyramid(actor);
     detail.innerHTML = `<section class="tiers26">${[5,4,3,2,1].map(t=>'<div>T'+t+' <meter max="'+Math.max(1,...Object.values(pyramid))+'" value="'+pyramid[t]+'"></meter> '+pyramid[t]+'</div>').join('')}</section><div class="genesys-library-detail-title"><div><strong>${esc(talent.label)}</strong><span>${esc(talent.librarySource)}</span></div><b>Tier ${talent.tier}</b></div>
       <dl><div><dt>Ranked</dt><dd>${talent.ranked ? "Yes" : "No"}</dd></div><div><dt>Activation</dt><dd>${esc(talent.activation)}</dd></div><div><dt>Next Effective Tier</dt><dd>T${evaluation.effectiveTier}</dd></div><div><dt>Cost</dt><dd>${evaluation.cost} XP</dd></div></dl>
       <section><h3>Description</h3><p>${esc(talent.notes || talent.description || "No description supplied by this content pack.")}</p></section>
+      <section data-library-fit-detail><h3><span data-library-fit="${fit.level}">${esc(fit.label)}</span></h3><p>${esc(fit.reason)}</p></section>
       <section><h3>Requirements</h3><p>${esc(requirementText(talent.requirements))}</p></section>
       <section><h3>Automation</h3><p>${esc(ruleSummary(talent))}</p></section>
       <section><h3>Current Pyramid</h3><p>T1 ${pyramid[1]} · T2 ${pyramid[2]} · T3 ${pyramid[3]} · T4 ${pyramid[4]} · T5 ${pyramid[5]}</p></section>
@@ -374,16 +379,23 @@ function renderTalentDetail(dialog, actor, talent) {
       <button type="button" class="genesys-primary-action genesys-library-detail-purchase" data-library-purchase="${esc(talent.id)}" ${evaluation.allowed ? "" : "disabled"}>${talent.ranked && evaluation.owned ? `Buy Rank ${evaluation.currentRank + 1}` : "Purchase Talent"} · ${evaluation.cost} XP</button>`;
 }
 
-function applyFilters(dialog) {
+export function applyFilters(dialog) {
     const query = String(dialog.querySelector("[data-library-search]")?.value ?? "").trim().toLowerCase();
     const tier = String(dialog.querySelector("[data-library-tier]")?.value ?? "all");
     const source = String(dialog.querySelector("[data-library-source]")?.value ?? "all");
+    const guide = String(dialog.querySelector("[data-library-guide]")?.value ?? "off");
+    dialog.dataset.careerGuide=guide;
+    let visibleCount=0;
     for (const card of dialog.querySelectorAll("[data-library-talent]")) {
         const visible = (!query || String(card.dataset.search ?? "").includes(query))
             && (tier === "all" || card.dataset.tier === tier)
-            && (source === "all" || card.dataset.source === source);
+            && (source === "all" || card.dataset.source === source)
+            && talentFitVisible(guide,card.dataset.fit);
         card.hidden = !visible;
+        card.style.order=guide==='off'?'0':String(-Number(card.dataset.fit||0));
+        if(visible)visibleCount++;
     }
+    const empty=dialog.querySelector('[data-library-no-match]');if(empty)empty.hidden=visibleCount!==0;
 }
 
 function actorForRoot(root) {
@@ -396,16 +408,22 @@ function actorForRoot(root) {
         ?? null;
 }
 
-export function openTalentLibrary(actor, root = null) {
+const libraryFilters=['search','tier','source','guide'];
+const readLibraryFilters=dialog=>Object.fromEntries(libraryFilters.map(key=>[key,dialog?.querySelector(`[data-library-${key}]`)?.value]));
+export function openTalentLibrary(actor, root = null, filters = null) {
     if (!actor)
         throw new Error("Talent Library requires a character Actor.");
     const host = root ?? document.body;
-    host.querySelector?.("[data-talent-library-dialog]")?.remove();
+    const previous=host.querySelector?.("[data-talent-library-dialog]");
+    if(!filters&&previous&&previous._genesysActor?.uuid===actor.uuid)filters=readLibraryFilters(previous);
+    previous?.remove();
     const wrapper = document.createElement("div");
     wrapper.innerHTML = libraryHtml(actor);
     const dialog = wrapper.firstElementChild;
     host.append(dialog);
     dialog._genesysActor = actor;
+    for(const [key,value] of Object.entries(filters??{})){const field=dialog.querySelector(`[data-library-${key}]`);if(field&&value!=null){const fallback=field.value;field.value=value;if(field.tagName==='SELECT'&&!field.value)field.value=fallback;}}
+    applyFilters(dialog);
     dialog.showModal?.();
     return dialog;
 }
@@ -527,9 +545,10 @@ document.addEventListener("click", async (event) => {
         if (!dialog || !actor || !talent)
             return;
         try {
+            const filters=readLibraryFilters(dialog);
             const receipt = await purchaseTalentForActor(actor, talent);if(!receipt)return;const {evaluation}=receipt;
             ui?.notifications?.info?.(`${talent.label} purchased for ${evaluation.cost} XP.`);
-            const fresh = openTalentLibrary(actor, root);
+            const fresh = openTalentLibrary(actor, root,filters);
             renderTalentDetail(fresh, actor, talent);
         }
         catch (error) {
@@ -546,7 +565,7 @@ document.addEventListener("input", (event) => {
 
 document.addEventListener("change", (event) => {
     const dialog = event.target?.closest?.("[data-talent-library-dialog]");
-    if (dialog && event.target?.matches?.("[data-library-tier],[data-library-source]"))
+    if (dialog && event.target?.matches?.("[data-library-tier],[data-library-source],[data-library-guide]"))
         applyFilters(dialog);
 });
 
@@ -576,10 +595,7 @@ for(const name of ['createItem','updateItem','deleteItem']) Hooks.on(name,item=>
     if(item.pack)compendiumTalents=[];
     for(const dialog of document.querySelectorAll('[data-talent-library-dialog]')){
         if(!dialog.open || !dialog._genesysActor)continue;
-        const filters=['search','tier','source'].map(key=>[key,dialog.querySelector(`[data-library-${key}]`)?.value]);
-        const fresh=openTalentLibrary(dialog._genesysActor,dialog.parentElement);
-        for(const [key,value] of filters){const input=fresh.querySelector(`[data-library-${key}]`);if(input)input.value=value;}
-        applyFilters(fresh);
+        openTalentLibrary(dialog._genesysActor,dialog.parentElement,readLibraryFilters(dialog));
     }
 });
 
