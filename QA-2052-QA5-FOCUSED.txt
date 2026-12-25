@@ -1,0 +1,15 @@
+PASS Foundry cancel string, explicit cancel sentinel and close all resolve to null
+PASS Participant picker cancels cleanly instead of leaking DialogV2 action names
+PASS Skill list includes all six Characteristics last; no shared skills still offers Characteristics
+PASS Filtering, selecting, clearing, and a no-match query keep Send and the visible value synchronized
+PASS Confirm callback explicitly captures selected skill or Characteristic, never a Dialog action name
+PASS Form rejects unseen/tampered skill and blank selection; cancel does not trigger validation
+PASS Compact counter renders 3 amber gems followed by 2 ruby gems, matching counts and no arrows
+PASS Players can spend amber only, secondary GM and disconnected clients cannot spend, pending locks both
+PASS Only active GM gets the Edit action; every account can reset its own layout
+PASS Every successful transfer regroups the strip and preserves total
+PASS Authoritative Story Point service spends exactly one, preserves total and rejects stale or unauthorized writes
+PASS Large custom pools use exact counts with bounded markup; normal pools keep one gem per point
+PASS Default panel sits directly above online players; reset and viewport clamp are safe
+PASS The compact panel uses the original parchment and royal frame with a scaled gemstone hit area
+14 focused QA.5 tests passed
