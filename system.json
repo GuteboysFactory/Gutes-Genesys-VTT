@@ -1,8 +1,8 @@
 {
   "id": "genesys-vtt",
   "title": "Genesys VTT · M2 Local",
-  "description": "Genesys 0.1.2052-qa.4 - Touchpad and keyboard-friendly dice pool controls.",
-  "version": "0.1.2052-qa.4",
+  "description": "Genesys 0.1.2052-qa.5 - Request Roll selection repair and compact gemstone Story Points.",
+  "version": "0.1.2052-qa.5",
   "compatibility": {
     "minimum": "13.351",
     "verified": "14.371"
@@ -159,7 +159,8 @@
     "styles/scroll44.css",
     "styles/paper47.css",
     "styles/spellbook54.css",
-    "styles/talent-recommendations-v2052.css"
+    "styles/talent-recommendations-v2052.css",
+    "styles/story-point-counter-v2052.css"
   ],
   "languages": [
     {
@@ -202,5 +203,5 @@
     }
   ],
   "manifest": "https://raw.githubusercontent.com/GuteboysFactory/Gutes-Genesys-VTT/qa/system.json",
-  "download": "https://github.com/GuteboysFactory/Gutes-Genesys-VTT/releases/download/0.1.2052-qa.4/Genesys-VTT-0.1.2052-qa.4-M2.zip"
+  "download": "https://github.com/GuteboysFactory/Gutes-Genesys-VTT/releases/download/0.1.2052-qa.5/Genesys-VTT-0.1.2052-qa.5-M2.zip"
 }
