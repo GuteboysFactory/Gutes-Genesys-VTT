@@ -1,0 +1,8 @@
+PASS Exactly three native per-user choices; Ornate is default; no reload required
+PASS No visible Story Points title in any idle display; accessible labels and layout tools remain
+PASS Both gemstone styles retain exact grouped gems, both numeric counts and old sequence
+PASS Minimal renders exactly two sphere buttons with numbers inside, even at zero or large pools
+PASS Every variant applies player, active GM, secondary GM and pending restrictions
+PASS Changing display rerenders existing panel immediately, restores choice on account switch, and never writes shared points
+PASS Styles keep royal frame in Ornate, scaled smaller gems in Compact, and independent amber/ruby circles in Minimal
+7 focused QA.6 tests passed

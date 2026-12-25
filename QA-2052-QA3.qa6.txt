@@ -1,0 +1,11 @@
+PASS New Terrinoth draft has every defined skill, retains ranks and source and does not invent ranks
+PASS Sparse existing PC previews an untrained non-career skill without editing Actor or XP
+PASS Owner buys missing Athletics rank and later next rank at the correct XP cost
+PASS Existing rule restrictions and ownership still apply, no writes on rejected purchases
+PASS Legacy completed creator notes restored once, preserves manual edits and optional blank notes
+PASS GM retains all 216 other actors; aliases and scene references still work
+PASS Player sees only shared world Actor and visible current token, not 210 spoilers, hidden/Fog or off-scene tokens
+PASS Dice Vault recipient discovery follows same permission and visible token rule; stale transfers fail locally
+PASS A hidden token cannot mask a genuinely shared world Actor; no stale scene references during teardown
+PASS Open attack dropdown preserves an allowed selection, drops names and stale selections as sight changes
+10 focused QA.3 tests passed

@@ -1,6 +1,14 @@
 import {createGenesysChat} from './chat21.js';
 const SYSTEM_ID = "genesys-vtt";
 const POSITION_SETTING = "storyPointCounterPosition";
+const STYLE_SETTING = "storyPointCounterStyle";
+export const COUNTER_STYLES=Object.freeze({
+ ornate:'Ornate - royal parchment',
+ compact:'Compact - gemstone strip',
+ minimal:'Minimal - two spheres'
+});
+export function normalizeCounterStyle(value){return Object.hasOwn(COUNTER_STYLES,value)?value:'ornate';}
+const currentStyle=()=>normalizeCounterStyle(game.settings.get(SYSTEM_ID,STYLE_SETTING));
 let counter = null, actionPending = false, layout = {scale:1}, gesture = null;
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 export function normalizeCounterLayout(value={}) {
@@ -59,7 +67,7 @@ export async function edit(state,defaultsOnly=false){
  const content=`<section class="gr-window sp-edit16"><div class="gr-heading"><div><b>Story Points</b><small>${defaultsOnly?'Opening distribution · current points stay unchanged':'Current distribution'}</small></div></div>
  ${fields.map(([id,label,n])=>`<label>${label}<input required type="number" step="1" min="0" name="${id}" value="${n}"></label>`).join('')}
  <label>Lock total during play<input name="locked" type="checkbox" ${state.locked?'checked':''}></label>
- <small>Click a gemstone to spend one point. Edit the total here.</small>
+ <small>Click a gemstone or sphere to spend one point. Edit the total here.</small>
  <label>Use as session opening<input type="checkbox" name="remember" ${state.useOpening?"checked":""}></label>
  <button type="button" data-restore16 ${state.useOpening?"":"hidden"}>Restore ${state.opening?'opening':'suggested split'} · ${opening.player} / ${opening.gm}</button>
  <details><summary>Recent activity</summary>${state.history.slice(0,8).map(h=>'<small>'+esc(h.label)+' · '+h.after.player+' / '+h.after.gm+'</small>').join('')}</details></section>`;
@@ -99,13 +107,21 @@ function gem(side,enabled,index,count){
  const title=(side==='player'?'Players to GM':'GM to players')+' — spend one Story Point';
  return '<button type="button" class="sp-gem2052 sp-'+side+'2052" data-sp16="spend-'+side+'" aria-label="'+title+' ('+(index+1)+' of '+count+')" title="'+title+'" '+(enabled?'':'disabled')+'><svg viewBox="0 0 36 36" aria-hidden="true" focusable="false"><path d="M18 1.8 34.2 18 18 34.2 1.8 18Z" fill="'+base+'" stroke="'+edge+'" stroke-width="1.3"/><path d="M18 2 11 11 2 18 11 25 18 34 25 25 34 18 25 11Z" fill="'+top+'"/><path d="M18 2 11 11 2 18 11 18 18 11Z" fill="'+light+'"/><path d="M18 2 25 11 34 18 25 18 18 11Z" fill="'+top+'"/><path d="M2 18 11 25 18 34 18 25 11 18Z" fill="'+bottom+'"/><path d="M34 18 25 25 18 34 18 25 25 18Z" fill="'+dark+'"/><path d="M18 10 26 18 18 26 10 18Z" fill="'+base+'" stroke="'+edge+'" stroke-opacity=".37" stroke-width=".6"/><path d="M11 18 18 11 25 18" fill="none" stroke="'+light+'" stroke-width=".8" stroke-opacity=".9"/><path d="M5 18 18 5" fill="none" stroke="#fff8d8" stroke-width=".8" stroke-opacity=".64"/></svg></button>';
 }
-export function storyPointCounterMarkup(state,permissions={}){
+function orb(side,enabled,count){
+ const who=side==='player'?'Players':'GM';
+ const title=who+': '+count+' - spend one Story Point';
+ return '<button type="button" class="sp-orb2052 sp-'+side+'2052" data-sp16="spend-'+side+'" aria-label="'+title+'" title="'+title+'" '+(enabled?'':'disabled')+'><span>'+count+'</span></button>';
+}
+export function storyPointCounterMarkup(state,permissions={},style='ornate'){
  const count=side=>Math.max(0,Math.trunc(Number(state[side])||0));
  const total=count('player')+count('gm');
+ style=normalizeCounterStyle(style);
  // Large custom pools remain usable in a scrollable strip. Above 200 use one gem plus exact counts per side.
  const sideGems=side=>Array.from({length:total>200?Math.min(count(side),1):count(side)},(_,i)=>gem(side,counterCanSpend(side,state,permissions),i,count(side))).join('');
  const countHtml=side=>'<strong class="sp-count2052 sp-'+side+'2052" title="'+(side==='gm'?'GM':'Players')+': '+count(side)+'" aria-label="'+(side==='gm'?'GM':'Players')+' '+count(side)+'">'+count(side)+'</strong>';
- return '<div class="sp-row2052"><div class="genesys-sp-counter-grip-v1833" tabindex="0" role="button" aria-label="Move Story Point panel" title="Drag to move; arrow keys to reposition"><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i><span>Story Points</span></div>'+countHtml('player')+'<div class="sp-gems2052" role="group" aria-label="'+total+' Story Points">'+sideGems('player')+sideGems('gm')+'</div>'+countHtml('gm')+'<details class="sp-menu2052"><summary aria-label="Story Point settings" title="Story Point settings"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></summary><div class="sp-menu-box2052">'+(permissions.active?'<button type="button" data-sp16="edit" '+(permissions.pending||state.checkPending||state.heroicPending?'disabled':'')+'>Edit Story Points</button>':'')+'<button type="button" data-sp16="reset-layout">Reset panel layout</button></div></details><div data-sp-resize tabindex="0" role="button" aria-label="Resize Story Point panel" title="Drag to resize; arrow keys to change size"></div></div>';
+ const groupStart='<div class="sp-gems2052" role="group" aria-label="'+total+' Story Points">';
+ const pools=style==='minimal'?groupStart+orb('player',counterCanSpend('player',state,permissions),count('player'))+orb('gm',counterCanSpend('gm',state,permissions),count('gm'))+'</div>':countHtml('player')+groupStart+sideGems('player')+sideGems('gm')+'</div>'+countHtml('gm');
+ return '<div class="sp-row2052"><div class="genesys-sp-counter-grip-v1833" tabindex="0" role="button" aria-label="Move Story Point panel" title="Drag to move; arrow keys to reposition"><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></div>'+pools+'<details class="sp-menu2052"><summary aria-label="Story Point settings" title="Story Point settings"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></summary><div class="sp-menu-box2052">'+(permissions.active?'<button type="button" data-sp16="edit" '+(permissions.pending||state.checkPending||state.heroicPending?'disabled':'')+'>Edit Story Points</button>':'')+'<button type="button" data-sp16="reset-layout">Reset panel layout</button></div></details><div data-sp-resize tabindex="0" role="button" aria-label="Resize Story Point panel" title="Drag to resize; arrow keys to change size"></div></div>';
 }
 function permissions(){return {active:!!activeGM(),player:!!(!game.user?.isGM&&game.users?.activeGM),pending:actionPending};}
 function renderCounter(){
@@ -113,8 +129,10 @@ function renderCounter(){
  const state=game.genesysStoryPoints?.snapshot?.();if(!state)return;
  const focused=document.activeElement, key=focused&&counter.contains(focused)?focused.dataset.sp16:null;
  const oldScroll=counter.querySelector('.sp-gems2052')?.scrollLeft??0;
- counter.innerHTML=storyPointCounterMarkup(state,permissions());
- counter.querySelector('.sp-gems2052').scrollLeft=oldScroll;
+ const style=currentStyle();
+ for(const variant of Object.keys(COUNTER_STYLES))counter.classList.toggle('sp-style-'+variant,variant===style);
+ counter.innerHTML=storyPointCounterMarkup(state,permissions(),style);
+ const group=counter.querySelector('.sp-gems2052');if(group)group.scrollLeft=style==='minimal'?0:oldScroll;
  if(key)counter.querySelector('[data-sp16="'+key+'"]:not(:disabled)')?.focus({preventScroll:true});
  applyLayout();
 }
@@ -175,7 +193,14 @@ function installCounter(){
   const playerList=document.querySelector('#players');if(playerList)new ResizeObserver(()=>{if(!gesture)applyLayout();}).observe(playerList);
  }
 }
-Hooks.once('init',()=>game.settings.register(SYSTEM_ID,POSITION_SETTING,{name:'Story Point Counter Position',scope:'client',config:false,type:Object,default:{}}));
+Hooks.once('init',()=>{
+ game.settings.register(SYSTEM_ID,POSITION_SETTING,{name:'Story Point Counter Position',scope:'client',config:false,type:Object,default:{}});
+ game.settings.register(SYSTEM_ID,STYLE_SETTING,{
+  name:'Story Point Display',
+  hint:'Choose your own Story Point appearance. This does not change the shared pools or how points are spent.',
+  scope:'user',config:true,type:String,choices:COUNTER_STYLES,default:'ornate',requiresReload:false,onChange:renderCounter
+ });
+});
 Hooks.once('ready',()=>{installCounter();window.addEventListener('resize',applyLayout);});
 Hooks.on('renderPlayers',()=>{if(!gesture)applyLayout();});
 for(const name of ['genesysStoryPointsChanged','updateUser','userConnected','genesysGmDockResync'])Hooks.on(name,renderCounter);

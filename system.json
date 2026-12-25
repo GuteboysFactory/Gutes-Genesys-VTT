@@ -1,8 +1,8 @@
 {
   "id": "genesys-vtt",
   "title": "Genesys VTT · M2 Local",
-  "description": "Genesys 0.1.2052-qa.5 - Request Roll selection repair and compact gemstone Story Points.",
-  "version": "0.1.2052-qa.5",
+  "description": "Genesys 0.1.2052-qa.6 - Three personal Story Point display styles.",
+  "version": "0.1.2052-qa.6",
   "compatibility": {
     "minimum": "13.351",
     "verified": "14.371"
@@ -203,5 +203,5 @@
     }
   ],
   "manifest": "https://raw.githubusercontent.com/GuteboysFactory/Gutes-Genesys-VTT/qa/system.json",
-  "download": "https://github.com/GuteboysFactory/Gutes-Genesys-VTT/releases/download/0.1.2052-qa.5/Genesys-VTT-0.1.2052-qa.5-M2.zip"
+  "download": "https://github.com/GuteboysFactory/Gutes-Genesys-VTT/releases/download/0.1.2052-qa.6/Genesys-VTT-0.1.2052-qa.6-M2.zip"
 }

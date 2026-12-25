@@ -1,0 +1,9 @@
+PASS Every die has add/remove buttons and both sides have upgrade/downgrade buttons, all non-submit
+PASS Ordinary click adds/removes every die without a right click or shift; preview equals submitted pool
+PASS Original right/left shortcuts still add/remove respectively, always cancel ordinary contextmenu
+PASS Explicit positive and negative upgrade and downgrade use existing Genesys pool rules
+PASS Optional shift shortcuts use the same operations; Boost and Setback cannot upgrade
+PASS Removals cannot go below zero; additions remain bounded; Reset clears dice, shifts and Story Point choice
+PASS Player can adjust and cancel without spending a Story Point or issuing a roll
+PASS Story Point selection still upgrades automatically and is spent only after confirmation
+8 touchpad skill-review tests passed

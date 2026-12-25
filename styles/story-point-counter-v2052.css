@@ -41,3 +41,63 @@ aside.genesys-story-point-counter-v1833.sp-compact2052 button.sp-gem2052:enabled
 aside.genesys-story-point-counter-v1833.sp-compact2052 .sp-menu-box2052 button {height:auto;min-height:26px;padding:4px 8px;font:600 calc(12px * var(--sp-scale)) Georgia,serif;}
 .sp-compact2052 [data-sp-resize] {position:absolute;z-index:6;right:0;bottom:0;width:calc(13px * var(--sp-scale));height:calc(13px * var(--sp-scale));cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 58%,#84552d 60%,#84552d 66%,transparent 68%,transparent 78%,#84552d 80%,#84552d 86%,transparent 88%);}
 .sp-compact2052.is-dragging .genesys-sp-counter-grip-v1833 {cursor:grabbing;}
+
+/* QA.6: each user selects their own display; all styles share the same pool actions. */
+.sp-compact2052 .sp-gems2052 {
+ max-width:calc(100vw - 130px * var(--sp-scale));
+}
+aside.sp-compact2052 .genesys-sp-counter-grip-v1833 {
+ justify-content:center;min-width:calc(15px * var(--sp-scale));
+}
+/* Compact keeps parchment but removes the large ornamental corners. */
+aside.genesys-story-point-counter-v1833.sp-compact2052.sp-style-compact {
+ --sp-gem:calc(25px * var(--sp-scale));
+ padding:calc(3px * var(--sp-scale)) calc(8px * var(--sp-scale));
+ border:1px solid #a87b38;border-radius:4px;
+ box-shadow:inset 0 0 0 1px #f4d28c,0 2px 6px #160e0a80;
+}
+aside.genesys-story-point-counter-v1833.sp-compact2052.sp-style-compact::after,
+aside.genesys-story-point-counter-v1833.sp-compact2052.sp-style-minimal::after {
+ display:none;
+}
+.sp-style-compact .sp-row2052 {gap:calc(4px * var(--sp-scale));}
+.sp-style-compact .sp-count2052 {font-size:calc(18px * var(--sp-scale));}
+.sp-style-compact .sp-gems2052 {padding:0;}
+/* Minimal: no frame, no parchment, no count strip. The circlets are the buttons. */
+aside.genesys-story-point-counter-v1833.sp-compact2052.sp-style-minimal {
+ --sp-gem:calc(34px * var(--sp-scale));
+ padding:calc(3px * var(--sp-scale)) calc(3px * var(--sp-scale));
+ background:transparent;border:0;box-shadow:none;
+}
+.sp-style-minimal .sp-row2052 {gap:calc(3px * var(--sp-scale));}
+.sp-style-minimal .sp-gems2052 {gap:calc(5px * var(--sp-scale));padding:2px;overflow:visible;max-width:none;}
+aside.sp-style-minimal .genesys-sp-counter-grip-v1833,
+.sp-style-minimal .sp-menu2052 summary {
+ color:#fee5a5;text-shadow:0 1px 3px #20130a,0 0 3px #20130a;
+}
+aside.genesys-story-point-counter-v1833.sp-compact2052 button.sp-orb2052 {
+ display:grid;place-items:center;
+ flex:none;min-width:var(--sp-gem);width:auto;height:var(--sp-gem);min-height:0;
+ margin:0;padding:0 calc(7px * var(--sp-scale));border-radius:999px;
+ font:700 calc(20px * var(--sp-scale))/1 Georgia,serif;
+ cursor:pointer;opacity:1;
+ box-shadow:inset 0 0 0 1px #fff3bd60,inset 0 -3px 6px #2b0d0a50,0 2px 4px #20130acc;
+}
+aside.genesys-story-point-counter-v1833.sp-compact2052 button.sp-orb2052.sp-player2052 {
+ background:radial-gradient(circle at 30% 23%,#fff4bf 0%,#f4d36f 20%,#d89d25 48%,#9c5d0b 82%,#653a06 100%);
+ color:#412603;border:1px solid #9a6217;text-shadow:0 1px #ffedb9;
+}
+aside.genesys-story-point-counter-v1833.sp-compact2052 button.sp-orb2052.sp-gm2052 {
+ background:radial-gradient(circle at 30% 23%,#ffb8bf 0%,#d55b6a 20%,#aa253d 48%,#711329 82%,#4a0b18 100%);
+ color:#fff5da;border:1px solid #64182a;text-shadow:0 1px 2px #4c0c19;
+}
+aside.genesys-story-point-counter-v1833.sp-compact2052 button.sp-orb2052:enabled:hover {
+ filter:brightness(1.16);
+}
+aside.genesys-story-point-counter-v1833.sp-compact2052 button.sp-orb2052:disabled {
+ cursor:default;opacity:1;
+}
+.sp-style-minimal :is(button,summary,[tabindex]):focus-visible {outline-color:#fae3aa;}
+.sp-style-minimal [data-sp-resize] {
+ background:linear-gradient(135deg,transparent 58%,#f5d69c 60%,#f5d69c 66%,transparent 68%,transparent 78%,#f5d69c 80%,#f5d69c 86%,transparent 88%);
+}
