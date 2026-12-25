@@ -1,0 +1,43 @@
+/* Compact parchment Story Points, retaining the original royal corner artwork. */
+aside.genesys-story-point-counter-v1833.sp-compact2052 {
+ --sp-scale: 1;
+ --sp-gem: calc(33px * var(--sp-scale));
+ display:block; width:max-content; max-width:calc(100vw - 24px); min-height:0;
+ padding:calc(6px * var(--sp-scale)) calc(14px * var(--sp-scale));
+ background:var(--paper43); color:var(--ink43); box-shadow:var(--edge43);
+ border:1px solid #84552d; overflow:visible;
+}
+aside.genesys-story-point-counter-v1833.sp-compact2052::after {
+ inset:calc(-4px * var(--sp-scale));
+ border:calc(24px * var(--sp-scale)) solid transparent;
+ border-image:url('../assets/ui/royal43.png') 22% / calc(26px * var(--sp-scale)) stretch;
+}
+.sp-compact2052 .sp-row2052 {display:flex;align-items:center;gap:calc(7px * var(--sp-scale));min-width:0;}
+aside.sp-compact2052 .genesys-sp-counter-grip-v1833 {
+ display:flex;align-items:center;gap:calc(6px * var(--sp-scale));flex:none;white-space:nowrap;
+ font:700 calc(14px * var(--sp-scale))/1.15 Georgia,serif;letter-spacing:.1px;font-variant:small-caps;
+ color:#492413; padding:calc(4px * var(--sp-scale)) 0; cursor:grab;touch-action:none;
+}
+.sp-compact2052 .sp-count2052 {font:700 calc(23px * var(--sp-scale))/1 Georgia,serif;min-width:calc(15px * var(--sp-scale));text-align:center;flex:none;}
+.sp-compact2052 .sp-count2052.sp-player2052 {color:#925c08;text-shadow:0 1px #fff3ca;}
+.sp-compact2052 .sp-count2052.sp-gm2052 {color:#941e32;text-shadow:0 1px #fff3ca;}
+.sp-compact2052 .sp-gems2052 {display:flex;align-items:center;gap:calc(1px * var(--sp-scale));min-width:0;max-width:calc(100vw - 225px * var(--sp-scale));overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding:calc(2px * var(--sp-scale)) 0;}
+aside.genesys-story-point-counter-v1833.sp-compact2052 button.sp-gem2052 {
+ flex:0 0 var(--sp-gem);width:var(--sp-gem);height:var(--sp-gem);min-height:0;min-width:0;
+ display:grid;place-items:center; padding:0;margin:0;border:0;border-radius:4px;box-shadow:none;background:transparent;
+ color:inherit;opacity:1;cursor:pointer;
+}
+.sp-compact2052 .sp-gem2052 svg {display:block;width:100%;height:100%;filter:drop-shadow(0 1px 1px #47271080);pointer-events:none;}
+aside.genesys-story-point-counter-v1833.sp-compact2052 button.sp-gem2052:disabled {opacity:1;cursor:default;}
+aside.genesys-story-point-counter-v1833.sp-compact2052 button.sp-gem2052:enabled:hover {background:#fff8dc65;border:0;}
+.sp-compact2052 .sp-gem2052:enabled:hover svg {filter:brightness(1.16) drop-shadow(0 0 3px #8e4d14aa);}
+.sp-compact2052 :is(button,summary,[tabindex]):focus-visible {outline:2px solid #74461a;outline-offset:1px;}
+.sp-compact2052 .sp-menu2052 {position:relative;flex:none;margin:0;}
+.sp-compact2052 .sp-menu2052 summary {list-style:none;display:grid;place-items:center;cursor:pointer;color:#614324;width:calc(17px * var(--sp-scale));height:var(--sp-gem);font-size:calc(13px * var(--sp-scale));}
+.sp-compact2052 .sp-menu2052 summary::-webkit-details-marker {display:none;}
+.sp-compact2052 .sp-menu-box2052 {position:absolute;z-index:10;bottom:calc(100% + 6px);right:0;display:grid;gap:4px;min-width:max-content;background:var(--paper43);padding:6px;border:1px solid #805124;box-shadow:var(--edge43);}
+.sp-compact2052.sp-menu-below .sp-menu-box2052 {top:calc(100% + 6px);bottom:auto;}
+.sp-compact2052 .sp-menu2052:not([open]) .sp-menu-box2052 {display:none;}
+aside.genesys-story-point-counter-v1833.sp-compact2052 .sp-menu-box2052 button {height:auto;min-height:26px;padding:4px 8px;font:600 calc(12px * var(--sp-scale)) Georgia,serif;}
+.sp-compact2052 [data-sp-resize] {position:absolute;z-index:6;right:0;bottom:0;width:calc(13px * var(--sp-scale));height:calc(13px * var(--sp-scale));cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 58%,#84552d 60%,#84552d 66%,transparent 68%,transparent 78%,#84552d 80%,#84552d 86%,transparent 88%);}
+.sp-compact2052.is-dragging .genesys-sp-counter-grip-v1833 {cursor:grabbing;}
