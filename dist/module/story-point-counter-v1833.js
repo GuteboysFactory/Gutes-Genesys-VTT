@@ -1,47 +1,31 @@
 import {createGenesysChat} from './chat21.js';
 const SYSTEM_ID = "genesys-vtt";
 const POSITION_SETTING = "storyPointCounterPosition";
-let counter = null;
-let actionPending = false;
-
-function number(value) {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? Math.max(0, Math.trunc(parsed)) : 0;
+let counter = null, actionPending = false, layout = {scale:1}, gesture = null;
+const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
+export function normalizeCounterLayout(value={}) {
+ const next={scale:clamp(Number.isFinite(value?.scale)?value.scale:1,.7,1.5)};
+ if(Number.isFinite(value?.left)&&Number.isFinite(value?.top))Object.assign(next,{left:value.left,top:value.top});
+ return next;
 }
-
-function defaultPosition(element = counter) {
-  return {
-    left: Math.max(8, window.innerWidth - (element?.offsetWidth || 238) - 318),
-    top: Math.max(8, window.innerHeight - (element?.offsetHeight || 68) - 46)
-  };
+export function layoutKey(world,user){return JSON.stringify([world??'',user??'']);}
+const currentKey=()=>layoutKey(game.world?.id,game.user?.id);
+export function counterPosition(position,viewport,size,players){
+ const fallback=players&&players.width>0&&players.height>0?{left:players.left,top:players.top-size.height-8}:{left:15,top:viewport.height-size.height-90};
+ return {left:clamp(Number.isFinite(position?.left)?position.left:fallback.left,8,Math.max(8,viewport.width-size.width-8)),top:clamp(Number.isFinite(position?.top)?position.top:fallback.top,8,Math.max(8,viewport.height-size.height-8))};
 }
-
-function clampPosition(position, element = counter) {
-  const fallback = defaultPosition(element);
-  const width = element?.offsetWidth || 238;
-  const height = element?.offsetHeight || 68;
-  const left = Number(position?.left);
-  const top = Number(position?.top);
-  return {
-    left: Math.max(8, Math.min(Number.isFinite(left) ? left : fallback.left, Math.max(8, window.innerWidth - width - 8))),
-    top: Math.max(8, Math.min(Number.isFinite(top) ? top : fallback.top, Math.max(8, window.innerHeight - height - 8)))
-  };
+function applyLayout(){
+ if(!counter)return;
+ counter.style.setProperty('--sp-scale',String(layout.scale));
+ const playerBox=document.querySelector('#players')?.getBoundingClientRect();
+ const position=counterPosition(layout,{width:window.innerWidth,height:window.innerHeight},{width:counter.offsetWidth,height:counter.offsetHeight},playerBox);
+ counter.style.left=position.left+'px';counter.style.top=position.top+'px';
+ counter.classList.toggle('sp-menu-below',position.top<120);
 }
-
-function applyPosition(position) {
-  if (!counter) return;
-  const next = clampPosition(position);
-  counter.style.left = `${next.left}px`;
-  counter.style.top = `${next.top}px`;
+async function saveLayout(){
+ const old=game.settings.get(SYSTEM_ID,POSITION_SETTING)??{};
+ await game.settings.set(SYSTEM_ID,POSITION_SETTING,{byUser:{...(old.byUser??{}),[currentKey()]:normalizeCounterLayout(layout)}});
 }
-
-async function savePosition() {
-  if (!counter) return;
-  const next = clampPosition({ left: Number.parseFloat(counter.style.left), top: Number.parseFloat(counter.style.top) });
-  applyPosition(next);
-  await game.settings.set(SYSTEM_ID, POSITION_SETTING, next);
-}
-
 const activeGM=()=>game.user?.isGM && game.users?.activeGM?.id === game.user.id;
 const requests=new Map();
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -75,7 +59,7 @@ export async function edit(state,defaultsOnly=false){
  const content=`<section class="gr-window sp-edit16"><div class="gr-heading"><div><b>Story Points</b><small>${defaultsOnly?'Opening distribution · current points stay unchanged':'Current distribution'}</small></div></div>
  ${fields.map(([id,label,n])=>`<label>${label}<input required type="number" step="1" min="0" name="${id}" value="${n}"></label>`).join('')}
  <label>Lock total during play<input name="locked" type="checkbox" ${state.locked?'checked':''}></label>
- <small>Use the arrows to spend a point. Edit the total here.</small>
+ <small>Click a gemstone to spend one point. Edit the total here.</small>
  <label>Use as session opening<input type="checkbox" name="remember" ${state.useOpening?"checked":""}></label>
  <button type="button" data-restore16 ${state.useOpening?"":"hidden"}>Restore ${state.opening?'opening':'suggested split'} · ${opening.player} / ${opening.gm}</button>
  <details><summary>Recent activity</summary>${state.history.slice(0,8).map(h=>'<small>'+esc(h.label)+' · '+h.after.player+' / '+h.after.gm+'</small>').join('')}</details></section>`;
@@ -102,108 +86,96 @@ export async function edit(state,defaultsOnly=false){
     const get=k=>field(d.element,k);
     return {player:get('player').valueAsNumber,gm:get('gm').valueAsNumber,total:get('total').valueAsNumber,locked:get('locked').checked,remember:get('remember').checked,revision:state.revision};
    }}]});
-  if(result)await game.genesysStoryPoints.configure({...result,defaultsOnly});
+  if(result&&typeof result==='object')await game.genesysStoryPoints.configure({...result,defaultsOnly});
  }finally{controller.abort()}
 }
-let last;
+
+export function counterCanSpend(side,state,{active=false,player=false,pending=false}={}){
+ return ['player','gm'].includes(side)&&!pending&&!state.checkPending&&!state.heroicPending&&state[side]>0&&(active||(player&&side==='player'));
+}
+const colors={player:['#c68b16','#80500d','#ffe09a','#dfab3e','#8e5c09','#ac7210'],gm:['#981c32','#60101e','#f39aa8','#c63b54','#6c1326','#81182b']};
+function gem(side,enabled,index,count){
+ const [base,edge,light,top,dark,bottom]=colors[side];
+ const title=(side==='player'?'Players to GM':'GM to players')+' — spend one Story Point';
+ return '<button type="button" class="sp-gem2052 sp-'+side+'2052" data-sp16="spend-'+side+'" aria-label="'+title+' ('+(index+1)+' of '+count+')" title="'+title+'" '+(enabled?'':'disabled')+'><svg viewBox="0 0 36 36" aria-hidden="true" focusable="false"><path d="M18 1.8 34.2 18 18 34.2 1.8 18Z" fill="'+base+'" stroke="'+edge+'" stroke-width="1.3"/><path d="M18 2 11 11 2 18 11 25 18 34 25 25 34 18 25 11Z" fill="'+top+'"/><path d="M18 2 11 11 2 18 11 18 18 11Z" fill="'+light+'"/><path d="M18 2 25 11 34 18 25 18 18 11Z" fill="'+top+'"/><path d="M2 18 11 25 18 34 18 25 11 18Z" fill="'+bottom+'"/><path d="M34 18 25 25 18 34 18 25 25 18Z" fill="'+dark+'"/><path d="M18 10 26 18 18 26 10 18Z" fill="'+base+'" stroke="'+edge+'" stroke-opacity=".37" stroke-width=".6"/><path d="M11 18 18 11 25 18" fill="none" stroke="'+light+'" stroke-width=".8" stroke-opacity=".9"/><path d="M5 18 18 5" fill="none" stroke="#fff8d8" stroke-width=".8" stroke-opacity=".64"/></svg></button>';
+}
+export function storyPointCounterMarkup(state,permissions={}){
+ const count=side=>Math.max(0,Math.trunc(Number(state[side])||0));
+ const total=count('player')+count('gm');
+ // Large custom pools remain usable in a scrollable strip. Above 200 use one gem plus exact counts per side.
+ const sideGems=side=>Array.from({length:total>200?Math.min(count(side),1):count(side)},(_,i)=>gem(side,counterCanSpend(side,state,permissions),i,count(side))).join('');
+ const countHtml=side=>'<strong class="sp-count2052 sp-'+side+'2052" title="'+(side==='gm'?'GM':'Players')+': '+count(side)+'" aria-label="'+(side==='gm'?'GM':'Players')+' '+count(side)+'">'+count(side)+'</strong>';
+ return '<div class="sp-row2052"><div class="genesys-sp-counter-grip-v1833" tabindex="0" role="button" aria-label="Move Story Point panel" title="Drag to move; arrow keys to reposition"><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i><span>Story Points</span></div>'+countHtml('player')+'<div class="sp-gems2052" role="group" aria-label="'+total+' Story Points">'+sideGems('player')+sideGems('gm')+'</div>'+countHtml('gm')+'<details class="sp-menu2052"><summary aria-label="Story Point settings" title="Story Point settings"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></summary><div class="sp-menu-box2052">'+(permissions.active?'<button type="button" data-sp16="edit" '+(permissions.pending||state.checkPending||state.heroicPending?'disabled':'')+'>Edit Story Points</button>':'')+'<button type="button" data-sp16="reset-layout">Reset panel layout</button></div></details><div data-sp-resize tabindex="0" role="button" aria-label="Resize Story Point panel" title="Drag to resize; arrow keys to change size"></div></div>';
+}
+function permissions(){return {active:!!activeGM(),player:!!(!game.user?.isGM&&game.users?.activeGM),pending:actionPending};}
 function renderCounter(){
  if(!counter)return;
  const state=game.genesysStoryPoints?.snapshot?.();if(!state)return;
- const gm=activeGM(),total=state.player+state.gm;
- const disabled=actionPending||state.checkPending||state.heroicPending;
- const button=(action,label,title,blocked=false)=>`<button type="button" data-sp16="${action}" title="${title}" aria-label="${title}" ${disabled||blocked?'disabled':''}>${label}</button>`;
- const side=k=>`<div class="is-${k} sp-side"><small>${k==='gm'?'GM':'Players'}</small><div><strong>${state[k]}</strong></div></div>`;
- const dots=total<=20?Array.from({length:total},(_,i)=>'<i class="'+(i<state.player?'sp-green':'sp-gold')+'"></i>').join(''):'';
- counter.innerHTML=`<div class="sp-head"><div class="genesys-sp-counter-grip-v1833" title="Drag to move"><i class="fa-solid fa-grip-vertical"></i>Story Points · ${total}</div>${gm?button('edit','Edit','Edit Story Points'):''}</div>
- <div class="sp-pips" aria-hidden="true">${dots}</div><div class="sp-pools">${side('player')}<div class="sp-arrows">${button('spend-player','→','Players to GM',!state.player||!game.users.activeGM||game.user.isGM&&!gm)+button('spend-gm','←','GM to players',!gm||!state.gm)}</div>${side('gm')}</div>`;
- if(last&&state.player!==last.player&&total===last.player+last.gm&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-  const dir=state.player>last.player?-1:1;
-  const spark=document.createElement('span');spark.className='sp-spark';spark.textContent='✦';counter.append(spark);
-  spark.animate([{transform:'translateX('+(-49*dir)+'px)',opacity:0},{opacity:1,offset:.35},{transform:'translateX('+(49*dir)+'px)',opacity:0}],{duration:480}).onfinish=()=>spark.remove();
+ const focused=document.activeElement, key=focused&&counter.contains(focused)?focused.dataset.sp16:null;
+ const oldScroll=counter.querySelector('.sp-gems2052')?.scrollLeft??0;
+ counter.innerHTML=storyPointCounterMarkup(state,permissions());
+ counter.querySelector('.sp-gems2052').scrollLeft=oldScroll;
+ if(key)counter.querySelector('[data-sp16="'+key+'"]:not(:disabled)')?.focus({preventScroll:true});
+ applyLayout();
+}
+function currentPosition(){return {left:parseFloat(counter.style.left),top:parseFloat(counter.style.top)};}
+function installDrag(){
+ const stop=event=>{
+  if(!gesture||(event.pointerId!==undefined&&event.pointerId!==gesture.id))return;
+  gesture=null;counter.classList.remove('is-dragging');
+  layout={...layout,...currentPosition()};saveLayout().catch(warn);
+ };
+ counter.addEventListener('pointerdown',event=>{
+  if(event.button!==0||gesture)return;
+  const resize=!!event.target.closest('[data-sp-resize]');
+  if(!resize&&!event.target.closest('.genesys-sp-counter-grip-v1833'))return;
+  gesture={id:event.pointerId,x:event.clientX,y:event.clientY,...currentPosition(),scale:layout.scale,width:counter.offsetWidth,height:counter.offsetHeight,resize};
+  counter.setPointerCapture?.(event.pointerId);counter.classList.add('is-dragging');event.preventDefault();
+ });
+ counter.addEventListener('pointermove',event=>{
+  if(!gesture||gesture.id!==event.pointerId)return;
+  const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
+  layout=gesture.resize?normalizeCounterLayout({left:gesture.left,top:gesture.top,scale:gesture.scale*(1+(dx*gesture.width+dy*gesture.height)/(gesture.width**2+gesture.height**2))}):normalizeCounterLayout({scale:gesture.scale,left:gesture.left+dx,top:gesture.top+dy});
+  applyLayout();event.preventDefault();
+ });
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])counter.addEventListener(name,stop);
+ counter.addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
+  const resize=!!event.target.closest('[data-sp-resize]');
+  if(!resize&&!event.target.closest('.genesys-sp-counter-grip-v1833'))return;
+  const d=({ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]})[event.key];
+  const position=currentPosition();
+  layout=normalizeCounterLayout(resize?{...position,scale:layout.scale+(d[0]||d[1])*.05}:{scale:layout.scale,left:position.left+d[0]*10,top:position.top+d[1]*10});
+  applyLayout();layout={...layout,...currentPosition()};saveLayout().catch(warn);event.preventDefault();
+ });
+}
+function installCounter(){
+ if(counter?.isConnected)return;
+ counter=document.createElement('aside');counter.className='genesys-story-point-counter-v1833 sp-compact2052';
+ counter.setAttribute('aria-label','Genesys Story Point pools');
+ layout=normalizeCounterLayout(game.settings.get(SYSTEM_ID,POSITION_SETTING)?.byUser?.[currentKey()]);
+ document.body.append(counter);renderCounter();installDrag();
+ counter.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-sp16]');if(!button||button.disabled)return;
+  const action=button.dataset.sp16,api=game.genesysStoryPoints;
+  if(action==='reset-layout'){layout={scale:1};applyLayout();counter.querySelector('details').open=false;try{await saveLayout()}catch(e){warn(e)}return;}
+  if(actionPending)return;
+  const state=api.snapshot(),access=permissions(),side=action.startsWith('spend-')?action.slice(6):null;
+  if(side&&!counterCanSpend(side,state,access))return;
+  if(!side&&(action!=='edit'||!access.active||state.checkPending||state.heroicPending))return;
+  actionPending=true;renderCounter();
+  try{
+   if(side){if(access.active)await api.spend(side,1,state.revision);else await requestSpend(state);}
+   else await edit(state);
+  }catch(error){ui.notifications.warn(error?.message??'Story Point transfer failed.');}
+  finally{actionPending=false;renderCounter();}
+ });
+ document.addEventListener('pointerdown',event=>{if(!counter.contains(event.target)){const menu=counter.querySelector('details');if(menu)menu.open=false;}});
+ if(typeof ResizeObserver==='function'){
+  const playerList=document.querySelector('#players');if(playerList)new ResizeObserver(()=>{if(!gesture)applyLayout();}).observe(playerList);
  }
- last=state;
 }
-function installDrag() {
-  let drag = null;
-  let frame = 0;
-  const paint = () => {
-    frame = 0;
-    if (drag) counter.style.transform = `translate3d(${drag.dx}px, ${drag.dy}px, 0)`;
-  };
-  counter.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || !event.target.closest(".genesys-sp-counter-grip-v1833")) return;
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: Number.parseFloat(counter.style.left), top: Number.parseFloat(counter.style.top), dx: 0, dy: 0 };
-    counter.setPointerCapture?.(event.pointerId);
-    counter.classList.add("is-dragging");
-  });
-  counter.addEventListener("pointermove", (event) => {
-    if (!drag || drag.id !== event.pointerId) return;
-    const next = clampPosition({ left: drag.left + event.clientX - drag.x, top: drag.top + event.clientY - drag.y });
-    drag.dx = next.left - drag.left;
-    drag.dy = next.top - drag.top;
-    if (!frame) frame = requestAnimationFrame(paint);
-    event.preventDefault();
-  });
-  const finish = (event) => {
-    if (!drag || (event?.pointerId !== undefined && drag.id !== event.pointerId)) return;
-    const next = { left: drag.left + drag.dx, top: drag.top + drag.dy };
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    drag = null;
-    counter.style.transform = "none";
-    counter.classList.remove("is-dragging");
-    applyPosition(next);
-    void savePosition();
-  };
-  counter.addEventListener("pointerup", finish);
-  counter.addEventListener("pointercancel", finish);
-}
-
-function installCounter() {
-  if (counter?.isConnected) return;
-  counter = document.createElement("aside");
-  counter.className = "genesys-story-point-counter-v1833";
-  counter.setAttribute("aria-label", "Genesys Story Point pools");
-  document.body.append(counter);
-  renderCounter();
-  applyPosition(game.settings.get(SYSTEM_ID, POSITION_SETTING));
-  installDrag();
-  counter.addEventListener("click", async (event) => {
-    const button=event.target.closest('[data-sp16]');
-    if(!button||button.disabled||actionPending)return;
-    const api=game.genesysStoryPoints,action=button.dataset.sp16;
-    actionPending=true;renderCounter();
-    try{
-      if(!activeGM()){
-        if(!game.user.isGM&&action==='spend-player')await requestSpend(api.snapshot());
-      }else if(action==='edit')await edit(api.snapshot());
-      
-      else if(action.startsWith('spend-'))await api.spend(action.slice(6));
-      else if(action.startsWith('move-'))await api.move(action.slice(5));
-      else await api.adjust(action.slice(0,-1),action.endsWith('+')?1:-1);
-    }
-    catch (error) { ui?.notifications?.warn?.(error?.message ?? "Story Point transfer failed."); }
-    finally { actionPending = false; renderCounter(); }
-  });
-}
-
-Hooks.once("init", () => {
-  game.settings.register(SYSTEM_ID, POSITION_SETTING, {
-    name: "Story Point Counter Position",
-    scope: "client",
-    config: false,
-    type: Object,
-    default: {}
-  });
-});
-
-Hooks.once("ready", () => {
-  installCounter();
-  window.addEventListener("resize", () => applyPosition(game.settings.get(SYSTEM_ID, POSITION_SETTING)));
-});
-Hooks.on("genesysStoryPointsChanged", renderCounter);
-
-
-Hooks.on("updateUser", renderCounter);
-Hooks.on("userConnected", renderCounter);
-Hooks.on("genesysGmDockResync", renderCounter);
+Hooks.once('init',()=>game.settings.register(SYSTEM_ID,POSITION_SETTING,{name:'Story Point Counter Position',scope:'client',config:false,type:Object,default:{}}));
+Hooks.once('ready',()=>{installCounter();window.addEventListener('resize',applyLayout);});
+Hooks.on('renderPlayers',()=>{if(!gesture)applyLayout();});
+for(const name of ['genesysStoryPointsChanged','updateUser','userConnected','genesysGmDockResync'])Hooks.on(name,renderCounter);
