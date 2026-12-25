@@ -35,21 +35,39 @@ const owner=a=>users().filter(u=>u.active&&!u.isGM&&a.testUserPermission?.(u,'OW
 const roster=()=>discoverableTargetActors();
 const party=()=>roster().filter(a=>a.system.role==='pc');
 const select=(key,label,rows,selected)=>'<label>'+esc(label)+'<select name="'+key+'">'+rows.map(([id,n])=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';
-export function requestedSkillOptions(checks,selected='perception',query=''){
+export function requestedSkillGroups(checks,query=''){
  const match=(id,name,group='')=>`${id} ${name} ${group}`.toLowerCase().includes(String(query).trim().toLowerCase());
- const group=(name,rows)=>rows.length?'<optgroup label="'+name+'">'+rows.map(([id,label])=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(label)+'</option>').join('')+'</optgroup>':'';
  const skills=checks.filter(([id,label])=>match(id,label));
  const characteristics=CHARACTERISTIC_CHECKS.filter(c=>match(c.id,c.label,'Characteristics')).map(c=>[c.id,c.label]);
- return group('Skills',skills)+group('Characteristics',characteristics)||'<option value="" disabled selected>No matching skills or characteristics</option>';
+ return [['Skills',skills],['Characteristics',characteristics]];
+}
+export function chooseRequestedSkill(checks,preferred='perception',query=''){
+ const rows=requestedSkillGroups(checks,query).flatMap(([,rows])=>rows);
+ return rows.some(([id])=>id===preferred)?preferred:(rows[0]?.[0]??'');
+}
+export function requestedSkillOptions(checks,selected='perception',query=''){
+ selected=chooseRequestedSkill(checks,selected,query);
+ const group=(name,rows)=>rows.length?'<optgroup label="'+name+'">'+rows.map(([id,label])=>'<option value="'+esc(id)+'" '+(id===selected?'selected':'')+'>'+esc(label)+'</option>').join('')+'</optgroup>':'';
+ return requestedSkillGroups(checks,query).map(([name,rows])=>group(name,rows)).join('')||'<option value="" disabled selected>No matching skills or characteristics</option>';
 }
 function requestedSkillSelect(checks,selected){
  return '<label>Search skills or characteristics<input type="search" data-request-skill-search placeholder="Search…" autocomplete="off"></label><label>Skill<select name="skill" data-request-skill required>'+requestedSkillOptions(checks,selected)+'</select></label>';
 }
-function bindRequestedSkillSearch(root){
+export function bindRequestedSkillSearch(root,checks,selected='perception'){
  const input=root?.querySelector('[data-request-skill-search]'),field=root?.querySelector('[data-request-skill]');
  if(!input||!field)return;
- const checks=Array.from(field.options).filter(o=>!CHARACTERISTIC_CHECKS.some(c=>c.id===o.value)).map(o=>[o.value,o.textContent]);
- input.addEventListener('input',()=>{field.innerHTML=requestedSkillOptions(checks,field.value,input.value);});
+ const send=root.querySelector('button[data-action="confirm"]');
+ let preferred=field.value||selected;
+ const valid=()=>requestedSkillGroups(checks,input.value).some(([,rows])=>rows.some(([id])=>id===field.value));
+ const update=()=>{if(send)send.disabled=!valid();};
+ input.addEventListener('input',()=>{
+  field.innerHTML=requestedSkillOptions(checks,preferred,input.value);
+  field.value=chooseRequestedSkill(checks,preferred,input.value);
+  update();
+ });
+ field.addEventListener('change',()=>{if(valid())preferred=field.value;update();});
+ input.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
+ update();
 }
 const num=(key,label,value=0,max=10)=>'<label>'+label+'<input name="'+key+'" type="number" step="1" min="0" max="'+max+'" value="'+value+'"></label>';
 const tick=(key,label,yes=false)=>'<label><input type="checkbox" name="'+key+'" '+(yes?'checked':'')+'>'+esc(label)+'</label>';
@@ -60,17 +78,28 @@ const gmReceipt37=async content=>(await import('./visibility32.js')).secret32(co
 const msg=(content,whisper=[],alias='Genesys')=>createGenesysChat({content,whisper,speaker:{alias}});
 const wrap=html=>'<section class="gr-window desk20">'+html+'</section>';
 const dialog=()=>foundry.applications.api.DialogV2;
-async function form(title,html,label='Continue',width=448,modal=false){
- const result=await dialog().wait({window:{title},position:{width},content:wrap(title.startsWith('Social Encounter · ')?'<div class="socialForm43">'+html+'</div>':html),modal,rejectClose:false,...(html.includes('data-request-skill-search')?{render:(_e,d)=>bindRequestedSkillSearch(d?.element??_e?.element)}:{}),buttons:[{action:'cancel',label:'Cancel',callback:()=>null},{action:'confirm',label,callback:(_e,_b,d)=>{
+export function normalizeDeskFormResult(result){
+ if(!result||result==='cancel'||result.cancelled)return null;
+ guard(typeof result==='object'&&!result.invalid,'Check the form values.');
+ return result;
+}
+export async function form(title,html,label='Continue',width=448,modal=false,skillChecks=null){
+ const result=await dialog().wait({window:{title},position:{width},content:wrap(title.startsWith('Social Encounter · ')?'<div class="socialForm43">'+html+'</div>':html),modal,rejectClose:false,...(skillChecks?{render:(_e,d)=>bindRequestedSkillSearch(d?.element??_e?.element,skillChecks)}:{}),buttons:[{action:'cancel',label:'Cancel',callback:()=>({cancelled:true})},{action:'confirm',label,default:!!skillChecks,callback:(_e,_b,d)=>{
  const values={who:[]};
  if(title.startsWith('Social Encounter · '))values.saved44=readSelection44(d.element);
  for(const el of d.element.querySelectorAll('.desk20 [name]')){
  if(!el.checkValidity())return {invalid:true};
  if(el.name==='who'){if(el.checked)values.who.push(el.value)}
  else values[el.name]=el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value;
- }return values;
+ }
+ if(skillChecks){
+  const field=d.element.querySelector('[data-request-skill]');
+  if(!field||!requestedSkillGroups(skillChecks).some(([,rows])=>rows.some(([id])=>id===field.value)))return {invalid:true};
+  values.skill=field.value;
+ }
+ return values;
  }}]});
- guard(!result?.invalid,'Check the form values.');return result;
+ return normalizeDeskFormResult(result);
 }
 // Older clients can exchange an invitation and a bounded response via whispers.
 const outstanding=new Map();
@@ -231,7 +260,7 @@ async function request(kind='',focus=null,sources=[],targets=null,effect=null){
  else html+=(['fire','acid'].includes(kind)?num('rating','Rating',1,99):'')+select('test','Optional mitigation',[['','Apply without check'],...checks])+difficulty(2)+tick('escape','Success avoids this exposure (GM ruling)');
  html+='<label>Context<input name="note" maxlength="160" placeholder="What should the players roll for?"></label>';
  if(Object.hasOwn(hazard,kind))html+='<small>Send applies one exposure. Check protection and timing before sending.</small>';
- const o=await form(kinds[kind],html,'Send',448,true);if(!o)return;
+ const o=await form(kinds[kind],html,'Send',448,true,kind==='skill'&&!effect?checks:null);if(!o)return;
 
  if(kind==='skill'||kind==='fear')guard(checks.some(([id])=>id===o.skill)||(kind==='skill'&&!effect&&CHARACTERISTIC_CHECKS.some(c=>c.id===o.skill)),'Choose a skill or characteristic.');
  if(kind==='skill'&&!effect){
